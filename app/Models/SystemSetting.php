@@ -1,4 +1,19 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Models/SystemSetting.php
+| Class    : App\Models\SystemSetting
+| Other files that mention this class (1 of 1):
+|   app/Services/SystemSettingService.php
+|
+|
+| How to follow this file
+| Class: App\Models\SystemSetting.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Models;
 
@@ -21,6 +36,11 @@ class SystemSetting extends MongoModel
         'require_photo_evidence',
     ];
 
+    /**
+     * Class: App\Models\SystemSetting.
+     *
+     * casts — Tells Laravel how to read these saved fields.
+     */
     protected function casts(): array
     {
         return [

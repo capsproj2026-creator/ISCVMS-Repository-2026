@@ -1,3 +1,7 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : scripts/sync-arduino-sketches.ps1
+# Type: script outside the website (run in a terminal, not in the browser).
+# The web app lives in app/ and routes/. Camera and RFID hardware live in hardware/.
 #Requires -Version 5.1
 <#
 .SYNOPSIS
@@ -92,10 +96,23 @@ function Sync-ArduinoSketches {
     Sync-SketchFolder -Source $EntrySrc -Dest $EntryDir -InoName "Entry.ino"
     Sync-SketchFolder -Source $ExitSrc -Dest $ExitDir -InoName "Exit.ino"
 
+    $uidSrc = Join-Path $Root "hardware\arduino\UidRegister"
+    $uidDest = Join-Path (Split-Path $EntryDir -Parent) "UidRegister"
+    $enrollConfig = Join-Path $Root "hardware\esp32_rfid_enroll\rfid_enroll_config.h"
+    if (Test-Path $uidSrc) {
+        New-Item -ItemType Directory -Force -Path $uidDest | Out-Null
+        Copy-Item (Join-Path $uidSrc "UidRegister.ino") (Join-Path $uidDest "UidRegister.ino") -Force
+        if (Test-Path $enrollConfig) {
+            Copy-Item $enrollConfig (Join-Path $uidDest "rfid_enroll_config.h") -Force
+            Copy-Item $enrollConfig (Join-Path $uidSrc "rfid_enroll_config.h") -Force
+        }
+    }
+
     $stamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
     Write-SyncLog "[$stamp] Synced ESP32 sketches" "Green"
     Write-SyncLog "  Entry -> $EntryDir" "DarkGray"
     Write-SyncLog "  Exit  -> $ExitDir" "DarkGray"
+    Write-SyncLog "  UidRegister -> $uidDest" "DarkGray"
 }
 
 if (-not $Watch) {

@@ -1,4 +1,17 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : scripts/ensure_student_user.php
+| Type: script outside the website (run in a terminal, not in the browser).
+| The web app lives in app/ and routes/. Camera and RFID hardware live in hardware/.
+|
+|
+| How to follow this file
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 declare(strict_types=1);
 

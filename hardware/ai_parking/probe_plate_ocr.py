@@ -1,3 +1,12 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/probe_plate_ocr.py
+# Type: test, probe, or helper script. This is not the always-running service.
+# Live AI service: hardware/ai_parking/ai_parking_service.py
+# Local Python modules used by this file:
+#   hardware/ai_parking/camera_registry.py
+#   hardware/ai_parking/plate_ocr.py
+#   hardware/ai_parking/yolo_models.py
+# Connects to the Laravel API: routes/api.php (prefix /api) → classes in app/Http/Controllers/Api/.
 """One-shot plate OCR probe: grab RTSP frame → YOLO vehicles → EasyOCR plates."""
 
 from __future__ import annotations
@@ -37,6 +46,8 @@ OUT_DIR.mkdir(exist_ok=True)
 
 VEHICLE_CLASSES = {2, 3, 5, 7}  # car, motorcycle, bus, truck
 
+
+# main — Starts the program. Follow the lines below from top to bottom.
 
 def main() -> int:
     cameras = load_cameras(BASE)

@@ -1,4 +1,20 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Support/PersonName.php
+| Class    : App\Support\PersonName
+| Other files that mention this class (2 of 2):
+|   app/Services/CampusId/RegistrationCredentialVerifier.php
+|   resources/views/auth/register.blade.php
+|
+|
+| How to follow this file
+| Class: App\Support\PersonName.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Support;
 
@@ -22,6 +38,13 @@ final class PersonName
     /** @var list<string> */
     private const PARTICLE_PREFIXES = ['DELOS', 'DELAS', 'DELA', 'SANTA', 'DEL', 'DE'];
 
+    /**
+     * Class: App\Support\PersonName.
+     *
+     * same — Same.
+     *
+     * Used by: RegistrationCredentialVerifier.php.
+     */
     public static function same(string $left, string $right): bool
     {
         $a = self::tokens($left);
@@ -49,7 +72,9 @@ final class PersonName
     }
 
     /**
-     * @return list<string>
+     * Class: App\Support\PersonName.
+     *
+     * tokens — Tokens.
      */
     private static function tokens(string $value): array
     {
@@ -70,6 +95,11 @@ final class PersonName
         return array_values($out);
     }
 
+    /**
+     * Class: App\Support\PersonName.
+     *
+     * fold — Fold.
+     */
     private static function fold(string $value): string
     {
         $value = strtr($value, [
@@ -91,9 +121,9 @@ final class PersonName
     }
 
     /**
-     * @param  list<string>  $a
-     * @param  list<string>  $b
-     * @return array{0: array<int, true>, 1: array<int, true>}
+     * Class: App\Support\PersonName.
+     *
+     * pair — Pair.
      */
     private static function pair(array $a, array $b): array
     {
@@ -127,6 +157,11 @@ final class PersonName
         return [$usedA, $usedB];
     }
 
+    /**
+     * Class: App\Support\PersonName.
+     *
+     * score — Score.
+     */
     private static function score(string $left, string $right): int
     {
         if ($left === $right) {
@@ -162,11 +197,21 @@ final class PersonName
         return 0;
     }
 
+    /**
+     * Class: App\Support\PersonName.
+     *
+     * collapse — Collapse.
+     */
     private static function collapse(string $token): string
     {
         return preg_replace('/(.)\1+/', '$1', $token) ?? $token;
     }
 
+    /**
+     * Class: App\Support\PersonName.
+     *
+     * particleForm — Particle Form.
+     */
     private static function particleForm(string $longer, string $shorter): bool
     {
         if (strlen($shorter) < 4 || strlen($longer) <= strlen($shorter)) {
@@ -182,14 +227,23 @@ final class PersonName
         return false;
     }
 
+    /**
+     * Class: App\Support\PersonName.
+     *
+     * isInitial — Answers whether this is a initial.
+     *
+     */
     private static function isInitial(string $initial, string $word): bool
     {
         return strlen($initial) === 1 && strlen($word) >= 2 && $word[0] === $initial;
     }
 
     /**
-     * One inserted letter, such as Jon / John. Limited to short given names so
-     * Santos / Santo and Maria / Mario stay different people.
+     * Class: App\Support\PersonName.
+     *
+     * isSingleLetterEdit — One inserted letter, such as Jon John.
+     *
+     * Limited to short given names so Santos Santo and Maria Mario stay different people.
      */
     private static function isSingleLetterEdit(string $a, string $b): bool
     {
@@ -214,6 +268,12 @@ final class PersonName
         return $matched === strlen($shorter);
     }
 
+    /**
+     * Class: App\Support\PersonName.
+     *
+     * isTruncation — Answers whether this is a truncation.
+     *
+     */
     private static function isTruncation(string $a, string $b): bool
     {
         if (strlen($a) === strlen($b)) {
@@ -235,12 +295,9 @@ final class PersonName
     }
 
     /**
-     * OCR sometimes glues several name parts into one token ("JOSHUAFUERTESSABATER").
+     * Class: App\Support\PersonName.
      *
-     * @param  list<string>  $host
-     * @param  list<string>  $parts
-     * @param  array<int, true>  $usedHost
-     * @param  array<int, true>  $usedParts
+     * absorbGlued — Absorb Glued.
      */
     private static function absorbGlued(array $host, array $parts, array &$usedHost, array &$usedParts): void
     {
@@ -273,9 +330,9 @@ final class PersonName
     }
 
     /**
-     * @param  list<string>  $parts
-     * @param  list<int>  $indexes
-     * @return list<int>|null
+     * Class: App\Support\PersonName.
+     *
+     * matchingConcat — Matching Concat.
      */
     private static function matchingConcat(string $token, array $parts, array $indexes): ?array
     {
@@ -305,6 +362,11 @@ final class PersonName
         return null;
     }
 
+    /**
+     * Class: App\Support\PersonName.
+     *
+     * sameSpelling — Same Spelling.
+     */
     private static function sameSpelling(string $left, string $right): bool
     {
         return $left === $right || (strlen($left) >= 6 && strlen($right) >= 6 && self::collapse($left) === self::collapse($right));

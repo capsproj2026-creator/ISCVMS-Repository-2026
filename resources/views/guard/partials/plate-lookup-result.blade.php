@@ -1,3 +1,16 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/guard/partials/plate-lookup-result.blade.php
+Blade view name in PHP: view('guard.partials.plate-lookup-result')
+Opened or included by:
+  resources/views/guard/plate-lookup.blade.php
+
+
+How to follow this screen
+This is the HTML for view('guard.partials.plate-lookup-result'). It is not a PHP class.
+Opened by resources/views/guard/plate-lookup.blade.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @php
     $registered = ! empty($result['registered']);
     $border = $registered ? 'border-emerald-300' : 'border-amber-300';

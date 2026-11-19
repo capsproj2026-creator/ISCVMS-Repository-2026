@@ -1,4 +1,20 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/CampusId/OcrSpacing.php
+| Class    : App\Services\CampusId\OcrSpacing
+| Other files that mention this class (2 of 2):
+|   app/Services/CampusId/CampusIdParser.php
+|   app/Services/CampusId/LicenseParser.php
+|
+|
+| How to follow this file
+| Class: App\Services\CampusId\OcrSpacing.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services\CampusId;
 
@@ -70,6 +86,13 @@ final class OcrSpacing
         'BLVD', 'AVE', 'EXT', 'ROAD', 'BLK', 'LOT', 'ST', 'RD',
     ];
 
+    /**
+     * Class: App\Services\CampusId\OcrSpacing.
+     *
+     * humanizeName — Humanize Name.
+     *
+     * Used by: CampusIdParser.php, LicenseParser.php.
+     */
     public static function humanizeName(string $value): string
     {
         $value = trim(preg_replace('/\s+/u', ' ', $value) ?? $value);
@@ -100,7 +123,10 @@ final class OcrSpacing
     }
 
     /**
-     * @return list<string>
+     * Class: App\Services\CampusId\OcrSpacing.
+     *
+     * splitGluedNameToken — Split Glued Name Token.
+     * token.
      */
     private static function splitGluedNameToken(string $part): array
     {
@@ -138,6 +164,13 @@ final class OcrSpacing
         return [$part];
     }
 
+    /**
+     * Class: App\Services\CampusId\OcrSpacing.
+     *
+     * humanizeAddress — Humanize Address.
+     *
+     * Used by: LicenseParser.php.
+     */
     public static function humanizeAddress(string $line): string
     {
         $text = preg_replace('/(?<=[A-Za-z0-9])\.(?=[A-Za-z0-9])/u', ' ', $line) ?? $line;
@@ -170,6 +203,11 @@ final class OcrSpacing
         return trim($text, " \t,");
     }
 
+    /**
+     * Class: App\Services\CampusId\OcrSpacing.
+     *
+     * peelAddressToken — Peel Address Token.
+     */
     private static function peelAddressToken(string $token): string
     {
         if ($token === '' || str_contains($token, ' ') || ! preg_match('/^[A-Za-z0-9]+$/u', $token)) {

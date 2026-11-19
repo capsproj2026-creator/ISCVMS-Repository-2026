@@ -1,4 +1,34 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Models/ViolationLog.php
+| Class    : App\Models\ViolationLog
+| Other files that mention this class (14 of 26):
+|   app/Console/Commands/ImportMysqlToMongo.php
+|   app/Console/Commands/PurgeUserDataCommand.php
+|   app/Http/Controllers/Admin/EndorsementController.php
+|   app/Http/Controllers/Admin/ReportController.php
+|   app/Http/Controllers/Admin/ViolationController.php
+|   app/Http/Controllers/Guard/ViolationController.php
+|   app/Http/Controllers/User/NotificationController.php
+|   app/Http/Controllers/User/ViolationController.php
+|   app/Services/AiParkingOccupancyService.php
+|   app/Services/AiParkingViolationService.php
+|   app/Services/DashboardStatsService.php
+|   app/Services/ExpandMultiTypeViolationLogs.php
+|   app/Services/ReportExportService.php
+|   app/Services/Sync/AtlasSyncService.php
+|   … +12 more files (search the project for this class name)
+| Public methods on this class: typeList, typeLabel, evidencePaths, hasEvidence, user
+|
+|
+| How to follow this file
+| Class: App\Models\ViolationLog.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Models;
 
@@ -44,6 +74,11 @@ class ViolationLog extends MongoModel
         'confidence',
     ];
 
+    /**
+     * Class: App\Models\ViolationLog.
+     *
+     * casts — Tells Laravel how to read these saved fields.
+     */
     protected function casts(): array
     {
         return [
@@ -59,7 +94,11 @@ class ViolationLog extends MongoModel
     }
 
     /**
-     * @return list<string>
+     * Class: App\Models\ViolationLog.
+     *
+     * typeList — Type list.
+     *
+     * Used by: violations.blade.php.
      */
     public function typeList(): array
     {
@@ -88,6 +127,13 @@ class ViolationLog extends MongoModel
         return $single !== '' ? [$single] : [];
     }
 
+    /**
+     * Class: App\Models\ViolationLog.
+     *
+     * typeLabel — Type label.
+     *
+     * Used by: ViolationPlateLinkService.php.
+     */
     public function typeLabel(): string
     {
         return \App\Support\TrafficViolations::displayLabel($this->typeList())
@@ -95,18 +141,35 @@ class ViolationLog extends MongoModel
     }
 
     /**
-     * @return list<string>
+     * Class: App\Models\ViolationLog.
+     *
+     * evidencePaths — Evidence paths.
+     *
+     * Used by: ViolationController.php, ViolationPlateLinkService.php, ViolationEvidenceTest.php.
      */
     public function evidencePaths(): array
     {
         return \App\Support\ViolationEvidence::pathsFor($this);
     }
 
+    /**
+     * Class: App\Models\ViolationLog.
+     *
+     * hasEvidence — Answers whether this has evidence.
+     *
+     */
     public function hasEvidence(): bool
     {
         return \App\Support\ViolationEvidence::hasEvidence($this);
     }
 
+    /**
+     * Class: App\Models\ViolationLog.
+     *
+     * user — Links this record to its User.
+     *
+     * Use it when you need that related record.
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

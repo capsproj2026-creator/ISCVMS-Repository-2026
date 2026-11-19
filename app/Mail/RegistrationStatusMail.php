@@ -1,4 +1,21 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Mail/RegistrationStatusMail.php
+| Class    : App\Mail\RegistrationStatusMail
+| Other files that mention this class (2 of 2):
+|   app/Console/Commands/TestMailCommand.php
+|   app/Http/Controllers/Admin/RegistrationController.php
+| Public methods on this class: envelope, content
+|
+|
+| How to follow this file
+| Class: App\Mail\RegistrationStatusMail.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Mail;
 
@@ -16,9 +33,9 @@ class RegistrationStatusMail extends Mailable
     use Queueable, SerializesModels;
 
     /**
-     * @param  string  $ownerName  Full name of the vehicle owner
-     * @param  string  $status     'Approved' or 'Declined'
-     * @param  string|null  $remarks  Optional admin reason (usually shown when declined)
+     * Class: App\Mail\RegistrationStatusMail.
+     *
+     * __construct — Fills in a new object with the values it needs.
      */
     public function __construct(
         public string $ownerName,
@@ -28,7 +45,12 @@ class RegistrationStatusMail extends Mailable
     }
 
     /**
-     * Subject line changes depending on whether the registration was approved or declined.
+     * Class: App\Mail\RegistrationStatusMail.
+     *
+     * envelope — Subject line changes depending on whether the registration was approved or
+     * declined.
+     *
+     * declined.
      */
     public function envelope(): Envelope
     {
@@ -44,7 +66,10 @@ class RegistrationStatusMail extends Mailable
     }
 
     /**
-     * Renders the registration status email using our custom Blade template.
+     * Class: App\Mail\RegistrationStatusMail.
+     *
+     * content — Renders the registration status email using our custom Blade template.
+     *
      */
     public function content(): Content
     {

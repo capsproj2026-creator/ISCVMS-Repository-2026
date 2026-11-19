@@ -6,6 +6,9 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * up — Adds an optional bio column to the users table.
+     */
     public function up(): void
     {
         if (! Schema::hasTable('users')) {
@@ -19,6 +22,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * down — Removes the bio column from the users table.
+     */
     public function down(): void
     {
         if (! Schema::hasTable('users') || ! Schema::hasColumn('users', 'bio')) {

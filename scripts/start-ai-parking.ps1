@@ -1,12 +1,25 @@
-#Requires -Version 5.1
+# FILE MAP — where this file lives and which classes it connects to
+# Location : scripts/start-ai-parking.ps1
+# Type: script outside the website (run in a terminal, not in the browser).
+# The web app lives in app/ and routes/. Camera and RFID hardware live in hardware/.
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-  Start EVERYTHING: website (Laravel + MongoDB) + Reverb + Vite + YOLOv9 AI parking.
+  Start EVERYTHING: website (Laravel + MongoDB) + Reverb + Vite + YOLOv9 AI parking / CCTV.
 
 .DESCRIPTION
   One command for the full Smart Campus VMS demo.
   Opens Laravel/Reverb/Vite/AI in Windows Terminal tabs when available
   (falls back to separate PowerShell windows). Use -SeparateWindows for the old layout.
+
+  CCTV portion:
+    - Starts hardware/ai_parking/ai_parking_service.py on AI_STREAM_PORT from .env
+    - Often also starts camera uplink (see start-camera-uplink.ps1)
+    - For iscvms.com: also open SSH -R 18090 → that same AI_STREAM_PORT (usually 8091)
+
+  Quick check after start:
+    curl http://127.0.0.1:8091/health
+    https://www.iscvms.com/guard/live-cameras
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\scripts\start-ai-parking.ps1
@@ -141,8 +154,12 @@ if (-not $PythonExe) {
     exit 1
 }
 
-# Occupancy ingest must hit local Laravel. APP_URL / AI_LARAVEL_API_BASE are often
-# :8000 (LAN front) or a public ngrok host - use :8001 directly for speed/reliability.
+# www.iscvms.com redirects and turns a POST into a GET. The live site is the apex host.
+if ($env:AI_LARAVEL_API_BASE -match 'https?://www\.iscvms\.com') {
+    $env:AI_LARAVEL_API_BASE = $env:AI_LARAVEL_API_BASE -replace 'www\.iscvms\.com', 'iscvms.com'
+}
+
+# A local :8000 or ngrok address is not the VPS. https://iscvms.com is left as-is.
 if (
     -not $env:AI_LARAVEL_API_BASE -or
     $env:AI_LARAVEL_API_BASE -match 'ngrok' -or

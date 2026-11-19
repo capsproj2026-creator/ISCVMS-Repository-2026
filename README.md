@@ -263,7 +263,7 @@ start.ps1 / start.bat
 ## Production notes
 
 - Copy `.env.example` → `.env`, generate `APP_KEY`, then set `APP_ENV=production` and keep `APP_DEBUG=false`
-- Change all default passwords (`admin123` / `password123`) and set unique `RFID_API_TOKEN` and `AI_PARKING_API_TOKEN` (empty tokens disable those APIs)
+- Seeded admin and guard password is `CSPCcapstone_12`. Change it after setup, and set unique `RFID_API_TOKEN` and `AI_PARKING_API_TOKEN` (empty tokens disable those APIs)
 - Do not commit `.env` or `rfid_gate_config.h`
 - This app uses **MongoDB seeders**, not `php artisan migrate`, for campus data. Fresh machine: `php artisan db:seed`
 - Build frontend assets (`npm run build`) and run `php artisan storage:link` before serving

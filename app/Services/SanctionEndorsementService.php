@@ -1,4 +1,23 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/SanctionEndorsementService.php
+| Class    : App\Services\SanctionEndorsementService
+| Other project classes used by this file:
+|   App\Models\SanctionEndorsement  →  app/Models/SanctionEndorsement.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Models\UserSuspension  →  app/Models/UserSuspension.php
+|   App\Notifications\AccountLockedNotification  →  app/Notifications/AccountLockedNotification.php
+| Public methods on this class: syncForStrikes, endorse, decide
+|
+|
+| How to follow this file
+| Class: App\Services\SanctionEndorsementService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
@@ -9,8 +28,19 @@ use App\Notifications\AccountLockedNotification;
 
 class SanctionEndorsementService
 {
+    /**
+     * Class: App\Services\SanctionEndorsementService.
+     *
+     * __construct — Sets up a new SanctionEndorsementService object with the values passed in.
+     */
     public function __construct(private readonly RegistrationAlertService $alerts) {}
 
+    /**
+     * Class: App\Services\SanctionEndorsementService.
+     *
+     * syncForStrikes — Syncs the for strikes.
+     *
+     */
     public function syncForStrikes(User $user, int $strikes): void
     {
         if ($strikes >= User::MAX_STRIKES) {
@@ -28,6 +58,11 @@ class SanctionEndorsementService
         }
     }
 
+    /**
+     * Class: App\Services\SanctionEndorsementService.
+     *
+     * endorse — Endorse.
+     */
     public function endorse(SanctionEndorsement $endorsement, User $gsu, string $reason): void
     {
         if ($endorsement->status !== SanctionEndorsement::STATUS_PENDING_GSU) {
@@ -52,6 +87,11 @@ class SanctionEndorsementService
         );
     }
 
+    /**
+     * Class: App\Services\SanctionEndorsementService.
+     *
+     * decide — Decide.
+     */
     public function decide(SanctionEndorsement $endorsement, User $vpaf, bool $approve, ?string $note = null): void
     {
         if ($endorsement->status !== SanctionEndorsement::STATUS_PENDING_VPAF) {
@@ -119,6 +159,12 @@ class SanctionEndorsementService
         $owner->forgetParkingSanction();
     }
 
+    /**
+     * Class: App\Services\SanctionEndorsementService.
+     *
+     * ensurePending — Makes sure the pending.
+     *
+     */
     private function ensurePending(User $user, int $strikes, string $kind): void
     {
         $latest = SanctionEndorsement::query()
@@ -159,6 +205,13 @@ class SanctionEndorsementService
         );
     }
 
+    /**
+     * Class: App\Services\SanctionEndorsementService.
+     *
+     * cancelPending — Answers whether this can
+     * pending.
+     *
+     */
     private function cancelPending(User $user, string $kind): void
     {
         SanctionEndorsement::query()

@@ -1,4 +1,22 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : bootstrap/app.php
+| This is the root of the Laravel app. Routes and middleware classes are wired in here.
+|   routes/web.php    → browser pages
+|   routes/api.php    → /api (RFID, AI parking, visitor webhook)
+|   routes/console.php at routes/channels.php
+| Middleware alias: role, granted, portal, no.cache, permission → app/Http/Middleware.
+| After login, the redirect uses class NavigationService::dashboardUrlFor().
+|
+|
+| How to follow this file
+| Class: anonymous class in bootstrap/app.php.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 use App\Services\NavigationService;
 use Illuminate\Foundation\Application;

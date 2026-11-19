@@ -1,17 +1,50 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/ai_parking_service.py
+# Classes in this file: LatestFrameReader, StreamState, SharedSceneState, MjpegHandler, CameraWorker
+# Local Python modules used by this file:
+#   hardware/ai_parking/geometry.py
+#   hardware/ai_parking/camera_registry.py
+#   hardware/ai_parking/load_env.py
+#   hardware/ai_parking/parking_rules.py
+#   hardware/ai_parking/plate_ocr.py
+#   hardware/ai_parking/plate_text.py
+#   hardware/ai_parking/monitor_scan.py
+#   hardware/ai_parking/yolo_models.py
+# Mentioned by:
+#   app/Http/Controllers/LiveCameraController.php
+#   app/Http/Controllers/Api/AiParkingController.php
+#   hardware/ai_parking/calibrate_zones.py
+#   hardware/ai_parking/camera_registry.py
+#   hardware/ai_parking/camera_uplink.py
+#   hardware/ai_parking/parking_rules.py
+#   scripts/iscvms-common.ps1
+#   scripts/start-ai-parking.ps1
+# Connects to the Laravel API: routes/api.php (prefix /api) → classes in app/Http/Controllers/Api/.
 """
-AI Parking service — YOLOv9 + zone polygons + rules + tracking + OCR + Laravel.
+CCTV + AI Parking service — Dahua RTSP → MJPEG + YOLOv9 + OCR → Laravel.
 
-Run:
-  cd hardware/ai_parking
-  python -u ai_parking_service.py
+This is the campus-PC process that Live Cameras / iscvms.com /cctv depend on.
 
-Calibrate slots first (recommended):
-  python calibrate_zones.py
+Setup:
+  1) .env AI_CAMERA_N_IP / USER / PASS / RTSP_PATH (same LAN as this PC)
+  2) AI_STREAM_PORT=8091 (use 8091 if Windows blocks 8090)
+  3) AI_LARAVEL_API_BASE + AI_PARKING_API_TOKEN (match VPS)
+  4) python -u hardware/ai_parking/ai_parking_service.py
+     or .\scripts\start-ai-parking.ps1 / start-system.ps1
 
-Requires Laravel (typical Windows stack):
-  - Loopback app on :8001 and/or LAN front on :8000
-  - AI_LARAVEL_API_BASE and AI_PARKING_API_TOKEN matching .env
-  Soft-fail: occupancy POSTs log errors and continue if Laravel is down.
+Public site path:
+  SSH:  -R 127.0.0.1:18090:127.0.0.1:<AI_STREAM_PORT>   (must match this port)
+  or:   .\scripts\start-camera-uplink.ps1
+  nginx on VPS maps /cctv/ → 127.0.0.1:18090 (tunnel) or uplink relay
+
+Debug:
+  curl http://127.0.0.1:8091/health
+      online:true  = RTSP connected; false + has_frame = placeholder ("RTSP reconnecting")
+  curl http://127.0.0.1:8091/stream.mjpg          (CAM-1 clean)
+  curl http://127.0.0.1:8091/CAM-2/stream.mjpg
+  Log lines "IP:554 not answering" → wrong IP, PoE, or subnet
+
+Calibrate slots: python calibrate_zones.py
 """
 
 from __future__ import annotations
@@ -32,7 +65,7 @@ from urllib.error import URLError, HTTPError
 import cv2
 from ultralytics import YOLO
 
-from geometry import draw_zones, has_calibrated_slots, load_zones
+from geometry import has_calibrated_slots, load_zones
 from camera_registry import CameraConfig, load_cameras
 from load_env import load_project_env
 
@@ -52,17 +85,45 @@ os.environ.setdefault("OPENCV_FFMPEG_CAPTURE_OPTIONS", "rtsp_transport;tcp")
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = resolve_model_path()
 
+# #region agent log
+_DEBUG_LOG_PATH = Path(__file__).resolve().parents[2].parent / ".cursor" / "debug-ee4c08.log"
+
+
+# _agent_dbg — Agent dbg.
+
+def _agent_dbg(hypothesis_id: str, location: str, message: str, data: dict | None = None) -> None:
+    try:
+        _DEBUG_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "sessionId": "ee4c08",
+            "hypothesisId": hypothesis_id,
+            "location": location,
+            "message": message,
+            "data": data or {},
+            "timestamp": int(time.time() * 1000),
+            "runId": "pre-fix",
+        }
+        with _DEBUG_LOG_PATH.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(payload, ensure_ascii=True) + "\n")
+    except Exception:
+        pass
+
+
+# #endregion
+
 API_BASE = os.getenv("AI_LARAVEL_API_BASE", "http://127.0.0.1:8000").rstrip("/")
-# Apex iscvms.com 301s to www; urllib then retries POST as GET → Laravel 405.
-if API_BASE in {"https://iscvms.com", "http://iscvms.com"}:
-    API_BASE = "https://www.iscvms.com"
+# www.iscvms.com only redirects. urllib turns that redirected POST into a GET,
+# so the parking line under each camera stays on the old area.
+if API_BASE in {"https://www.iscvms.com", "http://www.iscvms.com"}:
+    API_BASE = "https://iscvms.com"
 AI_API_TOKEN = os.getenv("AI_PARKING_API_TOKEN", "").strip() or os.getenv(
     "AI_API_TOKEN", ""
 ).strip()
 # Must match Laravel AI_PARKING_API_TOKEN. Empty token → occupancy posts will be rejected.
 
+# Bind address for MJPEG + /health. SSH tunnel and camera_uplink read this port.
 STREAM_HOST = os.getenv("AI_STREAM_HOST", "0.0.0.0")
-STREAM_PORT = int(os.getenv("AI_STREAM_PORT", "8090"))
+STREAM_PORT = int(os.getenv("AI_STREAM_PORT", "8090"))  # keep SSH -R and uplink in sync
 
 IMG_SIZE = int(os.getenv("AI_PARKING_IMG_SIZE", "640"))
 # Lower conf for distant lot cameras; raise via .env if too many false positives.
@@ -179,6 +240,8 @@ CLASS_DISPLAY_NAMES = {
 }
 
 
+# _normalize_vehicle_type_key — Cleans the vehicle type key.
+
 def _normalize_vehicle_type_key(raw: str | None) -> str | None:
     if not raw:
         return None
@@ -198,6 +261,8 @@ def _normalize_vehicle_type_key(raw: str | None) -> str | None:
     return None
 
 
+# _overlay_type_key — Overlay type key.
+
 def _overlay_type_key(yolo_name: str, vehicle_details: str | None = None) -> str:
     """Prefer registered vehicle type (SUV/Van/Tricycle→motorcycle) when known; else YOLO class."""
     registered = _normalize_vehicle_type_key(vehicle_details)
@@ -207,8 +272,14 @@ def _overlay_type_key(yolo_name: str, vehicle_details: str | None = None) -> str
 # =====================================
 
 
+# Class LatestFrameReader in ai_parking_service.py.
+# The methods indented under this class belong to it.
+
 class LatestFrameReader:
     """Background RTSP reader with automatic reconnect (failure isolated per camera)."""
+
+    # Class: LatestFrameReader.
+    # __init__ — Fills in a new object with the values it needs.
 
     def __init__(self, open_fn, label: str = "camera", flush_frames: int = 1, max_width: int = 0):
         self.open_fn = open_fn
@@ -224,6 +295,9 @@ class LatestFrameReader:
         self.thread = threading.Thread(target=self._loop, daemon=True, name=f"reader-{label}")
         self.thread.start()
 
+    # Class: LatestFrameReader.
+    # _open — Opens the value.
+
     def _open(self):
         try:
             if self.cap is not None:
@@ -233,6 +307,9 @@ class LatestFrameReader:
         self.cap = self.open_fn()
         self.online = self.cap is not None and self.cap.isOpened()
         return self.online
+
+    # Class: LatestFrameReader.
+    # _read_newest — Read newest.
 
     def _read_newest(self):
         """Drop buffered/stale RTSP frames; keep only the newest."""
@@ -254,6 +331,9 @@ class LatestFrameReader:
                 frame = newer
             drained += 1
         return True, frame
+
+    # Class: LatestFrameReader.
+    # _loop — Loop.
 
     def _loop(self):
         fail_since = None
@@ -299,11 +379,17 @@ class LatestFrameReader:
                 self.frame = frame
                 self.seq += 1
 
+    # Class: LatestFrameReader.
+    # read — Read.
+
     def read(self):
         with self.lock:
             if self.frame is None:
                 return False, None
             return True, self.frame.copy()
+
+    # Class: LatestFrameReader.
+    # read_if_newer — Read if newer.
 
     def read_if_newer(self, last_seq: int):
         """Return (ok, frame, seq). Frame is None when no newer frame than last_seq."""
@@ -313,6 +399,9 @@ class LatestFrameReader:
             if self.seq == last_seq:
                 return True, None, last_seq
             return True, self.frame.copy(), self.seq
+
+    # Class: LatestFrameReader.
+    # stop — Stops the value.
 
     def stop(self):
         self.running = False
@@ -324,7 +413,13 @@ class LatestFrameReader:
             pass
 
 
+# Class StreamState in ai_parking_service.py.
+# The methods indented under this class belong to it.
+
 class StreamState:
+    # Class: StreamState.
+    # __init__ — Sets up a new ai_parking_service object with the values passed in.
+
     def __init__(self):
         self.lock = threading.Lock()
         self.jpeg_raw = None
@@ -335,6 +430,9 @@ class StreamState:
         self.plate_crops: dict[int, bytes] = {}
         self.vehicle_crops: dict[int, bytes] = {}
         self.recent: deque[tuple[float, bytes]] = deque()
+
+    # Class: StreamState.
+    # set_frame — Set frame.
 
     def set_frame(self, raw_jpeg, ai_jpeg, vehicle_count, detections, rtsp_online=None):
         with self.lock:
@@ -355,21 +453,36 @@ class StreamState:
                 while self.recent and self.recent[0][0] < cutoff:
                     self.recent.popleft()
 
+    # Class: StreamState.
+    # set_plate_crops — Set plate crops.
+
     def set_plate_crops(self, crops: dict[int, bytes]):
         with self.lock:
             self.plate_crops = dict(crops)
+
+    # Class: StreamState.
+    # set_vehicle_crops — Set vehicle crops.
 
     def set_vehicle_crops(self, crops: dict[int, bytes]):
         with self.lock:
             self.vehicle_crops = dict(crops)
 
+    # Class: StreamState.
+    # get_plate_crop — Returns the plate crop.
+
     def get_plate_crop(self, track_id: int):
         with self.lock:
             return self.plate_crops.get(int(track_id))
 
+    # Class: StreamState.
+    # get_vehicle_crop — Returns the vehicle crop.
+
     def get_vehicle_crop(self, track_id: int):
         with self.lock:
             return self.vehicle_crops.get(int(track_id))
+
+    # Class: StreamState.
+    # get_jpeg — Returns the jpeg.
 
     def get_jpeg(self, ai: bool = False):
         with self.lock:
@@ -385,6 +498,8 @@ CAMERA_WORKERS: dict[str, "CameraWorker"] = {}
 # path -> (camera_id, ai_overlay)
 STREAM_PATH_INDEX: dict[str, tuple[str, bool]] = {}
 
+
+# _tcp_open — Tcp open.
 
 def _tcp_open(ip: str, port: int, timeout: float = 2.0) -> bool:
     """True when the camera accepts TCP. Avoids a 30s FFmpeg open on a dead camera."""
@@ -487,6 +602,8 @@ def open_rtsp(
     return None
 
 
+# _box_iou — Box iou.
+
 def _box_iou(a, b) -> float:
     ax1, ay1, ax2, ay2 = a
     bx1, by1, bx2, by2 = b
@@ -501,6 +618,8 @@ def _box_iou(a, b) -> float:
     union = area_a + area_b - inter
     return inter / union if union > 0 else 0.0
 
+
+# _xyxy_of — Xyxy of.
 
 def _xyxy_of(row) -> tuple | None:
     """Extract xyxy from an annotated box, detection, or vehicle dict/tuple."""
@@ -524,7 +643,6 @@ def _xyxy_of(row) -> tuple | None:
                     return tuple(float(row[k]) for k in keys)
                 except (TypeError, ValueError):
                     return None
-    return None
 
 
 def merge_held_scene(
@@ -635,6 +753,8 @@ def merge_held_scene(
     return new_boxes, new_dets, new_vehs, (0, vehicle_count)
 
 
+# _vehicle_box_valid — Vehicle box valid.
+
 def _vehicle_box_valid(x1: int, y1: int, x2: int, y2: int, cls_id: int, frame_shape=None) -> bool:
     """Filter obvious false positives before tracking/OCR."""
     bw = max(1, x2 - x1)
@@ -662,6 +782,8 @@ def _vehicle_box_valid(x1: int, y1: int, x2: int, y2: int, cls_id: int, frame_sh
     return True
 
 
+# _same_physical_vehicle — Same physical vehicle.
+
 def _same_physical_vehicle(a, b, iou_thresh: float = 0.45) -> bool:
     """True when two boxes are the same vehicle, even if YOLO calls one a car and one a truck."""
     if _box_iou(a, b) >= iou_thresh:
@@ -676,6 +798,8 @@ def _same_physical_vehicle(a, b, iou_thresh: float = 0.45) -> bool:
     return inter / min(area_a, area_b) >= 0.72
 
 
+# _dedupe_vehicle_rows — Dedupe vehicle rows.
+
 def _dedupe_vehicle_rows(rows: list[dict], iou_thresh: float = 0.45) -> list[dict]:
     """Keep one box per physical vehicle so plate OCR does not run twice."""
     if len(rows) <= 1:
@@ -689,6 +813,8 @@ def _dedupe_vehicle_rows(rows: list[dict], iou_thresh: float = 0.45) -> list[dic
         kept.append(row)
     return kept
 
+
+# _sync_detection_from_mem — Sync detection from mem.
 
 def _sync_detection_from_mem(det: dict, mem) -> None:
     """Copy latest plate + owner fields from track memory into a detection dict."""
@@ -930,8 +1056,34 @@ def parse_tracks(
                 box_h = max(1, oy2 - oy1)
                 frame_h, frame_w = ocr_src.shape[:2]
                 area_frac = (box_w * box_h) / max(1, frame_w * frame_h)
-                if area_frac < 0.006 or box_w < 64 or box_h < 48:
+                size_blocked = area_frac < 0.006 or box_w < 64 or box_h < 48
+                if size_blocked:
                     ocr_ok = False
+                # #region agent log
+                if (now - getattr(mem, "_agent_dbg_gate_at", 0.0)) > 2.0:
+                    mem._agent_dbg_gate_at = now  # type: ignore[attr-defined]
+                    _agent_dbg(
+                        "A,B,C",
+                        "ai_parking_service.py:ocr_gate",
+                        "OCR gate decision",
+                        {
+                            "camera_id": camera_id,
+                            "track_id": track_id,
+                            "allows_ocr": bool(mem.allows_ocr()),
+                            "size_blocked": bool(size_blocked),
+                            "ocr_ok": bool(ocr_ok),
+                            "skip_reason": mem.ocr_skip_reason(),
+                            "motion": motion_state,
+                            "plate_status": mem.plate_status,
+                            "ocr_attempts": mem.ocr_attempts,
+                            "zones_calibrated": bool(getattr(mem, "zones_calibrated", False)),
+                            "slot_id": getattr(mem, "slot_id", None),
+                            "box_w": box_w,
+                            "box_h": box_h,
+                            "area_frac": round(float(area_frac), 5),
+                        },
+                    )
+                # #endregion
                 if ocr_ok:
                     if (now - getattr(mem, "_last_ocr_gate_log_at", 0.0)) > 2.0:
                         mem._last_ocr_gate_log_at = now  # type: ignore[attr-defined]
@@ -949,12 +1101,12 @@ def parse_tracks(
                         OCR_EVERY_SEC,
                         cls_id=row.get("cls_id"),
                     )
-                elif mem.ocr_skip_reason():
+                elif mem.ocr_skip_reason() or size_blocked:
                     if (now - getattr(mem, "_last_ocr_skip_log_at", 0.0)) > 3.0:
                         mem._last_ocr_skip_log_at = now  # type: ignore[attr-defined]
                         print(
                             f"[{camera_id}] Track #{track_id} OCR skipped "
-                            f"reason={mem.ocr_skip_reason()} "
+                            f"reason={mem.ocr_skip_reason() or ('TOO_SMALL' if size_blocked else 'unknown')} "
                             f"(attempts={mem.ocr_attempts})"
                         )
             elif plate_queue is not None and mem.is_plate_locked():
@@ -1068,12 +1220,17 @@ def parse_tracks(
         det["vehicle_details"] = "Car"
 
         plate_text = re.sub(r"[^A-Z0-9]", "", str(plate or "").upper())
+        box_plate = None
+        box_status = plate_status or "pending"
         if len(plate_text) >= 4 and plate_status == "ok":
             det["plate"] = plate_text
-            detections.append(det)
-            annotated_boxes.append((x1, y1, x2, y2, "car", conf, track_id, plate_text, "ok", None, motion_state, "Car", 0))
-        else:
-            annotated_boxes.append((x1, y1, x2, y2, "car", conf, track_id, None, "seen", None, motion_state, "Car", 0))
+            box_plate = plate_text
+            box_status = "ok"
+        detections.append(det)
+        annotated_boxes.append((
+            x1, y1, x2, y2, "car", conf, track_id, box_plate, box_status, None,
+            motion_state, "Car", int(det.get("ocr_attempts") or 0),
+        ))
         vehicles.append({
             "xyxy": (x1, y1, x2, y2),
             "track_id": track_id,
@@ -1090,6 +1247,8 @@ def parse_tracks(
     return annotated_boxes, detections, vehicles, person_count, vehicle_count
 
 
+# _unpack_box — Unpack box.
+
 def _unpack_box(box: tuple):
     """Support legacy 10/11-tuples and 12-tuple (motion_state + vehicle_details)."""
     vehicle_details = None
@@ -1102,6 +1261,8 @@ def _unpack_box(box: tuple):
         x1, y1, x2, y2, name, conf, track_id, plate, plate_status, owner_label = box[:10]
     return x1, y1, x2, y2, name, conf, track_id, plate, plate_status, owner_label, motion_state, vehicle_details
 
+
+# _draw_label_block — Draws the label block.
 
 def _draw_label_block(annotated, x, y, lines, color, lite=False):
     """High-contrast stacked labels with dark backing for plate readability."""
@@ -1136,6 +1297,8 @@ def _draw_label_block(annotated, x, y, lines, color, lite=False):
         )
 
 
+# _box_ocr_attempts — Box ocr attempts.
+
 def _box_ocr_attempts(box: tuple) -> int:
     if len(box) < 13 or box[12] is None:
         return 0
@@ -1145,10 +1308,21 @@ def _box_ocr_attempts(box: tuple) -> int:
         return 0
 
 
+# _scan_finished — Scan finished.
+
+def _scan_finished(plate, plate_status) -> bool:
+    if plate:
+        return True
+    return str(plate_status or "") in {"unreadable", "not_read", "ok", "seen"}
+
+
+# _draw_box_labels — Draws the box labels.
+
 def _draw_box_labels(annotated, x1, y1, x2, y2, name, conf, track_id, plate, plate_status, owner_label, lite=False, motion_state=None, vehicle_details=None, ocr_attempts=0):
-    # Color by vehicle type (registered type when known, else YOLO class) — consistent across cameras.
+    # While the plate is still being read, color follows the vehicle type.
+    # A finished scan — plate found or marked unreadable — is blue.
     type_key = _overlay_type_key(name, vehicle_details)
-    color = CLASS_COLORS.get(type_key, CLASS_COLORS.get(name, (40, 180, 40)))
+    color = (255, 0, 0) if _scan_finished(plate, plate_status) else CLASS_COLORS.get(type_key, CLASS_COLORS.get(name, (40, 180, 40)))
     cv2.rectangle(annotated, (x1, y1), (x2, y2), color, 2 if not lite else 2)
     lines = []
     display_name = CLASS_DISPLAY_NAMES.get(type_key, CLASS_DISPLAY_NAMES.get(name, name or "?"))
@@ -1179,6 +1353,8 @@ def _draw_box_labels(annotated, x1, y1, x2, y2, name, conf, track_id, plate, pla
     _draw_label_block(annotated, x1, y1, lines[:4], color, lite=lite)
 
 
+# _motion_label — Motion label.
+
 def _motion_label(state: str | None) -> str | None:
     if state == "moving":
         return "Moving"
@@ -1189,6 +1365,8 @@ def _motion_label(state: str | None) -> str | None:
     return None
 
 
+# _attach_motion — Attach motion.
+
 def _attach_motion(det: dict, motion_state: str | None) -> None:
     if not motion_state:
         return
@@ -1198,36 +1376,16 @@ def _attach_motion(det: dict, motion_state: str | None) -> None:
         det["motion_label"] = label
 
 
-def draw_scene(frame, annotated_boxes, zones_data, occupied_slots, active_events, person_count, vehicle_count, use_poly):
-    from geometry import primary_slot_for_box, usable_zones_for_frame
+# draw_scene — Draws the scene.
 
+def draw_scene(frame, annotated_boxes, zones_data, occupied_slots, active_events, person_count, vehicle_count, use_poly):
+    # Calibrated bay polygons stay off the live picture. Slot matching still runs
+    # in the rules, so occupancy and violations keep using the saved zones.
+    del zones_data
     annotated = frame.copy()
-    draw_zones(annotated, zones_data, occupied_slots)
-    slot_zones = [
-        z for z in usable_zones_for_frame(zones_data, frame.shape)
-        if z.get("type") == "slot" and len(z.get("points") or []) >= 3
-    ]
 
     for box in annotated_boxes:
         x1, y1, x2, y2, name, conf, track_id, plate, plate_status, owner_label, motion_state, vehicle_details = _unpack_box(box)
-        # Vehicle reference point (bottom-center) used for slot membership.
-        gx = int(round((x1 + x2) / 2.0))
-        gy = int(y2)
-        cv2.circle(annotated, (gx, gy), 6, (0, 255, 255), -1)
-        cv2.circle(annotated, (gx, gy), 8, (0, 0, 0), 1)
-        hit = primary_slot_for_box((x1, y1, x2, y2), slot_zones) if use_poly else None
-        if hit is not None:
-            sid = str(hit.get("id") or "")
-            cv2.putText(
-                annotated,
-                f"{sid} OCCUPIED",
-                (gx - 40, gy + 18),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.45,
-                (0, 0, 255),
-                2,
-                cv2.LINE_AA,
-            )
         _draw_box_labels(
             annotated,
             x1,
@@ -1249,7 +1407,7 @@ def draw_scene(frame, annotated_boxes, zones_data, occupied_slots, active_events
     mode = "slots" if use_poly else "count-fallback"
     summary = f"Vehicles: {vehicle_count} | Mode: {mode}" if VEHICLES_ONLY else f"People: {person_count} | Vehicles: {vehicle_count} | Mode: {mode}"
     if occupied_slots:
-        summary += f" | Occ: {','.join(sorted(str(s) for s in occupied_slots)[:6])}"
+        summary += f" | Occ: {len(occupied_slots)}"
     # Bottom-left so we do not cover the camera OSD date/time (usually top of frame).
     h, w = annotated.shape[:2]
     bar_top = h - 40
@@ -1269,7 +1427,7 @@ def draw_scene(frame, annotated_boxes, zones_data, occupied_slots, active_events
 
     y = 70
     for evt in active_events[:6]:
-        text = f"{evt.get('type')} @ {evt.get('zone_id')}"
+        text = str(evt.get("type") or "event")
         if evt.get("plate"):
             text += f" [{evt['plate']}]"
         cv2.putText(annotated, text, (16, y), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 80, 255), 2, cv2.LINE_AA)
@@ -1277,6 +1435,8 @@ def draw_scene(frame, annotated_boxes, zones_data, occupied_slots, active_events
 
     return annotated
 
+
+# draw_scene_lite — Draws the scene lite.
 
 def draw_scene_lite(frame, annotated_boxes, occupied_slots, person_count, vehicle_count):
     """Minimal overlay for low-latency live preview (skip zone polygons / event list)."""
@@ -1315,6 +1475,8 @@ def draw_scene_lite(frame, annotated_boxes, occupied_slots, person_count, vehicl
     )
     return annotated
 
+
+# encode_evidence_jpeg — Encodes the evidence jpeg.
 
 def encode_evidence_jpeg(frame, xyxy=None, max_side: int = 320, quality: int = 50) -> str | None:
     """Crop (optional) and return base64 JPEG for violation evidence (size-capped)."""
@@ -1365,6 +1527,8 @@ _pending_wakeup = threading.Event()
 _sender_thread: threading.Thread | None = None
 
 
+# _post_sender — Sends the sender to the server.
+
 def _post_sender() -> None:
     """Send the newest occupancy payload for each camera. Older posts are replaced, not dropped."""
     while True:
@@ -1381,6 +1545,8 @@ def _post_sender() -> None:
             if _pending_posts:
                 _pending_wakeup.set()
 
+
+# post_json — Sends the json to the server.
 
 def post_json(path: str, payload: dict) -> bool:
     """POST JSON to Laravel AI API.
@@ -1422,6 +1588,8 @@ def post_json(path: str, payload: dict) -> bool:
         _post_lock.release()
     return False
 
+
+# attach_detection_thumbs — Attach detection thumbs.
 
 def attach_detection_thumbs(detections: list, intelligence: ParkingIntelligence) -> list:
     """Attach small plate thumbs only when posting (never on every YOLO frame)."""
@@ -1492,6 +1660,8 @@ def filter_parking_detections(
     return out
 
 
+# post_occupancy_async — Sends the occupancy async to the server.
+
 def post_occupancy_async(camera_id: str, area_id: int, vehicle_count, detections, slots, events, scene_moving=None):
     payload = {
         "camera_id": camera_id,
@@ -1513,6 +1683,8 @@ def post_occupancy_async(camera_id: str, area_id: int, vehicle_count, detections
     _pending_wakeup.set()
 
 
+# resize_for_infer — Resizes the for infer.
+
 def resize_for_infer(frame, max_width: int):
     h, w = frame.shape[:2]
     if w <= max_width:
@@ -1521,6 +1693,8 @@ def resize_for_infer(frame, max_width: int):
     new_size = (max_width, max(1, int(h * scale)))
     return cv2.resize(frame, new_size, interpolation=cv2.INTER_AREA), scale
 
+
+# scale_annotated_boxes — Scales the annotated boxes.
 
 def scale_annotated_boxes(boxes, scale: float):
     if scale == 1.0:
@@ -1533,6 +1707,8 @@ def scale_annotated_boxes(boxes, scale: float):
         scaled.append((int(x1 * inv), int(y1 * inv), int(x2 * inv), int(y2 * inv), *rest))
     return scaled
 
+
+# scale_vehicles — Scales the vehicles.
 
 def scale_vehicles(vehicles, scale: float):
     if scale == 1.0:
@@ -1547,6 +1723,8 @@ def scale_vehicles(vehicles, scale: float):
         })
     return scaled
 
+
+# scale_boxes_to_frame — Scales the boxes to frame.
 
 def scale_boxes_to_frame(boxes, src_shape, dst_shape):
     """Scale box coords from src frame size to dst frame size."""
@@ -1564,7 +1742,13 @@ def scale_boxes_to_frame(boxes, src_shape, dst_shape):
     return scaled
 
 
+# Class SharedSceneState in ai_parking_service.py.
+# The methods indented under this class belong to it.
+
 class SharedSceneState:
+    # Class: SharedSceneState.
+    # __init__ — Sets up a new ai_parking_service object with the values passed in.
+
     def __init__(self):
         self.lock = threading.Lock()
         self.data = {
@@ -1580,9 +1764,15 @@ class SharedSceneState:
             "source_shape": None,
         }
 
+    # Class: SharedSceneState.
+    # update — Saves edits from the form.
+
     def update(self, **kwargs):
         with self.lock:
             self.data.update(kwargs)
+
+    # Class: SharedSceneState.
+    # snapshot — Snapshot.
 
     def snapshot(self):
         with self.lock:
@@ -1600,6 +1790,8 @@ class SharedSceneState:
             }
 
 
+# post_occupancy — Sends the occupancy to the server.
+
 def post_occupancy(camera_id: str, area_id: int, vehicle_count, detections, slots, events):
     payload = {
         "camera_id": camera_id,
@@ -1613,9 +1805,18 @@ def post_occupancy(camera_id: str, area_id: int, vehicle_count, detections, slot
     return post_json("/api/ai-parking/occupancy", payload)
 
 
+# Class MjpegHandler in ai_parking_service.py.
+# The methods indented under this class belong to it.
+
 class MjpegHandler(BaseHTTPRequestHandler):
+    # Class: MjpegHandler.
+    # log_message — Writes a message.
+
     def log_message(self, format, *args):
         return
+
+    # Class: MjpegHandler.
+    # _resolve_stream — Finds the stream.
 
     def _resolve_stream(self) -> tuple[str | None, bool]:
         path = self.path.split("?", 1)[0]
@@ -1635,6 +1836,9 @@ class MjpegHandler(BaseHTTPRequestHandler):
                 return (cam, False)
         return (None, False)
 
+    # Class: MjpegHandler.
+    # _ai_authorized — Ai authorized.
+
     def _ai_authorized(self) -> bool:
         expected = (AI_API_TOKEN or "").strip()
         if not expected:
@@ -1650,11 +1854,17 @@ class MjpegHandler(BaseHTTPRequestHandler):
                 return True
         return False
 
+    # Class: MjpegHandler.
+    # _local_clip_request — Local clip request.
+
     def _local_clip_request(self, path: str) -> bool:
         if path != "/save-clip" and not path.startswith("/incident-clip/"):
             return False
         client = str(self.client_address[0] if self.client_address else "")
         return client in {"127.0.0.1", "::1", "localhost"}
+
+    # Class: MjpegHandler.
+    # _send_json — Send json.
 
     def _send_json(self, code: int, payload: dict) -> None:
         body = json.dumps(payload).encode("utf-8")
@@ -1667,6 +1877,9 @@ class MjpegHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    # Class: MjpegHandler.
+    # do_OPTIONS — Do options.
 
     def do_OPTIONS(self):
         path = self.path.split("?", 1)[0]
@@ -1681,6 +1894,9 @@ class MjpegHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
+    # Class: MjpegHandler.
+    # _read_json_body — Read json body.
+
     def _read_json_body(self, max_bytes: int = 32768):
         try:
             length = int(self.headers.get("Content-Length") or 0)
@@ -1694,6 +1910,9 @@ class MjpegHandler(BaseHTTPRequestHandler):
         except Exception:
             return None
         return data if isinstance(data, dict) else None
+
+    # Class: MjpegHandler.
+    # _handle_plate_crop — Handle plate crop.
 
     def _handle_plate_crop(self, path: str) -> bool:
         parts = [p for p in path.split("/") if p]
@@ -1727,6 +1946,9 @@ class MjpegHandler(BaseHTTPRequestHandler):
         self.wfile.write(jpeg)
         return True
 
+    # Class: MjpegHandler.
+    # do_GET — Do get.
+
     def do_GET(self):
         path = self.path.split("?", 1)[0]
         if path == "/":
@@ -1743,6 +1965,8 @@ class MjpegHandler(BaseHTTPRequestHandler):
             )
             return
 
+        # Live Cameras / uplink / status-system.ps1 all poll this JSON.
+        # online=RTSP up; has_frame=true with online=false means "RTSP reconnecting" placeholder.
         if path == "/health":
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -1859,6 +2083,9 @@ class MjpegHandler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, TimeoutError, OSError):
             return
 
+    # Class: MjpegHandler.
+    # _tune_low_latency_socket — Tune low latency socket.
+
     def _tune_low_latency_socket(self) -> None:
         conn = self.connection
         try:
@@ -1872,6 +2099,9 @@ class MjpegHandler(BaseHTTPRequestHandler):
         except OSError:
             pass
 
+    # Class: MjpegHandler.
+    # _resolve_worker — Finds the worker.
+
     def _resolve_worker(self, camera_id: str):
         worker = CAMERA_WORKERS.get(camera_id)
         if worker is None:
@@ -1883,6 +2113,9 @@ class MjpegHandler(BaseHTTPRequestHandler):
         if worker is None and len(CAMERA_WORKERS) == 1:
             worker = next(iter(CAMERA_WORKERS.values()))
         return worker
+
+    # Class: MjpegHandler.
+    # do_POST — Do post.
 
     def do_POST(self):
         path = self.path.split("?", 1)[0]
@@ -1923,11 +2156,15 @@ class MjpegHandler(BaseHTTPRequestHandler):
         self._send_json(code, result)
 
 
+# incident_clip_dir — Incident clip dir.
+
 def incident_clip_dir() -> Path:
     path = Path(__file__).resolve().parents[2] / "storage" / "app" / "private" / "incident-clips"
     path.mkdir(parents=True, exist_ok=True)
     return path
 
+
+# save_incident_clip — Saves the incident clip.
 
 def save_incident_clip(camera_id: str, filename: str) -> dict:
     """Write the last minute of JPEG frames for one camera to an MP4 file."""
@@ -2003,6 +2240,8 @@ def save_incident_clip(camera_id: str, filename: str) -> dict:
     }
 
 
+# _mp4_faststart — Mp4 faststart.
+
 def _mp4_faststart(path: Path) -> bool:
     """Rewrite MP4 so moov comes before mdat (HTML5 scrubbing / click-to-seek)."""
     try:
@@ -2045,6 +2284,8 @@ def _mp4_faststart(path: Path) -> bool:
         return _mp4_faststart_pure(path)
 
 
+# _mp4_faststart_pure — Mp4 faststart pure.
+
 def _mp4_faststart_pure(path: Path) -> bool:
     """Move the top-level moov atom before mdat and patch chunk offsets."""
     try:
@@ -2081,6 +2322,9 @@ def _mp4_faststart_pure(path: Path) -> bool:
     # After moving moov before mdat, every mdat-relative chunk offset shifts by moov_size.
     shift = moov_size
     moov_patched = bytearray(moov_bytes)
+
+    # Class: MjpegHandler.
+    # _patch_offsets — Patch offsets.
 
     def _patch_offsets(atom: bytearray, tag: bytes, width: int) -> None:
         idx = 0
@@ -2130,6 +2374,8 @@ def _mp4_faststart_pure(path: Path) -> bool:
         return False
 
 
+# start_stream_server — Starts the stream server.
+
 def start_stream_server():
     server = ThreadingHTTPServer((STREAM_HOST, STREAM_PORT), MjpegHandler)
     thread = threading.Thread(target=server.serve_forever, daemon=True, name="mjpeg-http")
@@ -2140,6 +2386,8 @@ def start_stream_server():
         print(f"  {cam} ({kind}): http://127.0.0.1:{STREAM_PORT}{path}")
     return server
 
+
+# blank_frame — Makes a blank frame.
 
 def blank_frame(label: str = "Camera offline"):
     import numpy as np
@@ -2157,6 +2405,9 @@ def blank_frame(label: str = "Camera offline"):
     )
     return frame
 
+
+# Class CameraWorker in ai_parking_service.py.
+# The methods indented under this class belong to it.
 
 class CameraWorker:
     """Independent preview + YOLO + occupancy pipeline for one RTSP camera."""
@@ -2220,6 +2471,9 @@ class CameraWorker:
         self.ai_jpeg_quality = min(18, int(config.jpeg_quality or AI_STREAM_JPEG_QUALITY))
         self.lite_preview = bool(config.lite_preview)
 
+    # Class: CameraWorker.
+    # start — Starts the value.
+
     def start(self):
         STREAM_STATES[self.config.camera_id] = self.state
         CAMERA_WORKERS[self.config.camera_id] = self
@@ -2258,6 +2512,9 @@ class CameraWorker:
             and infer_path
             and preview_path != infer_path
         )
+
+        # Class: CameraWorker.
+        # open_path — Opens the path.
 
         def open_path(rtsp_path: str, role: str):
             if not self.config.has_credentials:
@@ -2322,6 +2579,9 @@ class CameraWorker:
             f"{' lite' if self.lite_preview else ''}"
         )
 
+    # Class: CameraWorker.
+    # stop — Stops the value.
+
     def stop(self):
         self.running.clear()
         CAMERA_WORKERS.pop(self.config.camera_id, None)
@@ -2329,6 +2589,9 @@ class CameraWorker:
             self.preview_reader.stop()
         if self.infer_reader and not self._shared_reader:
             self.infer_reader.stop()
+
+    # Class: CameraWorker.
+    # _preview_loop — Preview loop.
 
     def _preview_loop(self):
         # 10 fps is enough for a smooth guard view and leaves CPU for detection.
@@ -2414,6 +2677,9 @@ class CameraWorker:
             elapsed = time.perf_counter() - started
             time.sleep(max(0.0, interval - elapsed))
 
+    # Class: CameraWorker.
+    # _ai_display_loop — Ai display loop.
+
     def _ai_display_loop(self):
         """Paint the website video from the full main stream when it is live.
 
@@ -2447,10 +2713,14 @@ class CameraWorker:
             elapsed = time.perf_counter() - started
             time.sleep(max(0.0, interval - elapsed))
 
+    # Class: CameraWorker.
+    # _encode_ai_overlay — Encodes the ai overlay.
+
     def _encode_ai_overlay(self, frame, state: dict, zones_data, ai_encode_params) -> bytes | None:
         """Draw YOLO boxes onto the same frame they were detected on."""
-        # Wide enough to read a plate, small enough that every frame arrives.
-        ai_width = min(int(frame.shape[1]), 720)
+        # Per-camera AI_STREAM_MAX_WIDTH (was hard-capped at 720).
+        ai_cap = max(640, int(self.ai_stream_max_width or AI_STREAM_MAX_WIDTH))
+        ai_width = min(int(frame.shape[1]), ai_cap)
         display_ai, _ = resize_for_infer(frame, ai_width)
         if display_ai is frame:
             display_ai = frame.copy()
@@ -2490,6 +2760,9 @@ class CameraWorker:
         ok_ai, buf_ai = cv2.imencode(".jpg", annotated, ai_encode_params)
         return buf_ai.tobytes() if ok_ai else None
 
+    # Class: CameraWorker.
+    # _publish_ai_overlay — Publish ai overlay.
+
     def _publish_ai_overlay(self, frame, state: dict | None = None) -> None:
         """Paint the monitor JPEG from the latest infer frame and the last boxes.
 
@@ -2511,6 +2784,9 @@ class CameraWorker:
             snap["detections"],
             rtsp_online=True,
         )
+
+    # Class: CameraWorker.
+    # _publish_plate_crops — Publish plate crops.
 
     def _publish_plate_crops(self) -> None:
         plate_crops: dict[int, bytes] = {}
@@ -2598,17 +2874,26 @@ class CameraWorker:
             "recognition_session_id": int(mem.recognition_session_id or 0) or sid,
         }
 
+    # Class: CameraWorker.
+    # _apply_manual_plate_to_held — Apply manual plate to held.
+
     def _apply_manual_plate_to_held(self, mem, plate: str) -> None:
         """Update held detections/boxes so the live overlay shows the guard plate now."""
         tid = mem.current_tracker_id
         owner = mem.overlay_owner_line()
         sid = int(mem.recognition_session_id or 0)
 
+        # Class: CameraWorker.
+        # _match_tid — Match tid.
+
         def _match_tid(value) -> bool:
             try:
                 return tid is not None and int(value) == int(tid)
             except (TypeError, ValueError):
                 return False
+
+        # Class: CameraWorker.
+        # _match_sid — Match sid.
 
         def _match_sid(value) -> bool:
             try:
@@ -2668,6 +2953,9 @@ class CameraWorker:
         except Exception:
             pass
 
+    # Class: CameraWorker.
+    # test_scan_view — Test scan view.
+
     def test_scan_view(self, view: dict | None) -> dict:
         """OCR the zoomed monitor region. Does not post occupancy or write Laravel DB."""
         if self.infer_reader is None:
@@ -2677,6 +2965,9 @@ class CameraWorker:
             return {"ok": False, "saved": False, "message": "No live frame.", "plate": None}
         ocr = self.plate_queue.ocr if self.plate_queue else None
         return scan_visible_region(frame, view, ocr, self.intelligence.tracks)
+
+    # Class: CameraWorker.
+    # _try_sync_plate_ocr — Try sync plate ocr.
 
     def _try_sync_plate_ocr(self, frame, now: float) -> None:
         """Optional last-resort OCR (off by default). Sync reads freeze the YOLO loop on CPU."""
@@ -2726,6 +3017,9 @@ class CameraWorker:
         if mem.needs_owner_lookup():
             lookup_plate_async(mem)
 
+    # Class: CameraWorker.
+    # _scene_motion_score — Scene motion score.
+
     def _scene_motion_score(self, frame) -> float:
         """Cheap full-frame motion score in 0..1 (mean absdiff on downscaled gray)."""
         try:
@@ -2741,12 +3035,18 @@ class CameraWorker:
         except Exception:
             return 1.0
 
+    # Class: CameraWorker.
+    # _should_run_yolo — Should run yolo.
+
     def _should_run_yolo(self, motion_score: float, now: float) -> bool:
         if not YOLO_MOTION_ONLY:
             return True
         # Full stop while nothing in the frame is moving. A later frame-diff
         # above the threshold is the only thing that starts predict() again.
         return motion_score >= SCENE_MOTION_THRESH
+
+    # Class: CameraWorker.
+    # _note_scene_motion — Note scene motion.
 
     def _note_scene_motion(self, moving: bool) -> bool:
         """Return True only on the frame motion starts or stops."""
@@ -2759,6 +3059,9 @@ class CameraWorker:
             )
         return changed
 
+    # Class: CameraWorker.
+    # _plate_signature — Plate signature.
+
     def _plate_signature(self) -> tuple:
         parts = []
         for mem in self.intelligence._unique_sessions():
@@ -2769,6 +3072,9 @@ class CameraWorker:
                 getattr(mem, "owner_name", None),
             ))
         return tuple(parts)
+
+    # Class: CameraWorker.
+    # _occupancy_due — Occupancy due.
 
     def _occupancy_due(self, occupied_slots, now: float, last_post: float, force: bool = False) -> bool:
         """Post at once when bays, plates, or motion change. Otherwise on a short timer."""
@@ -2783,6 +3089,9 @@ class CameraWorker:
             self._last_plate_sig = plate_sig
             return True
         return False
+
+    # Class: CameraWorker.
+    # _continue_ocr_on_held — Continue ocr on held.
 
     def _continue_ocr_on_held(self, frame, now: float) -> None:
         """When YOLO is paused, keep draining OCR attempts on known tracks."""
@@ -2809,6 +3118,9 @@ class CameraWorker:
                 OCR_EVERY_SEC,
                 cls_id=getattr(mem, "cls_id", None),
             )
+
+    # Class: CameraWorker.
+    # _publish_held_scene — Publish held scene.
 
     def _publish_held_scene(self, frame, now: float, last_post: float, force: bool = False) -> float:
         """Reuse last YOLO boxes while the scene is still."""
@@ -2883,6 +3195,9 @@ class CameraWorker:
             return now
         return last_post
 
+    # Class: CameraWorker.
+    # _inference_loop — Inference loop.
+
     def _inference_loop(self):
         last_post = 0.0
         last_infer = 0.0
@@ -2894,20 +3209,21 @@ class CameraWorker:
                     mtime = self.zones_path.stat().st_mtime
                     if mtime != zones_mtime:
                         loaded = load_zones(self.zones_path)
-                        # Ignore empty / mid-write reloads so CAM-1 keeps the last good polygons.
-                        if has_calibrated_slots(loaded) or any(
-                            len(z.get("points") or []) >= 3 for z in (loaded.get("zones") or [])
-                        ):
-                            self.zones_holder[0] = loaded
-                            self.intelligence.set_zones_calibrated(
-                                has_calibrated_slots(self.zones_holder[0])
-                            )
-                            print(f"[{self.config.camera_id}] Reloaded zones")
-                        else:
-                            print(
-                                f"[{self.config.camera_id}] Zones reload skipped "
-                                f"(empty or incomplete JSON) — keeping previous"
-                            )
+                        # Always apply the file (including -Fresh clears). Atomic
+                        # saves mean we never see a truncated mid-write JSON.
+                        self.zones_holder[0] = loaded
+                        self.intelligence.set_zones_calibrated(
+                            has_calibrated_slots(self.zones_holder[0])
+                        )
+                        drawn = sum(
+                            1
+                            for z in (loaded.get("zones") or [])
+                            if len(z.get("points") or []) >= 3
+                        )
+                        print(
+                            f"[{self.config.camera_id}] Reloaded zones "
+                            f"(drawn={drawn}, calibrated={bool(loaded.get('calibrated'))})"
+                        )
                         zones_mtime = mtime
             except OSError:
                 pass
@@ -3181,6 +3497,8 @@ class CameraWorker:
                 )
                 last_post = now
 
+
+# main — Starts the program. Follow the lines below from top to bottom.
 
 def main():
     model_name = resolve_model_name()

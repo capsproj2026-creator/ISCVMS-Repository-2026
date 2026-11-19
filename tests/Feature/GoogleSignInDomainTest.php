@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\GoogleSignInDomainTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -15,6 +23,12 @@ class GoogleSignInDomainTest extends TestCase
     /** @var list<string> */
     private array $emails = [];
 
+    /**
+     * Class: Tests\Feature\GoogleSignInDomainTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -26,6 +40,11 @@ class GoogleSignInDomainTest extends TestCase
         ]);
     }
 
+    /**
+     * Class: Tests\Feature\GoogleSignInDomainTest.
+     *
+     * tearDown — Cleans up after this test.
+     */
     protected function tearDown(): void
     {
         foreach ($this->emails as $email) {
@@ -38,6 +57,11 @@ class GoogleSignInDomainTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Class: Tests\Feature\GoogleSignInDomainTest.
+     *
+     * fakeGoogle — Fake Google.
+     */
     private function fakeGoogle(string $email): void
     {
         $googleUser = (new SocialiteUser)->map([
@@ -51,6 +75,11 @@ class GoogleSignInDomainTest extends TestCase
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
     }
 
+    /**
+     * Class: Tests\Feature\GoogleSignInDomainTest.
+     *
+     * registeredUser — Registered User.
+     */
     private function registeredUser(string $domain): User
     {
         $email = 'google.'.uniqid().'@'.$domain;
@@ -70,6 +99,12 @@ class GoogleSignInDomainTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\GoogleSignInDomainTest test_domain_list_matches_exact_domains_only —
+     * Test domain list matches exact domains only.
+     *
+     * test_domain_list_matches_exact_domains_only — Test domain list matches exact domains only.
+     */
     public function test_domain_list_matches_exact_domains_only(): void
     {
         $this->assertTrue(GoogleAuthController::emailDomainAllowed('a@my.cspc.edu.ph'));
@@ -81,7 +116,10 @@ class GoogleSignInDomainTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string}>
+     * Class: Tests\Feature\GoogleSignInDomainTest.
+     *
+     * allowedDomainProvider — Allowed Domain Provider.
+     * provider.
      */
     public static function allowedDomainProvider(): array
     {
@@ -93,6 +131,13 @@ class GoogleSignInDomainTest extends TestCase
     }
 
     #[DataProvider('allowedDomainProvider')]
+    /**
+     * Class: Tests\Feature\GoogleSignInDomainTest
+     * test_registered_accounts_on_allowed_domains_can_sign_in — Test registered accounts on
+     * allowed domains can sign in.
+     *
+     * allowed domains can sign in.
+     */
     public function test_registered_accounts_on_allowed_domains_can_sign_in(string $domain): void
     {
         $user = $this->registeredUser($domain);
@@ -104,6 +149,13 @@ class GoogleSignInDomainTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    /**
+     * Class: Tests\Feature\GoogleSignInDomainTest
+     * test_google_is_asked_to_require_a_fresh_password_sign_in — Test google is asked to require
+     * a fresh password sign in.
+     *
+     * a fresh password sign in.
+     */
     public function test_google_is_asked_to_require_a_fresh_password_sign_in(): void
     {
         $location = $this->get(route('auth.google'))->assertRedirect()->headers->get('Location');
@@ -114,6 +166,13 @@ class GoogleSignInDomainTest extends TestCase
         $this->assertSame('select_account', $query['prompt'] ?? null);
     }
 
+    /**
+     * Class: Tests\Feature\GoogleSignInDomainTest.
+     *
+     * test_other_domains_are_rejected — Test other domains are rejected.
+     * domains are rejected.
+     *
+     */
     public function test_other_domains_are_rejected(): void
     {
         $this->fakeGoogle('someone.'.uniqid().'@yahoo.com');

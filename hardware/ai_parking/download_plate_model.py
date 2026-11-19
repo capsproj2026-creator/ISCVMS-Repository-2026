@@ -1,3 +1,13 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/download_plate_model.py
+# Type: test, probe, or helper script. This is not the always-running service.
+# Live AI service: hardware/ai_parking/ai_parking_service.py
+# Local Python modules used by this file:
+#   hardware/ai_parking/load_env.py
+#   hardware/ai_parking/plate_models.py
+# Mentioned by:
+#   scripts/setup-plate-model.ps1
+#   scripts/start-ai-parking.ps1
 """Download pretrained license-plate YOLO weights into hardware/ai_parking/models/plate.pt."""
 
 from __future__ import annotations
@@ -9,6 +19,8 @@ from plate_models import ensure_plate_model, list_variants, resolve_variant
 
 load_project_env()
 
+
+# main — Starts the program. Follow the lines below from top to bottom.
 
 def main() -> None:
     parser = argparse.ArgumentParser(

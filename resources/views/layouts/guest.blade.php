@@ -1,3 +1,30 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/layouts/guest.blade.php
+Blade view name in PHP: view('layouts.guest')
+Opened or included by:
+  resources/views/auth/forgot-password.blade.php
+  resources/views/auth/login.blade.php
+  resources/views/auth/register.blade.php
+  resources/views/auth/resend-verification.blade.php
+  resources/views/auth/reset-password.blade.php
+  resources/views/auth/verify-email.blade.php
+  resources/views/legal/page.blade.php
+  resources/views/visitors/delivery-success.blade.php
+  resources/views/visitors/delivery.blade.php
+  resources/views/visitors/pre-register-success.blade.php
+  resources/views/visitors/pre-register.blade.php
+Partials included by this view:
+  partials.favicon  →  resources/views/partials/favicon.blade.php
+  partials.theme-menu  →  resources/views/partials/theme-menu.blade.php
+  partials.public-footer  →  resources/views/partials/public-footer.blade.php
+
+
+How to follow this screen
+This is the HTML for view('layouts.guest'). It is not a PHP class.
+Opened by resources/views/auth/forgot-password.blade.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>

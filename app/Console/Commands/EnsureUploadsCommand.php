@@ -1,4 +1,20 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Console/Commands/EnsureUploadsCommand.php
+| Class    : App\Console\Commands\EnsureUploadsCommand
+| Other project classes used by this file:
+|   App\Support\UploadsRoot  →  app/Support/UploadsRoot.php
+| Public methods on this class: handle
+|
+|
+| How to follow this file
+| Class: App\Console\Commands\EnsureUploadsCommand.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Console\Commands;
 
@@ -14,6 +30,13 @@ class EnsureUploadsCommand extends Command
 
     protected $description = 'Create ISCVMS upload directories (external root if configured) and refresh storage:link';
 
+    /**
+     * Class: App\Console\Commands\EnsureUploadsCommand.
+     *
+     * handle — Runs before the page.
+     *
+     * Lets the request through, or stops it.
+     */
     public function handle(): int
     {
         UploadsRoot::ensureDirectories();
@@ -50,7 +73,12 @@ class EnsureUploadsCommand extends Command
     }
 
     /**
-     * Remove public/storage symlink or Windows junction (not a filled real folder).
+     * Class: App\Console\Commands\EnsureUploadsCommand.
+     *
+     * removePublicStorageLink — Remove public/storage symlink or Windows junction (not a filled
+     * public/storage symlink or Windows junction (not a filled real folder).
+     *
+     * real folder).
      */
     private function removePublicStorageLink(string $link): bool
     {
@@ -90,6 +118,13 @@ class EnsureUploadsCommand extends Command
         return ! file_exists($link);
     }
 
+    /**
+     * Class: App\Console\Commands\EnsureUploadsCommand.
+     *
+     * createPublicStorageLink — Creates the public storage link.
+     * public storage link.
+     *
+     */
     private function createPublicStorageLink(string $link, string $target): bool
     {
         if (! is_dir($target)) {

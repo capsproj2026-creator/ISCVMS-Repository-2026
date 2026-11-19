@@ -1,6 +1,14 @@
+// FILE MAP — where this file lives and which classes it connects to
+// Location : resources/js/portal-shell.js
+// Mentioned or imported by:
+//   resources/js/app.js
+//   resources/views/layouts/app.blade.php
 /**
  * Portal shell: collapsible sidebar, profile dropdown, auto-collapse on menus, Lucide icons.
  */
+// initPasswordToggles — a function in this file, not a class method.
+// Init Password Toggles.
+
 function initPasswordToggles(root = document) {
     root.querySelectorAll('[data-password-toggle]').forEach((button) => {
         if (button.dataset.toggleBound === '1') {
@@ -31,6 +39,9 @@ window.initPasswordToggles = initPasswordToggles;
 const SIDEBAR_SCROLL_KEY = 'portal-sidebar-scroll';
 const THEME_STORAGE_KEY = 'portal-theme';
 
+// syncThemeToggleIcons — a function in this file, not a class method.
+// Sync Theme Toggle Icons.
+
 function syncThemeToggleIcons() {
     const isDark = document.documentElement.classList.contains('dark');
     const darkIcon = document.getElementById('portal-theme-icon-dark');
@@ -38,6 +49,9 @@ function syncThemeToggleIcons() {
     darkIcon?.classList.toggle('hidden', isDark);
     lightIcon?.classList.toggle('hidden', !isDark);
 }
+
+// applyPortalTheme — a function in this file, not a class method.
+// Apply Portal Theme.
 
 function applyPortalTheme(mode) {
     const root = document.documentElement;
@@ -54,6 +68,9 @@ function applyPortalTheme(mode) {
     syncThemeToggleIcons();
     window.dispatchEvent(new CustomEvent('portal:theme-change', { detail: { mode } }));
 }
+
+// initPortalTheme — a function in this file, not a class method.
+// Init Portal Theme.
 
 function initPortalTheme() {
     if (document.querySelector('[data-theme-menu]')) {
@@ -73,6 +90,9 @@ function initPortalTheme() {
 window.applyPortalTheme = applyPortalTheme;
 window.isPortalDarkTheme = () => document.documentElement.classList.contains('dark');
 
+// initPortalShell — a function in this file, not a class method.
+// Init Portal Shell.
+
 function initPortalShell() {
     const root = document.getElementById('portal-root');
     initPasswordToggles(document);
@@ -91,6 +111,7 @@ function initPortalShell() {
     const profileMenu = document.getElementById('portal-profile-menu');
     const main = document.getElementById('portal-main');
 
+
     const saveSidebarScroll = () => {
         if (!sidebar) return;
         try {
@@ -99,6 +120,7 @@ function initPortalShell() {
             // ignore
         }
     };
+
 
     const restoreSidebarScroll = () => {
         if (!sidebar) return;
@@ -114,12 +136,14 @@ function initPortalShell() {
 
     let sidebarOpen = false;
 
+
     const syncToggleIcons = (open) => {
         menuIconOpen?.classList.toggle('hidden', !open);
         menuIconClose?.classList.toggle('hidden', open);
         menuBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
         menuBtn?.setAttribute('aria-label', open ? 'Hide navigation sidebar' : 'Show navigation sidebar');
     };
+
 
     const setSidebarOpen = (open, { restoreScroll = false } = {}) => {
         if (open === sidebarOpen && !restoreScroll) {
@@ -144,6 +168,7 @@ function initPortalShell() {
         }
     };
 
+
     const collapseSidebar = () => {
         if (sidebarOpen) {
             setSidebarOpen(false);
@@ -151,6 +176,7 @@ function initPortalShell() {
     };
 
     /** Close the overlay drawer when a dropdown / menu / modal opens. */
+
     const collapseSidebarForMenu = () => {
         collapseSidebar();
     };
@@ -234,11 +260,15 @@ function initPortalShell() {
     initPhilippineClock();
 }
 
+// initPhilippineClock — a function in this file, not a class method.
+// Init Philippine Clock.
+
 function initPhilippineClock() {
     const nodes = document.querySelectorAll('[data-ph-clock]');
     if (!nodes.length) {
         return;
     }
+
 
     const tick = () => {
         nodes.forEach((root) => {

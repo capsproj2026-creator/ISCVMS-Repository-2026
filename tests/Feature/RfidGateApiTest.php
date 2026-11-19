@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\RfidGateApiTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -19,6 +27,12 @@ class RfidGateApiTest extends TestCase
 
     private ?User $owner = null;
 
+    /**
+     * Class: Tests\Feature\RfidGateApiTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -58,6 +72,11 @@ class RfidGateApiTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\RfidGateApiTest.
+     *
+     * tearDown — Cleans up after this test.
+     */
     protected function tearDown(): void
     {
         if ($this->owner) {
@@ -71,6 +90,13 @@ class RfidGateApiTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Class: Tests\Feature\RfidGateApiTest.
+     *
+     * test_rejects_missing_api_token — Test rejects missing
+     * api token.
+     *
+     */
     public function test_rejects_missing_api_token(): void
     {
         $this->postJson('/api/rfid/scan', [
@@ -81,6 +107,13 @@ class RfidGateApiTest extends TestCase
             ->assertJsonPath('code', 'unauthorized');
     }
 
+    /**
+     * Class: Tests\Feature\RfidGateApiTest.
+     *
+     * test_rejects_token_in_request_body — Test rejects token in request body.
+     * token in request body.
+     *
+     */
     public function test_rejects_token_in_request_body(): void
     {
         $this->postJson('/api/rfid/scan', [
@@ -92,6 +125,12 @@ class RfidGateApiTest extends TestCase
             ->assertJsonPath('code', 'unauthorized');
     }
 
+    /**
+     * Class: Tests\Feature\RfidGateApiTest.
+     *
+     * test_card_not_registered — Test card not registered.
+     *
+     */
     public function test_card_not_registered(): void
     {
         Event::fake([GateScanProcessed::class]);
@@ -118,6 +157,13 @@ class RfidGateApiTest extends TestCase
         });
     }
 
+    /**
+     * Class: Tests\Feature\RfidGateApiTest test_access_granted_on_entry_then_already_inside —
+     * Test access granted on entry then already inside.
+     *
+     * test_access_granted_on_entry_then_already_inside — Test access granted on entry then
+     * already inside.
+     */
     public function test_access_granted_on_entry_then_already_inside(): void
     {
         // The repeat-scan suppression window is 3 seconds; remote MongoDB round trips can exceed it.
@@ -182,6 +228,13 @@ class RfidGateApiTest extends TestCase
         );
     }
 
+    /**
+     * Class: Tests\Feature\RfidGateApiTest test_rfid_scan_payload_matches_live_gate_presenter —
+     * Test rfid scan payload matches live gate presenter.
+     *
+     * test_rfid_scan_payload_matches_live_gate_presenter — Test rfid scan payload matches live
+     * gate presenter.
+     */
     public function test_rfid_scan_payload_matches_live_gate_presenter(): void
     {
         Event::fake([GateScanProcessed::class]);
@@ -203,6 +256,13 @@ class RfidGateApiTest extends TestCase
         });
     }
 
+    /**
+     * Class: Tests\Feature\RfidGateApiTest.
+     *
+     * test_exit_and_already_outside — Test exit and already
+     * outside.
+     *
+     */
     public function test_exit_and_already_outside(): void
     {
         $this->withTokenHeader()
@@ -233,6 +293,13 @@ class RfidGateApiTest extends TestCase
             ->assertJsonPath('status', RfidAccessService::STATUS_ALREADY_OUTSIDE);
     }
 
+    /**
+     * Class: Tests\Feature\RfidGateApiTest.
+     *
+     * test_access_denied_when_gate_not_granted — Test access denied when gate not granted.
+     * access denied when gate not granted.
+     *
+     */
     public function test_access_denied_when_gate_not_granted(): void
     {
         Event::fake([GateScanProcessed::class]);
@@ -257,6 +324,13 @@ class RfidGateApiTest extends TestCase
         });
     }
 
+    /**
+     * Class: Tests\Feature\RfidGateApiTest
+     * test_gate_scan_processed_broadcasts_on_private_channel — Test gate scan processed
+     * broadcasts on private channel.
+     *
+     * broadcasts on private channel.
+     */
     public function test_gate_scan_processed_broadcasts_on_private_channel(): void
     {
         Event::fake([GateScanProcessed::class]);
@@ -278,6 +352,13 @@ class RfidGateApiTest extends TestCase
         });
     }
 
+    /**
+     * Class: Tests\Feature\RfidGateApiTest.
+     *
+     * test_access_denied_when_account_locked — Test access denied when account locked.
+     * denied when account locked.
+     *
+     */
     public function test_access_denied_when_account_locked(): void
     {
         $this->owner->update([
@@ -295,6 +376,13 @@ class RfidGateApiTest extends TestCase
             ->assertJsonPath('status', RfidAccessService::STATUS_DENIED);
     }
 
+    /**
+     * Class: Tests\Feature\RfidGateApiTest
+     * test_heartbeat_requires_token_and_returns_open_command — Test heartbeat requires token and
+     * returns open command.
+     *
+     * returns open command.
+     */
     public function test_heartbeat_requires_token_and_returns_open_command(): void
     {
         \Illuminate\Support\Facades\Event::fake();
@@ -338,6 +426,13 @@ class RfidGateApiTest extends TestCase
             ->assertJsonPath('open', false);
     }
 
+    /**
+     * Class: Tests\Feature\RfidGateApiTest
+     * test_exit_grant_queues_shared_boom_open_on_entry_heartbeat — Test exit grant queues shared
+     * boom open on entry heartbeat.
+     *
+     * boom open on entry heartbeat.
+     */
     public function test_exit_grant_queues_shared_boom_open_on_entry_heartbeat(): void
     {
         \Illuminate\Support\Facades\Event::fake();
@@ -379,6 +474,13 @@ class RfidGateApiTest extends TestCase
         $this->assertNotSame('', (string) $heartbeat->json('open_id'));
     }
 
+    /**
+     * Class: Tests\Feature\RfidGateApiTest
+     * test_emergency_card_opens_boom_without_recording_entry — Test emergency card opens boom
+     * without recording entry.
+     *
+     * without recording entry.
+     */
     public function test_emergency_card_opens_boom_without_recording_entry(): void
     {
         Event::fake();
@@ -431,6 +533,13 @@ class RfidGateApiTest extends TestCase
             ->assertJsonPath('hold_ms', 20000);
     }
 
+    /**
+     * Class: Tests\Feature\RfidGateApiTest.
+     *
+     * test_emergency_open_is_entry_servo_only — Test emergency open is entry servo only.
+     * emergency open is entry servo only.
+     *
+     */
     public function test_emergency_open_is_entry_servo_only(): void
     {
         \Illuminate\Support\Facades\Event::fake();
@@ -444,6 +553,13 @@ class RfidGateApiTest extends TestCase
         $hardware->queueOpen('GATE-OUT-1', $operator, 'Should reject exit emergency open');
     }
 
+    /**
+     * Class: Tests\Feature\RfidGateApiTest test_enrollment_reader_saves_uid_without_a_gate_event
+     * — Test enrollment reader saves uid without a gate event.
+     *
+     * test_enrollment_reader_saves_uid_without_a_gate_event — Test enrollment reader saves uid
+     * without a gate event.
+     */
     public function test_enrollment_reader_saves_uid_without_a_gate_event(): void
     {
         Event::fake([GateScanProcessed::class]);
@@ -470,6 +586,11 @@ class RfidGateApiTest extends TestCase
         $this->assertNotEmpty($tap['log_id']);
     }
 
+    /**
+     * Class: Tests\Feature\RfidGateApiTest.
+     *
+     * withTokenHeader — With Token Header.
+     */
     private function withTokenHeader()
     {
         return $this->withHeaders(['X-RFID-TOKEN' => self::TOKEN]);

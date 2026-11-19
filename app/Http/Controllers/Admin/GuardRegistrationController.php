@@ -1,4 +1,27 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/Admin/GuardRegistrationController.php
+| Class    : App\Http\Controllers\Admin\GuardRegistrationController
+| URLs that call this class (open the route file and find the path):
+|   GET /admin/guards/create → create() | name: admin.guards.create | role: Admin | routes/web.php
+|   POST /admin/guards → store() | name: admin.guards.store | role: Admin | routes/web.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Services\NavigationService  →  app/Services/NavigationService.php
+|   App\Services\SequenceService  →  app/Services/SequenceService.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\Admin\GuardRegistrationController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\Admin;
 
@@ -13,11 +36,25 @@ use Illuminate\Validation\Rule;
 
 class GuardRegistrationController extends Controller
 {
+    /**
+     * Class: App\Http\Controllers\Admin\GuardRegistrationController.
+     *
+     * create — Shows the form for a new record.
+     *
+     * Route: GET /admin/guards/create (admin.guards.create), Admin only.
+     */
     public function create(): RedirectResponse
     {
         return redirect()->route('admin.settings', ['section' => 'admins']);
     }
 
+    /**
+     * Class: App\Http\Controllers\Admin\GuardRegistrationController.
+     *
+     * store — Saves what was submitted on the form. submitted on the form.
+     *
+     * Route: POST /admin/guards (admin.guards.store), Admin only.
+     */
     public function store(Request $request): RedirectResponse
     {
         // Settings modal posts "name"; the dedicated page posts "fullname".

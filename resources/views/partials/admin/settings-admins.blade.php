@@ -1,3 +1,16 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/partials/admin/settings-admins.blade.php
+Blade view name in PHP: view('partials.admin.settings-admins')
+Opened or included by:
+  resources/views/admin/settings.blade.php
+
+
+How to follow this screen
+This is the HTML for view('partials.admin.settings-admins'). It is not a PHP class.
+Opened by resources/views/admin/settings.blade.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @if (in_array(old('account_form'), ['guard', 'vpaf'], true) && $errors->any())
     <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
         {{ $errors->first() }}

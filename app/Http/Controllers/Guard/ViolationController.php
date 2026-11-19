@@ -1,4 +1,35 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/Guard/ViolationController.php
+| Class    : App\Http\Controllers\Guard\ViolationController
+| URLs that call this class (open the route file and find the path):
+|   GET /guard/violations → index() | name: guard.violations | role: Guard | routes/web.php
+|   GET /guard/violations/{id}/evidence/{index?} → evidence() | name: guard.violations.evidence | role: Guard | routes/web.php
+|   POST /guard/violations → store() | name: guard.violations.store | role: Guard | routes/web.php
+| Views or Blade templates this class opens or includes:
+|   guard.violations  →  resources/views/guard/violations.blade.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Mail\VehicleViolationMail  →  app/Mail/VehicleViolationMail.php
+|   App\Models\Notification  →  app/Models/Notification.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Models\ViolationLog  →  app/Models/ViolationLog.php
+|   App\Models\ViolationType  →  app/Models/ViolationType.php
+|   App\Services\ViolationEnforcementService  →  app/Services/ViolationEnforcementService.php
+|   App\Support\PlateLookup  →  app/Support/PlateLookup.php
+|   App\Support\TrafficViolations  →  app/Support/TrafficViolations.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\Guard\ViolationController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\Guard;
 
@@ -20,6 +51,13 @@ use Illuminate\View\View;
 
 class ViolationController extends Controller
 {
+    /**
+     * Class: App\Http\Controllers\Guard\ViolationController.
+     *
+     * index — Opens the violations page.
+     *
+     * Route: GET /guard/violations (guard.violations), Guard only.
+     */
     public function index(Request $request): View
     {
         TrafficViolations::syncToDatabase();
@@ -42,6 +80,13 @@ class ViolationController extends Controller
         ]);
     }
 
+    /**
+     * Class: App\Http\Controllers\Guard\ViolationController.
+     *
+     * store — Saves what was submitted on the form.
+     *
+     * Route: POST /guard/violations (guard.violations.store), Guard only.
+     */
     public function store(Request $request): JsonResponse|RedirectResponse
     {
         TrafficViolations::syncToDatabase();
@@ -259,6 +304,13 @@ class ViolationController extends Controller
         ]);
     }
 
+    /**
+     * Class: App\Http\Controllers\Guard\ViolationController.
+     *
+     * sendViolationMail — Sends the violation mail.
+     * violation mail.
+     *
+     */
     private function sendViolationMail(
         User $user,
         ViolationLog $log,
@@ -285,6 +337,13 @@ class ViolationController extends Controller
         ));
     }
 
+    /**
+     * Class: App\Http\Controllers\Guard\ViolationController.
+     *
+     * evidence — Loads the violations evidence data.
+     *
+     * Route: GET /guard/violations/{id}/evidence/{index?} (guard.violations.evidence), Guard only.
+     */
     public function evidence(string $id, int $index = 0): \Symfony\Component\HttpFoundation\Response
     {
         $log = \App\Support\ViolationEvidence::findAuthorized($id);

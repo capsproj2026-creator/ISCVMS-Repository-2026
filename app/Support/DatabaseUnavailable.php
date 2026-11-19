@@ -1,4 +1,21 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Support/DatabaseUnavailable.php
+| Class    : App\Support\DatabaseUnavailable
+| Other files that mention this class (3 of 3):
+|   bootstrap/app.php
+|   resources/views/errors/database-unavailable.blade.php
+|   tests/Unit/DatabaseUnavailableTest.php
+|
+|
+| How to follow this file
+| Class: App\Support\DatabaseUnavailable.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Support;
 
@@ -43,6 +60,13 @@ class DatabaseUnavailable
         'not master and slaveok=false',
     ];
 
+    /**
+     * Class: App\Support\DatabaseUnavailable.
+     *
+     * matches — Matches.
+     *
+     * Used by: app.php, DatabaseUnavailableTest.php.
+     */
     public static function matches(Throwable $e): bool
     {
         for ($current = $e; $current !== null; $current = $current->getPrevious()) {
@@ -54,6 +78,11 @@ class DatabaseUnavailable
         return false;
     }
 
+    /**
+     * Class: App\Support\DatabaseUnavailable.
+     *
+     * matchesOne — Matches One.
+     */
     private static function matchesOne(Throwable $e): bool
     {
         $class = $e::class;
@@ -72,6 +101,12 @@ class DatabaseUnavailable
         return self::messageLooksLikeOutage($e->getMessage());
     }
 
+    /**
+     * Class: App\Support\DatabaseUnavailable.
+     *
+     * messageLooksLikeOutage — Message Looks Like Outage.
+     * outage.
+     */
     private static function messageLooksLikeOutage(string $message): bool
     {
         $haystack = strtolower($message);

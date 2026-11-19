@@ -1,10 +1,31 @@
-"""Load Laravel .env into os.environ (does not override existing vars)."""
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/load_env.py
+# Mentioned by:
+#   hardware/ai_parking/ai_parking_service.py
+#   hardware/ai_parking/calibrate_zones.py
+#   hardware/ai_parking/download_model.py
+#   hardware/ai_parking/download_plate_model.py
+#   hardware/ai_parking/probe_plate_cam.py
+#   hardware/ai_parking/test_rtsp.py
+#   hardware/ai_parking/test_yolo.py
+#   scripts/write_mediamtx_config.py
+"""Load project-root .env into os.environ for AI parking / CCTV Python tools.
+
+Campus maintainers: edit the Laravel `.env` at the repo root — not a separate
+Python env file. Keys used here include AI_CAMERA_*, AI_STREAM_PORT,
+AI_PARKING_*, AI_LARAVEL_API_BASE.
+
+Does not import APP_URL (ngrok hosts break occupancy POSTs).
+Call load_project_env() before importing modules that read tunables at import time.
+"""
 
 from __future__ import annotations
 
 import os
 from pathlib import Path
 
+
+# _strip_quotes — Strip quotes.
 
 def _strip_quotes(value: str) -> str:
     value = value.strip()
@@ -13,8 +34,18 @@ def _strip_quotes(value: str) -> str:
     return value
 
 
+# load_project_env — Loads the project env.
+
 def load_project_env() -> Path | None:
-    """Read repo-root .env. Maps known keys; also imports all AI_CAMERA_* / AI_PARKING_* / AI_STREAM_*."""
+    """
+    Load repo-root .env into os.environ for AI/CCTV Python tools.
+
+    ===========================================================================
+    HANDOVER: Call before importing modules that read tunables at import time
+    (parking_rules, plate_ocr). Overwrites AI_* keys from .env. Never copies
+    APP_URL (ngrok breaks occupancy POSTs). Returns Path to .env or None.
+    ===========================================================================
+    """
     root = Path(__file__).resolve().parents[2]
     env_path = root / ".env"
     if not env_path.is_file():

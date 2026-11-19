@@ -1,4 +1,29 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/AccessLogController.php
+| Class    : App\Http\Controllers\AccessLogController
+| URLs that call this class (open the route file and find the path):
+|   GET /admin/access-logs → index() | name: admin.access-logs | role: Admin | routes/web.php
+|   GET /admin/access-logs/events → events() | name: admin.access-logs.events | role: Admin | routes/web.php
+|   GET /guard/access-logs → index() | name: guard.access-logs | role: Guard | routes/web.php
+|   GET /guard/access-logs/events → events() | name: guard.access-logs.events | role: Guard | routes/web.php
+| Other project classes used by this file:
+|   App\Models\GateLog  →  app/Models/GateLog.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Models\Visitor  →  app/Models/Visitor.php
+|   App\Support\SearchHelper  →  app/Support/SearchHelper.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\AccessLogController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers;
 
@@ -13,6 +38,17 @@ use Illuminate\View\View;
 
 class AccessLogController extends Controller
 {
+    /**
+     * Class: App\Http\Controllers\AccessLogController.
+     *
+     * index — Opens the access logs page.
+     *
+     * Returns a page.
+     *
+     * Route: GET /admin/access-logs (admin.access-logs), Admin only.
+     *
+     * Route: GET /guard/access-logs (guard.access-logs), Guard only.
+     */
     public function index(Request $request): View
     {
         $isGuard = str_contains($request->route()->getName(), 'guard.');
@@ -96,8 +132,14 @@ class AccessLogController extends Controller
         ]);
     }
 
-        /**
-     * AJAX search/filter for Access Logs (not continuous polling).
+    /**
+     * Class: App\Http\Controllers\AccessLogController.
+     *
+     * events — AJAX search/filter for Access Logs (not continuous polling).
+     *
+     * Route: GET /admin/access-logs/events (admin.access-logs.events).
+     *
+     * Route: GET /guard/access-logs/events (guard.access-logs.events), Guard only.
      */
     public function events(Request $request): JsonResponse
     {
@@ -182,7 +224,10 @@ class AccessLogController extends Controller
     }
 
     /**
-     * @return array<string, mixed>
+     * Class: App\Http\Controllers\AccessLogController.
+     *
+     * serializeAccessLog — Serialize Access Log.
+     * access log.
      */
     private function serializeAccessLog(GateLog $log): array
     {
@@ -215,6 +260,12 @@ class AccessLogController extends Controller
         ];
     }
 
+    /**
+     * Class: App\Http\Controllers\AccessLogController.
+     *
+     * applyFilters — Applies the filters.
+     *
+     */
     private function applyFilters(
         Builder $query,
         string $search,

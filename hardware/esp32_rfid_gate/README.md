@@ -2,13 +2,16 @@
 
 Physical gate control runs on the **ESP32**, not Laravel. Laravel validates RFID and returns `{ granted, status, code }`; the ESP32 opens or denies locally.
 
+**Start here for campus staff:** [`../README.md`](../README.md) · Wiring: `docs/Entry-Gate-Wiring.docx`
+
 ## Flow
 
 ```
 RFID tap → RC522 → ESP32 → POST /api/rfid/scan → Laravel
                          ↓
-              granted → GPIO 14 servo/relay open
+              granted → BTS7960 RPWM/LPWM (GPIO 33 / 32) on Entry
               denied  → red LED + buzzer
+              Exit grant → Laravel queues open → Entry heartbeat moves boom
 ```
 
 ## Setup (what code to flash)

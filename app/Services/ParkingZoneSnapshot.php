@@ -1,9 +1,33 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/ParkingZoneSnapshot.php
+| Class    : App\Services\ParkingZoneSnapshot
+| Other files that mention this class (4 of 4):
+|   resources/views/admin/parking-layout.blade.php
+|   resources/views/partials/parking-management.blade.php
+|   resources/views/user/parking.blade.php
+|   tests/Unit/ParkingZoneSnapshotTest.php
+| Public methods on this class: forAreaId, all
+|
+|
+| How to follow this file
+| Class: App\Services\ParkingZoneSnapshot.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
 class ParkingZoneSnapshot
 {
+    /**
+     * Class: App\Services\ParkingZoneSnapshot.
+     *
+     * __construct — Sets up a new ParkingZoneSnapshot object with the values passed in.
+     */
     public function __construct(
         private readonly string $hardwareDir,
         private readonly string $publicParkingDir,
@@ -11,6 +35,13 @@ class ParkingZoneSnapshot
     ) {
     }
 
+    /**
+     * Class: App\Services\ParkingZoneSnapshot.
+     *
+     * fromApp — From App.
+     *
+     * Used by: parking-layout.blade.php, parking-management.blade.php, parking.blade.php.
+     */
     public static function fromApp(): self
     {
         return new self(
@@ -20,7 +51,14 @@ class ParkingZoneSnapshot
     }
 
     /**
-     * @return array{area_id: int, path: string, filename: string, label: string, calibrated: bool}|null
+     * Class: App\Services\ParkingZoneSnapshot.
+     *
+     * forAreaId — @return array{area_id: int, path: string, filename: string, label:.
+     * string, filename: string, label:.
+     *
+     * String, calibrated: bool}|null.
+     *
+     * Used by: parking-management.blade.php, ParkingZoneSnapshotTest.php.
      */
     public function forAreaId(?int $areaId): ?array
     {
@@ -40,7 +78,12 @@ class ParkingZoneSnapshot
     }
 
     /**
-     * @return list<array{area_id: int, path: string, filename: string, label: string, calibrated: bool}>
+     * Class: App\Services\ParkingZoneSnapshot.
+     *
+     * all — @return list<array{area_id: int, path: string, filename: string, label:.
+     * string, filename: string, label:.
+     *
+     * String, calibrated: bool}>.
      */
     public function all(): array
     {
@@ -57,7 +100,9 @@ class ParkingZoneSnapshot
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * Class: App\Services\ParkingZoneSnapshot.
+     *
+     * lots — Lots.
      */
     private function lots(): array
     {
@@ -85,8 +130,9 @@ class ParkingZoneSnapshot
     }
 
     /**
-     * @param  array<string, mixed>  $lot
-     * @return array{area_id: int, path: string, filename: string, label: string, calibrated: bool}|null
+     * Class: App\Services\ParkingZoneSnapshot.
+     *
+     * toSnapshot — To Snapshot.
      */
     private function toSnapshot(array $lot): ?array
     {
@@ -110,43 +156,53 @@ class ParkingZoneSnapshot
             'path' => $this->publicUrlPrefix.'/'.$file,
             'filename' => $file,
             'label' => (string) ($lot['name'] ?? 'Parking zone'),
+            'bays' => trim((string) ($lot['bays'] ?? '')),
             'calibrated' => $this->isCalibrated($lot),
             'markers' => self::photoMarkers($areaId),
         ];
     }
 
     /**
-     * Slot numbers painted on the public snapshot. Percentages are of the
-     * 767×1024 photo. 1 is the stall nearest the camera.
+     * Class: App\Services\ParkingZoneSnapshot.
      *
-     * @return list<array{label: string, title: string, x: float, y: float}>
+     * photoMarkers — Slot numbers painted on the public
+     * snapshot.
+     *
+     * Percentages are of the. 767×1024 photo. 1 is the stall nearest the camera. @return
+     * list<array{label: string, title: string, x: float, y: float}>.
+     *
+     * Used by: ParkingZoneSnapshotTest.php.
      */
     public static function photoMarkers(int $areaId): array
     {
         $spots = match ($areaId) {
-            3 => [ // Duran Hall Front — one number in the center of each bay. DU-1 is nearest the camera; the crosswalk is between 6 and 7.
-                ['DU-1', 44.0, 87.0],
-                ['DU-2', 43.0, 76.0],
-                ['DU-3', 43.0, 68.7],
-                ['DU-4', 42.0, 63.3],
-                ['DU-5', 42.0, 59.1],
-                ['DU-6', 42.0, 56.5],
-                ['DU-7', 43.0, 50.2],
-                ['DU-8', 44.0, 47.6],
-                ['DU-9', 45.0, 45.2],
-                ['DU-10', 46.0, 43.2],
+            3 => [ // Duran Front 1 — five bays (CAM-1). D1-1 nearest the camera.
+                ['D1-1', 44.0, 87.0],
+                ['D1-2', 43.0, 76.0],
+                ['D1-3', 43.0, 68.7],
+                ['D1-4', 42.0, 63.3],
+                ['D1-5', 42.0, 59.1],
             ],
-            4 => [ // ACAD 1 Building (Front) — one number in the center of each bay. AC-1 is nearest the entrance sign.
-                ['AC-1', 50.0, 88.0],
-                ['AC-2', 52.0, 83.3],
-                ['AC-3', 54.0, 78.6],
-                ['AC-4', 55.0, 75.6],
-                ['AC-5', 58.0, 69.2],
-                ['AC-6', 60.0, 64.8],
-                ['AC-7', 62.0, 60.2],
-                ['AC-8', 64.0, 55.6],
-                ['AC-9', 66.5, 51.0],
-                ['AC-10', 69.0, 46.8],
+            4 => [ // Duran Front 2 — five bays (no dedicated camera yet).
+                ['D2-1', 44.0, 56.5],
+                ['D2-2', 43.0, 50.2],
+                ['D2-3', 44.0, 47.6],
+                ['D2-4', 45.0, 45.2],
+                ['D2-5', 46.0, 43.2],
+            ],
+            19 => [ // Acad 1 Front 1 — painted bays 1–5 (CAM-3). 1 is nearest the entrance.
+                ['1', 18.0, 84.0],
+                ['2', 40.0, 70.0],
+                ['3', 55.0, 58.0],
+                ['4', 66.0, 48.0],
+                ['5', 76.0, 36.0],
+            ],
+            20 => [ // Acad 1 Front 2 — painted bays 6–10 (CAM-2). 6 is nearest the camera.
+                ['6', 20.0, 80.0],
+                ['7', 36.0, 64.0],
+                ['8', 50.0, 50.0],
+                ['9', 60.0, 40.0],
+                ['10', 70.0, 30.0],
             ],
             default => [],
         };
@@ -166,7 +222,11 @@ class ParkingZoneSnapshot
     }
 
     /**
-     * @param  array<string, mixed>  $lot
+     * Class: App\Services\ParkingZoneSnapshot.
+     *
+     * isCalibrated — Answers whether this is a
+     * calibrated.
+     *
      */
     private function isCalibrated(array $lot): bool
     {

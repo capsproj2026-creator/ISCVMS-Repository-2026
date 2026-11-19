@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\GoogleAuthTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -11,12 +19,24 @@ use Tests\TestCase;
 
 class GoogleAuthTest extends TestCase
 {
+    /**
+     * Class: Tests\Feature\GoogleAuthTest.
+     *
+     * tearDown — Cleans up after this test.
+     */
     protected function tearDown(): void
     {
         Mockery::close();
         parent::tearDown();
     }
 
+    /**
+     * Class: Tests\Feature\GoogleAuthTest
+     * test_login_page_hides_google_button_when_not_configured — Test login page hides google
+     * button when not configured.
+     *
+     * button when not configured.
+     */
     public function test_login_page_hides_google_button_when_not_configured(): void
     {
         Config::set('services.google.client_id', '');
@@ -28,6 +48,13 @@ class GoogleAuthTest extends TestCase
             ->assertDontSee(route('auth.google'), false);
     }
 
+    /**
+     * Class: Tests\Feature\GoogleAuthTest test_login_page_shows_google_button_when_configured —
+     * Test login page shows google button when configured.
+     *
+     * test_login_page_shows_google_button_when_configured — Test login page shows google button
+     * when configured.
+     */
     public function test_login_page_shows_google_button_when_configured(): void
     {
         Config::set('services.google.client_id', 'test-client-id');
@@ -39,6 +66,13 @@ class GoogleAuthTest extends TestCase
             ->assertSee(route('auth.google'), false);
     }
 
+    /**
+     * Class: Tests\Feature\GoogleAuthTest.
+     *
+     * test_google_redirect_requires_configuration — Test google redirect requires configuration.
+     * google redirect requires configuration.
+     *
+     */
     public function test_google_redirect_requires_configuration(): void
     {
         Config::set('services.google.client_id', '');
@@ -49,6 +83,14 @@ class GoogleAuthTest extends TestCase
             ->assertSessionHas('error');
     }
 
+    /**
+     * Class: Tests\Feature\GoogleAuthTest.
+     *
+     * test_google_callback_rejects_non_campus_domain — Test google callback rejects non campus
+     * google callback rejects non campus domain.
+     *
+     * domain.
+     */
     public function test_google_callback_rejects_non_campus_domain(): void
     {
         Config::set('services.google.client_id', 'test-client-id');
@@ -62,6 +104,13 @@ class GoogleAuthTest extends TestCase
             ->assertSessionHas('error');
     }
 
+    /**
+     * Class: Tests\Feature\GoogleAuthTest test_google_callback_sends_unknown_email_to_register —
+     * Test google callback sends unknown email to register.
+     *
+     * test_google_callback_sends_unknown_email_to_register — Test google callback sends unknown
+     * email to register.
+     */
     public function test_google_callback_sends_unknown_email_to_register(): void
     {
         Config::set('services.google.client_id', 'test-client-id');
@@ -82,6 +131,13 @@ class GoogleAuthTest extends TestCase
             ->assertSessionHas('error');
     }
 
+    /**
+     * Class: Tests\Feature\GoogleAuthTest test_google_callback_logs_in_existing_granted_user —
+     * Test google callback logs in existing granted user.
+     *
+     * test_google_callback_logs_in_existing_granted_user — Test google callback logs in existing
+     * granted user.
+     */
     public function test_google_callback_logs_in_existing_granted_user(): void
     {
         Config::set('services.google.client_id', 'test-client-id');
@@ -129,6 +185,11 @@ class GoogleAuthTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\GoogleAuthTest.
+     *
+     * mockGoogleUser — Mock Google User.
+     */
     private function mockGoogleUser(string $email, string $id): void
     {
         $abstract = Mockery::mock(SocialiteUser::class);

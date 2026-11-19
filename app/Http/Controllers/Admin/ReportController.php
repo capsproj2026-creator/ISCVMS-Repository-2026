@@ -1,4 +1,32 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/Admin/ReportController.php
+| Class    : App\Http\Controllers\Admin\ReportController
+| URLs that call this class (open the route file and find the path):
+|   GET /admin/reports → index() | name: admin.reports | role: Admin | routes/web.php
+|   GET /admin/reports/export → export() | name: admin.reports.export | role: Admin | routes/web.php
+|   GET /admin/reports/export-pdf → exportPdf() | name: admin.reports.export-pdf | role: Admin | routes/web.php
+|   GET /admin/reports/export-excel → exportExcel() | name: admin.reports.export-excel | role: Admin | routes/web.php
+| Views or Blade templates this class opens or includes:
+|   admin.reports  →  resources/views/admin/reports.blade.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Models\ViolationLog  →  app/Models/ViolationLog.php
+|   App\Services\DashboardStatsService  →  app/Services/DashboardStatsService.php
+|   App\Services\ReportExportService  →  app/Services/ReportExportService.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\Admin\ReportController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\Admin;
 
@@ -16,6 +44,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
+    /**
+     * Class: App\Http\Controllers\Admin\ReportController.
+     *
+     * index — Opens the reports page.
+     *
+     * Route: GET /admin/reports (admin.reports), Admin only.
+     */
     public function index(Request $request, DashboardStatsService $stats, ReportExportService $exports): View
     {
         $data = $stats->reportSummary($this->rangeFromRequest($request));
@@ -26,7 +61,13 @@ class ReportController extends Controller
     }
 
     /**
-     * Legacy CSV export (full summary) — kept for compatibility.
+     * Class: App\Http\Controllers\Admin\ReportController.
+     *
+     * export — kept for compatibility.
+     *
+     * Route: GET /admin/reports/export (admin.reports.export).
+     *
+     * Used by: web.php, routes/web.php.
      */
     public function export(Request $request, DashboardStatsService $stats): StreamedResponse
     {
@@ -129,6 +170,15 @@ class ReportController extends Controller
         ]);
     }
 
+    /**
+     * Class: App\Http\Controllers\Admin\ReportController.
+     *
+     * exportPdf — Exports the pdf.
+     *
+     * Used by: web.php.
+     *
+     * Route: GET /admin/reports/export-pdf (admin.reports.export-pdf), Admin only.
+     */
     public function exportPdf(Request $request, ReportExportService $exports): Response
     {
         $type = $exports->normalizeType($request->query('type'));
@@ -142,6 +192,15 @@ class ReportController extends Controller
         return $pdf->download($exports->fileSlug($type).'.pdf');
     }
 
+    /**
+     * Class: App\Http\Controllers\Admin\ReportController.
+     *
+     * exportExcel — Exports the excel.
+     *
+     * Used by: web.php.
+     *
+     * Route: GET /admin/reports/export-excel (admin.reports.export-excel), Admin only.
+     */
     public function exportExcel(Request $request, ReportExportService $exports): Response
     {
         $type = $exports->normalizeType($request->query('type'));
@@ -157,7 +216,11 @@ class ReportController extends Controller
     }
 
     /**
-     * @return array{from: Carbon, to: Carbon}
+     * Class: App\Http\Controllers\Admin\ReportController.
+     *
+     * rangeFromRequest — @return array{from: Carbon, to: Carbon}.
+     * Carbon, to: Carbon}.
+     *
      */
     private function rangeFromRequest(Request $request): array
     {

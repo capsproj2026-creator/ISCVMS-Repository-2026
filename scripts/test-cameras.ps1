@@ -1,3 +1,7 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : scripts/test-cameras.ps1
+# Type: script outside the website (run in a terminal, not in the browser).
+# The web app lives in app/ and routes/. Camera and RFID hardware live in hardware/.
 #Requires -Version 5.1
 <#
 .SYNOPSIS

@@ -1,4 +1,36 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Support/PlateLookup.php
+| Class    : App\Support\PlateLookup
+| Other project classes used by this file:
+|   App\Models\User  →  app/Models/User.php
+|   App\Models\Visitor  →  app/Models/Visitor.php
+| Other files that mention this class (14 of 17):
+|   app/Http/Controllers/Api/AiParkingController.php
+|   app/Http/Controllers/Guard/PlateLookupController.php
+|   app/Http/Controllers/Guard/ViolationController.php
+|   app/Http/Controllers/LiveCameraController.php
+|   app/Http/Controllers/StalledVehicleController.php
+|   app/Services/AiParkingOccupancyService.php
+|   app/Services/AiParkingViolationService.php
+|   app/Services/CampusId/RegistrationCredentialVerifier.php
+|   app/Services/GateLogService.php
+|   app/Services/RegisteredPlateService.php
+|   app/Services/UserVehicleService.php
+|   app/Services/ViolationPlateLinkService.php
+|   app/Support/GateScanPresenter.php
+|   scripts/test_plate_lookup.php
+|   … +3 more files (search the project for this class name)
+|
+|
+| How to follow this file
+| Class: App\Support\PlateLookup.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Support;
 
@@ -11,6 +43,16 @@ use Illuminate\Support\Facades\Cache;
  */
 class PlateLookup
 {
+    /**
+     * Class: App\Support\PlateLookup.
+     *
+     * normalize — Cleans the this.
+     *
+     * AiParkingOccupancyService.php and 8 more.
+     *
+     * Used by: ViolationController.php, LiveCameraController.php, AiParkingOccupancyService.php,
+     * and 8 more.
+     */
     public static function normalize(?string $plate): string
     {
         $plate = strtoupper(trim((string) $plate));
@@ -20,9 +62,16 @@ class PlateLookup
     }
 
     /**
-     * Fix common OCR confusions (O/0, I/1, B/8) using PH plate letter/digit slots.
+     * Class: App\Support\PlateLookup.
      *
-     * @return list<string>
+     * ocrCorrectionVariants — Fix common OCR confusions (O/0, I/1, B/8) using PH plate
+     * I/1, B/8) using PH plate letter/digit slots.
+     *
+     * letter/digit slots.
+     *
+     * @return list<string>.
+     *
+     * Used by: PlateLookupTest.php.
      */
     public static function ocrCorrectionVariants(?string $plate): array
     {
@@ -77,9 +126,14 @@ class PlateLookup
     }
 
     /**
-     * All normalized keys to try when resolving an OCR read.
+     * Class: App\Support\PlateLookup.
      *
-     * @return list<string>
+     * searchKeys — All normalized keys to try when resolving an
+     * OCR read.
+     *
+     * @return list<string>.
+     *
+     * Used by: RegisteredPlateService.php, PlateLookupTest.php.
      */
     public static function searchKeys(?string $plate): array
     {
@@ -95,9 +149,14 @@ class PlateLookup
     }
 
     /**
-     * Candidate spellings used for exact DB lookups (OCR often drops hyphens/spaces).
+     * Class: App\Support\PlateLookup.
      *
-     * @return list<string>
+     * candidates — Candidate spellings used for exact DB lookups (OCR often drops
+     * (OCR often drops hyphens/spaces).
+     *
+     * hyphens/spaces).
+     *
+     * @return list<string>.
      */
     public static function candidates(?string $plate): array
     {
@@ -127,6 +186,16 @@ class PlateLookup
         return array_values(array_unique($out));
     }
 
+    /**
+     * Class: App\Support\PlateLookup.
+     *
+     * findUser — Finds the user.
+     *
+     * AiParkingViolationService.php.
+     *
+     * Used by: ViolationController.php, StalledVehicleController.php,
+     * AiParkingViolationService.php.
+     */
     public static function findUser(?string $plate): ?User
     {
         foreach (self::searchKeys($plate) as $normalized) {
@@ -155,7 +224,12 @@ class PlateLookup
     }
 
     /**
-     * Last-resort match when OCR is off by 1–2 characters (common plate OCR noise).
+     * Class: App\Support\PlateLookup.
+     *
+     * findUserFuzzy — Last-resort match when OCR is off by 1–2 characters (common plate.
+     * characters (common plate.
+     *
+     * OCR noise).
      */
     public static function findUserFuzzy(?string $plate, int $maxDistance = 2): ?User
     {
@@ -190,6 +264,12 @@ class PlateLookup
         return User::query()->with(['role', 'vehicleType', 'department'])->where('id', $bestId)->first();
     }
 
+    /**
+     * Class: App\Support\PlateLookup.
+     *
+     * findVisitor — Finds the visitor.
+     *
+     */
     public static function findVisitor(?string $plate): ?Visitor
     {
         foreach (self::searchKeys($plate) as $normalized) {
@@ -226,21 +306,18 @@ class PlateLookup
     }
 
     /**
-     * @return array{
-     *     plate: string,
-     *     user_id: int|string|null,
-     *     visitor_id: int|string|null,
-     *     owner_name: string|null,
-     *     owner_label: string|null,
-     *     id_number: string|null,
-     *     role: string|null,
-     *     purpose: string|null,
-     *     registered: bool,
-     *     vehicle_details: string|null,
-     *     department: string|null,
-     *     registration_status: string|null,
-     *     is_visitor: bool
-     * }
+     * Class: App\Support\PlateLookup.
+     *
+     * identity — @return array{ plate: string, user_id: int|string|null, visitor_id:.
+     * int|string|null, visitor_id:.
+     *
+     * Int|string|null, owner_name: string|null, owner_label: string|null, id_number:
+     * string|null, role: string|null, purpose: string|null, registered: bool, vehicle_details:
+     * string|null, department: string|null, registration_status: string|null, is_visitor: bool }
+     * LiveCameraController.php and 4 more.
+     *
+     * Used by: AiParkingController.php, PlateLookupController.php, LiveCameraController.php, and
+     * 4 more.
      */
     public static function identity(?string $plate): array
     {
@@ -248,8 +325,10 @@ class PlateLookup
     }
 
     /**
-     * @param  array<string, mixed>  $row
-     * @return array<string, mixed>
+     * Class: App\Support\PlateLookup.
+     *
+     * attachOvernight — Attaches the overnight.
+     *
      */
     private static function attachOvernight(array $row): array
     {
@@ -293,7 +372,9 @@ class PlateLookup
     }
 
     /**
-     * @return array<string, mixed>
+     * Class: App\Support\PlateLookup.
+     *
+     * identityRecord — Identity Record.
      */
     private static function identityRecord(?string $plate): array
     {
@@ -448,9 +529,12 @@ class PlateLookup
     }
 
     /**
-     * Map normalized plate → user id (short TTL; campus fleets are small).
+     * Class: App\Support\PlateLookup.
      *
-     * @return array<string, int|string>
+     * normalizedIndex — Map normalized plate → user id (short TTL; campus fleets are small).
+     * TTL; campus fleets are small).
+     *
+     * @return array<string, int|string>.
      */
     private static function normalizedIndex(): array
     {
@@ -483,18 +567,38 @@ class PlateLookup
         });
     }
 
+    /**
+     * Class: App\Support\PlateLookup.
+     *
+     * warmIndex — Warm Index.
+     *
+     * Used by: AiParkingOccupancyService.php.
+     */
     public static function warmIndex(): void
     {
         self::normalizedIndex();
     }
 
+    /**
+     * Class: App\Support\PlateLookup.
+     *
+     * forgetIndex — UserVehicleService.php and 3 more.
+     *
+     * Used by: PlateLookupController.php, RegisteredPlateService.php, UserVehicleService.php,
+     * and 3 more.
+     */
     public static function forgetIndex(): void
     {
         Cache::forget('plate_lookup:normalized_index');
     }
 
     /**
-     * Resolve vehicle type name for the specific plate on a multi-vehicle account.
+     * Class: App\Support\PlateLookup.
+     *
+     * vehicleDetailsForUserPlate — Resolve vehicle type name for the specific plate on a
+     * the specific plate on a multi-vehicle account.
+     *
+     * multi-vehicle account.
      */
     private static function vehicleDetailsForUserPlate(User $user, string $normalizedPlate): ?string
     {

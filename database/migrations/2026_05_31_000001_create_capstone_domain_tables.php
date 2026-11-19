@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\Schema;
  */
 return new class extends Migration
 {
+    /**
+     * up — Creates the MySQL reference tables for the campus system.
+     */
     public function up(): void
     {
         Schema::create('user_roles', function (Blueprint $table) {
@@ -139,6 +142,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * down — Removes the MySQL reference tables this migration created.
+     */
     public function down(): void
     {
         Schema::dropIfExists('user_suspensions');

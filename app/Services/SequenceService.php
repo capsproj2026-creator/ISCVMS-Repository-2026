@@ -1,4 +1,29 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/SequenceService.php
+| Class    : App\Services\SequenceService
+| Other files that mention this class (11 of 11):
+|   app/Console/Commands/ImportMysqlToMongo.php
+|   app/Console/Commands/PurgeUserDataCommand.php
+|   app/Http/Controllers/Admin/GuardRegistrationController.php
+|   app/Http/Controllers/Admin/SettingsController.php
+|   app/Http/Controllers/Auth/RegisterController.php
+|   app/Models/Concerns/HasSequentialId.php
+|   app/Services/ParkingLayoutService.php
+|   app/Services/TemporaryRfidService.php
+|   app/Support/TrafficViolations.php
+|   config/sync.php
+|   database/seeders/CapstoneSeeder.php
+|
+|
+| How to follow this file
+| Class: App\Services\SequenceService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
@@ -8,20 +33,9 @@ use MongoDB\Operation\FindOneAndUpdate;
 class SequenceService
 {
     /**
-     * Private numeric id block for this device, so ids generated locally on
-     * one laptop can never collide with ids generated on another laptop or
-     * on Atlas. Returns 0 (no offset — exact legacy behavior) unless
-     * SYNC_ENABLED=true and this device has a registered SYNC_DEVICE_ID.
+     * Class: App\Services\SequenceService.
      *
-     * Mongo's `_id` here IS the app's sequential integer (verified: this app
-     * sets $primaryKey = 'id' with HasSequentialId, and the mongodb/laravel-
-     * mongodb package stores that value directly as the document's native
-     * `_id` — there is no separate ObjectId to lean on). That makes plain
-     * per-collection auto-increment unsafe for multi-device sync, so instead
-     * of introducing a UUID (which would touch every relation/foreign key/
-     * route-model-binding in the app), each device gets its own reserved
-     * block of the same integer id space. Ids stay plain integers; nothing
-     * else in the app has to change.
+     * deviceOffset — Device Offset.
      */
     public static function deviceOffset(): int
     {
@@ -43,6 +57,14 @@ class SequenceService
         return $index * (int) config('sync.device_offset_block', 10_000_000);
     }
 
+    /**
+     * Class: App\Services\SequenceService.
+     *
+     * next — RegisterController.php and 3 more.
+     *
+     * Used by: GuardRegistrationController.php, SettingsController.php, RegisterController.php,
+     * and 3 more.
+     */
     public static function next(string $collection): int
     {
         $counters = DB::connection('mongodb')->getCollection('counters');
@@ -93,9 +115,13 @@ class SequenceService
     }
 
     /**
-     * Align counter documents with the highest numeric id in each collection.
+     * Class: App\Services\SequenceService.
      *
-     * @param  list<class-string>  $modelClasses
+     * syncCountersForModels — Syncs the counters for models
+     * and 1 more.
+     *
+     * Used by: ImportMysqlToMongo.php, PurgeUserDataCommand.php, ParkingLayoutService.php, and 1
+     * more.
      */
     public static function syncCountersForModels(array $modelClasses): void
     {

@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\TemporaryRfidAccessTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -17,6 +25,12 @@ class TemporaryRfidAccessTest extends TestCase
 
     private RfidAccessService $rfid;
 
+    /**
+     * Class: Tests\Feature\TemporaryRfidAccessTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -36,6 +50,11 @@ class TemporaryRfidAccessTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\TemporaryRfidAccessTest.
+     *
+     * tearDown — Cleans up after this test.
+     */
     protected function tearDown(): void
     {
         try {
@@ -52,6 +71,12 @@ class TemporaryRfidAccessTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Class: Tests\Feature\TemporaryRfidAccessTest test_unknown_uid_logs_without_creating_user —
+     * Test unknown uid logs without creating user.
+     *
+     * test_unknown_uid_logs_without_creating_user — Test unknown uid logs without creating user.
+     */
     public function test_unknown_uid_logs_without_creating_user(): void
     {
         $result = $this->rfid->process(self::UID, 'GATE-IN-1', 'Entry');
@@ -73,6 +98,13 @@ class TemporaryRfidAccessTest extends TestCase
         $this->assertSame('GATE-IN-1', $log->gate_id);
     }
 
+    /**
+     * Class: Tests\Feature\TemporaryRfidAccessTest.
+     *
+     * test_unknown_exit_also_logs_null_user — Test unknown exit also logs null user.
+     * unknown exit also logs null user.
+     *
+     */
     public function test_unknown_exit_also_logs_null_user(): void
     {
         $result = $this->rfid->process(self::UID, 'GATE-OUT-1', 'Exit');

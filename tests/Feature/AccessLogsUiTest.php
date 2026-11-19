@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\AccessLogsUiTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -9,6 +17,12 @@ class AccessLogsUiTest extends TestCase
 {
     private ?User $admin = null;
 
+    /**
+     * Class: Tests\Feature\AccessLogsUiTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -24,6 +38,13 @@ class AccessLogsUiTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\AccessLogsUiTest test_admin_access_logs_matches_reference_sections —
+     * Test admin access logs matches reference sections.
+     *
+     * test_admin_access_logs_matches_reference_sections — Test admin access logs matches
+     * reference sections.
+     */
     public function test_admin_access_logs_matches_reference_sections(): void
     {
         $response = $this->actingAs($this->admin)
@@ -54,6 +75,13 @@ class AccessLogsUiTest extends TestCase
             ->assertDontSee('setInterval(fetchResults', false);
     }
 
+    /**
+     * Class: Tests\Feature\AccessLogsUiTest
+     * test_admin_access_logs_filters_by_direction_and_result — Test admin access logs filters by
+     * direction and result.
+     *
+     * direction and result.
+     */
     public function test_admin_access_logs_filters_by_direction_and_result(): void
     {
         $this->actingAs($this->admin)
@@ -73,6 +101,13 @@ class AccessLogsUiTest extends TestCase
             ->assertSee('Recent Denied Access');
     }
 
+    /**
+     * Class: Tests\Feature\AccessLogsUiTest test_admin_access_logs_can_search_by_user_name —
+     * Test admin access logs can search by user name.
+     *
+     * test_admin_access_logs_can_search_by_user_name — Test admin access logs can search by user
+     * name.
+     */
     public function test_admin_access_logs_can_search_by_user_name(): void
     {
         $userWithLog = \App\Models\GateLog::query()
@@ -94,6 +129,13 @@ class AccessLogsUiTest extends TestCase
             ->assertSee($name, false);
     }
 
+    /**
+     * Class: Tests\Feature\AccessLogsUiTest.
+     *
+     * test_guard_access_logs_still_loads — Test guard access logs still loads.
+     * access logs still loads.
+     *
+     */
     public function test_guard_access_logs_still_loads(): void
     {
         $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first()
@@ -111,6 +153,13 @@ class AccessLogsUiTest extends TestCase
             ->assertSee(route('guard.access-logs'), false);
     }
 
+    /**
+     * Class: Tests\Feature\AccessLogsUiTest
+     * test_guard_access_logs_search_query_reloads_filtered_page — Test guard access logs search
+     * query reloads filtered page.
+     *
+     * query reloads filtered page.
+     */
     public function test_guard_access_logs_search_query_reloads_filtered_page(): void
     {
         $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first()

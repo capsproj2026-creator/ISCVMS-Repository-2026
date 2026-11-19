@@ -1,4 +1,21 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/CampusId/CampusIdParser.php
+| Class    : App\Services\CampusId\CampusIdParser
+| Other files that mention this class (2 of 2):
+|   app/Services/CampusId/CampusIdOcrService.php
+|   tests/Unit/CampusIdParserTest.php
+| Public methods on this class: parse
+|
+|
+| How to follow this file
+| Class: App\Services\CampusId\CampusIdParser.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services\CampusId;
 
@@ -40,13 +57,10 @@ class CampusIdParser
     ];
 
     /**
-     * @param  list<array{text: string, confidence?: float|null, height?: float|null, center_y?: float|null}>  $lines
-     * @return array{
-     *     id_number: ?string,
-     *     full_name: ?string,
-     *     name_complete: bool,
-     *     warnings: list<string>
-     * }
+     * Class: App\Services\CampusId\CampusIdParser.
+     *
+     * parse — Reads the this.
+     *
      */
     public function parse(array $lines): array
     {
@@ -73,8 +87,10 @@ class CampusIdParser
     }
 
     /**
-     * @param  list<array{text: string, confidence?: float|null, height?: float|null, center_y?: float|null}>  $lines
-     * @return list<array{text: string, confidence: float, height: float, center_y: ?float}>
+     * Class: App\Services\CampusId\CampusIdParser.
+     *
+     * normalizeLines — Cleans the lines.
+     *
      */
     private function normalizeLines(array $lines): array
     {
@@ -111,7 +127,9 @@ class CampusIdParser
     }
 
     /**
-     * @param  list<array{text: string, confidence: float, height: float, center_y: ?float}>  $lines
+     * Class: App\Services\CampusId\CampusIdParser.
+     *
+     * extractIdNumber — Extract Id Number.
      */
     private function extractIdNumber(array $lines, string $rawText): ?string
     {
@@ -158,8 +176,9 @@ class CampusIdParser
     }
 
     /**
-     * @param  list<array{text: string, confidence: float, height: float, center_y: ?float}>  $lines
-     * @return array{value: ?string, complete: bool}
+     * Class: App\Services\CampusId\CampusIdParser.
+     *
+     * extractFullName — Extract Full Name.
      */
     private function extractFullName(array $lines): array
     {
@@ -191,7 +210,11 @@ class CampusIdParser
     }
 
     /**
-     * @param  list<array{text: string, confidence: float, height: float, center_y: ?float}>  $nameGroup
+     * Class: App\Services\CampusId\CampusIdParser.
+     *
+     * isCompleteName — Answers whether this is a
+     * complete name.
+     *
      */
     private function isCompleteName(array $nameGroup, string $fullName): bool
     {
@@ -234,10 +257,10 @@ class CampusIdParser
     }
 
     /**
-     * Join consecutive name lines that share the same printed size (long names).
+     * Class: App\Services\CampusId\CampusIdParser.
      *
-     * @param  list<array{text: string, confidence: float, height: float, center_y: ?float}>  $candidates
-     * @return list<array{text: string, confidence: float, height: float, center_y: ?float}>
+     * pickNameLineGroup — Pick Name Line Group.
+     * group.
      */
     private function pickNameLineGroup(array $candidates): array
     {
@@ -278,8 +301,10 @@ class CampusIdParser
     }
 
     /**
-     * @param  array{text: string, confidence: float, height: float, center_y: ?float}  $previous
-     * @param  array{text: string, confidence: float, height: float, center_y: ?float}  $line
+     * Class: App\Services\CampusId\CampusIdParser.
+     *
+     * linesBelongToSameNameBlock — Lines Belong To Same Name Block.
+     * belong to same name block.
      */
     private function linesBelongToSameNameBlock(array $previous, array $line): bool
     {
@@ -297,6 +322,12 @@ class CampusIdParser
         return ($lineY - $previousY) <= 0.12;
     }
 
+    /**
+     * Class: App\Services\CampusId\CampusIdParser.
+     *
+     * heightsAreSimilar — Heights Are Similar.
+     * similar.
+     */
     private function heightsAreSimilar(float $left, float $right): bool
     {
         if ($left <= 0.0 || $right <= 0.0) {
@@ -310,8 +341,9 @@ class CampusIdParser
     }
 
     /**
-     * @param  list<array{text: string, confidence: float, height: float, center_y: ?float}>  $lines
-     * @return list<array{text: string, confidence: float, height: float, center_y: ?float}>
+     * Class: App\Services\CampusId\CampusIdParser.
+     *
+     * nameCandidates — Name Candidates.
      */
     private function nameCandidates(array $lines, bool $restrictToNameBand): array
     {
@@ -334,6 +366,12 @@ class CampusIdParser
         return $candidates;
     }
 
+    /**
+     * Class: App\Services\CampusId\CampusIdParser.
+     *
+     * looksLikeNameLine — Looks Like Name Line.
+     * line.
+     */
     private function looksLikeNameLine(string $text): bool
     {
         $text = rtrim($text, " \t,.");
@@ -377,6 +415,11 @@ class CampusIdParser
         return $upperRatio >= 0.55;
     }
 
+    /**
+     * Class: App\Services\CampusId\CampusIdParser.
+     *
+     * wordCount — Word Count.
+     */
     private function wordCount(string $text): int
     {
         $words = preg_split('/\s+/u', trim($text)) ?: [];
@@ -384,6 +427,12 @@ class CampusIdParser
         return count(array_filter($words, fn ($word) => $word !== ''));
     }
 
+    /**
+     * Class: App\Services\CampusId\CampusIdParser.
+     *
+     * uppercaseLetterRatio — Uppercase Letter Ratio.
+     * letter ratio.
+     */
     private function uppercaseLetterRatio(string $text): float
     {
         $letters = preg_replace('/[^A-Za-z]/u', '', $text) ?? '';

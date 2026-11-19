@@ -1,3 +1,12 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/probe_plate_cam.py
+# Type: test, probe, or helper script. This is not the always-running service.
+# Live AI service: hardware/ai_parking/ai_parking_service.py
+# Local Python modules used by this file:
+#   hardware/ai_parking/load_env.py
+#   hardware/ai_parking/camera_registry.py
+#   hardware/ai_parking/plate_ocr.py
+#   hardware/ai_parking/yolo_models.py
 """Probe plate OCR on a specific camera (default CAM-2)."""
 
 from __future__ import annotations
@@ -24,6 +33,8 @@ from urllib.parse import quote
 TARGET = os.getenv("PROBE_CAMERA_ID", "CAM-2")
 VEHICLE_CLASSES = {2, 3, 5, 7}
 
+
+# main — Starts the program. Follow the lines below from top to bottom.
 
 def main() -> int:
     cameras = load_cameras(BASE)

@@ -1,4 +1,30 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/User/RegistrationResubmitController.php
+| Class    : App\Http\Controllers\User\RegistrationResubmitController
+| URLs that call this class (open the route file and find the path):
+|   GET /user/registration/fix → show() | name: user.registration.fix | role: Student,Staff | routes/web.php
+|   POST /user/registration/resubmit → store() | name: user.registration.resubmit | role: Student,Staff | routes/web.php
+| Views or Blade templates this class opens or includes:
+|   user.registration-resubmit  →  resources/views/user/registration-resubmit.blade.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Models\Notification  →  app/Models/Notification.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Services\RegistrationAlertService  →  app/Services/RegistrationAlertService.php
+|   App\Support\SafeUpload  →  app/Support/SafeUpload.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\User\RegistrationResubmitController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\User;
 
@@ -14,6 +40,13 @@ use Illuminate\View\View;
 
 class RegistrationResubmitController extends Controller
 {
+    /**
+     * Class: App\Http\Controllers\User\RegistrationResubmitController.
+     *
+     * show — Opens the registration fix page.
+     *
+     * Route: GET /user/registration/fix (user.registration.fix), Student,Staff only.
+     */
     public function show(): View|RedirectResponse
     {
         $user = Auth::user();
@@ -27,6 +60,13 @@ class RegistrationResubmitController extends Controller
         ]);
     }
 
+    /**
+     * Class: App\Http\Controllers\User\RegistrationResubmitController.
+     *
+     * store — Saves what was submitted on the form. submitted on the form.
+     *
+     * Route: POST /user/registration/resubmit (user.registration.resubmit), Student,Staff only.
+     */
     public function store(Request $request): RedirectResponse
     {
         $user = Auth::user();

@@ -1,4 +1,26 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/Admin/VpafAccountController.php
+| Class    : App\Http\Controllers\Admin\VpafAccountController
+| URLs that call this class (open the route file and find the path):
+|   GET /admin/vpaf-accounts → create() | name: admin.vpaf.create | role: Admin | routes/web.php
+|   POST /admin/vpaf-accounts → store() | name: admin.vpaf.store | role: Admin | routes/web.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Services\NavigationService  →  app/Services/NavigationService.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\Admin\VpafAccountController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\Admin;
 
@@ -12,11 +34,25 @@ use Illuminate\Validation\Rule;
 
 class VpafAccountController extends Controller
 {
+    /**
+     * Class: App\Http\Controllers\Admin\VpafAccountController.
+     *
+     * create — Shows the form for a new record.
+     *
+     * Route: GET /admin/vpaf-accounts (admin.vpaf.create), Admin only.
+     */
     public function create(): RedirectResponse
     {
         return redirect()->route('admin.settings', ['section' => 'admins']);
     }
 
+    /**
+     * Class: App\Http\Controllers\Admin\VpafAccountController.
+     *
+     * store — Saves what was submitted on the form.
+     *
+     * Route: POST /admin/vpaf-accounts (admin.vpaf.store), Admin only.
+     */
     public function store(Request $request): RedirectResponse
     {
         if (! $request->filled('fullname') && $request->filled('name')) {

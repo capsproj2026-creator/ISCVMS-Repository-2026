@@ -1,4 +1,29 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/RegisteredPlateService.php
+| Class    : App\Services\RegisteredPlateService
+| Other project classes used by this file:
+|   App\Models\RegisteredPlate  →  app/Models/RegisteredPlate.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Models\UserVehicle  →  app/Models/UserVehicle.php
+|   App\Models\Visitor  →  app/Models/Visitor.php
+|   App\Support\PlateLookup  →  app/Support/PlateLookup.php
+| Other files that mention this class (4 of 4):
+|   app/Console/Commands/RebuildRegisteredPlatesCommand.php
+|   app/Http/Controllers/Admin/RegisteredPlatesController.php
+|   app/Services/UserVehicleService.php
+|   app/Support/PlateLookup.php
+| Public methods on this class: findByPlate, syncUserVehicle, removeUserVehicle, syncVisitor, rebuild, allForMonitor
+|
+|
+| How to follow this file
+| Class: App\Services\RegisteredPlateService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
@@ -14,6 +39,13 @@ use Illuminate\Support\Collection;
  */
 class RegisteredPlateService
 {
+    /**
+     * Class: App\Services\RegisteredPlateService.
+     *
+     * findByPlate — Finds the by plate.
+     *
+     * Used by: PlateLookup.php.
+     */
     public function findByPlate(?string $plate): ?RegisteredPlate
     {
         foreach (PlateLookup::searchKeys($plate) as $normalized) {
@@ -34,6 +66,13 @@ class RegisteredPlateService
         return null;
     }
 
+    /**
+     * Class: App\Services\RegisteredPlateService.
+     *
+     * syncUserVehicle — Syncs the user vehicle.
+     *
+     * Used by: UserVehicleService.php.
+     */
     public function syncUserVehicle(UserVehicle $vehicle, ?User $user = null): RegisteredPlate
     {
         $user ??= User::query()->with(['role', 'department'])->find($vehicle->user_id);
@@ -81,6 +120,13 @@ class RegisteredPlateService
         return RegisteredPlate::query()->create($payload);
     }
 
+    /**
+     * Class: App\Services\RegisteredPlateService.
+     *
+     * removeUserVehicle — Removes the user vehicle.
+     *
+     * Used by: UserVehicleService.php.
+     */
     public function removeUserVehicle(int $userVehicleId): void
     {
         RegisteredPlate::query()
@@ -88,6 +134,12 @@ class RegisteredPlateService
             ->delete();
     }
 
+    /**
+     * Class: App\Services\RegisteredPlateService.
+     *
+     * syncVisitor — Syncs the visitor.
+     *
+     */
     public function syncVisitor(Visitor $visitor): ?RegisteredPlate
     {
         $plate = PlateLookup::normalize((string) ($visitor->plate_number ?? ''));
@@ -136,7 +188,12 @@ class RegisteredPlateService
     }
 
     /**
-     * Rebuild the scan table from user_vehicles + active visitors + legacy user plates.
+     * Class: App\Services\RegisteredPlateService.
+     *
+     * rebuild — Rebuild the scan table from user_vehicles + active visitors + legacy user
+     * user_vehicles + active visitors + legacy user plates.
+     *
+     * plates.
      */
     public function rebuild(): int
     {
@@ -195,6 +252,13 @@ class RegisteredPlateService
         return $count;
     }
 
+    /**
+     * Class: App\Services\RegisteredPlateService.
+     *
+     * allForMonitor — All For Monitor.
+     *
+     * Used by: RegisteredPlatesController.php.
+     */
     public function allForMonitor(?string $search = null): Collection
     {
         $q = RegisteredPlate::query()

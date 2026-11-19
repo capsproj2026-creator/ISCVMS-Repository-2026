@@ -1,3 +1,7 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/select_lot.py
+# Mentioned by:
+#   scripts/select-parking-lot.ps1
 """Activate a parking lot for single-camera calibration and live AI.
 
 Usage (from hardware/ai_parking):
@@ -20,10 +24,14 @@ PROFILES_PATH = BASE / "lot_profiles.json"
 ACTIVE_ZONES = BASE / "zones.json"
 
 
+# load_profiles — Loads the profiles.
+
 def load_profiles() -> dict:
     with PROFILES_PATH.open(encoding="utf-8") as f:
         return json.load(f)
 
+
+# build_zones_template — Build zones template.
 
 def build_zones_template(prefix: str, capacity: int, lot_name: str, snapshot: str | None = None) -> dict:
     zones = []
@@ -46,6 +54,8 @@ def build_zones_template(prefix: str, capacity: int, lot_name: str, snapshot: st
     return data
 
 
+# ensure_zones_file — Makes sure the zones file.
+
 def ensure_zones_file(path: Path, lot: dict) -> None:
     if path.is_file():
         return
@@ -53,6 +63,8 @@ def ensure_zones_file(path: Path, lot: dict) -> None:
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     print(f"Created template: {path.name}")
 
+
+# main — Starts the program. Follow the lines below from top to bottom.
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Select active parking lot for one-camera AI setup")

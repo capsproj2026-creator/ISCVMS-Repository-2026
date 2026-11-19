@@ -1,4 +1,34 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Models/User.php
+| Class    : App\Models\User
+| Other files that mention this class (14 of 117):
+|   app/Console/Commands/ImportMysqlToMongo.php
+|   app/Console/Commands/PurgeUserDataCommand.php
+|   app/Console/Commands/RetryPendingVerificationEmailsCommand.php
+|   app/Http/Controllers/AccessLogController.php
+|   app/Http/Controllers/Admin/EndorsementController.php
+|   app/Http/Controllers/Admin/GuardRegistrationController.php
+|   app/Http/Controllers/Admin/RegistrationController.php
+|   app/Http/Controllers/Admin/ReportController.php
+|   app/Http/Controllers/Admin/RfidController.php
+|   app/Http/Controllers/Admin/SettingsController.php
+|   app/Http/Controllers/Admin/UserManagementController.php
+|   app/Http/Controllers/Admin/ViolationController.php
+|   app/Http/Controllers/Admin/VpafAccountController.php
+|   app/Http/Controllers/Auth/EmailCheckController.php
+|   … +103 more files (search the project for this class name)
+| Public methods on this class: isTemporaryAccount, isUnregisteredStudentFaculty, displayRoleLabel, displayEmail, temporaryAccessExpired, role, department, vehicleType, vehicles, notifications, gateLogs, roleName, …
+|
+|
+| How to follow this file
+| Class: App\Models\User.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Models;
 
@@ -145,6 +175,11 @@ class User extends Authenticatable implements MustVerifyEmail
         'password',
     ];
 
+    /**
+     * Class: App\Models\User.
+     *
+     * casts — Tells Laravel how to read these saved fields.
+     */
     protected function casts(): array
     {
         return [
@@ -168,11 +203,27 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * isTemporaryAccount — Answers whether this is a temporary account.
+     *
+     * Used by: RegistrationController.php, RfidController.php, EmailVerificationController.php,
+     * and 6 more.
+     */
     public function isTemporaryAccount(): bool
     {
         return ($this->account_type ?? '') === \App\Services\TemporaryRfidService::ACCOUNT_TEMPORARY;
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * isUnregisteredStudentFaculty — Answers whether this is an unregistered student or faculty member.
+     *
+     * Used by: registrations.blade.php, rfid-assignment.blade.php, user-management.blade.php, and
+     * 1 more.
+     */
     public function isUnregisteredStudentFaculty(): bool
     {
         if ($this->isTemporaryAccount()) {
@@ -189,6 +240,14 @@ class User extends Authenticatable implements MustVerifyEmail
         ], true);
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * displayRoleLabel — Shows the role label.
+     *
+     * Used by: AccessLogController.php, ReportController.php, AiParkingViolationService.php, and
+     * 18 more.
+     */
     public function displayRoleLabel(): string
     {
         if ($this->isUnregisteredStudentFaculty()) {
@@ -200,6 +259,14 @@ class User extends Authenticatable implements MustVerifyEmail
         return strcasecmp($name, 'Staff') === 0 ? self::STAFF_DISPLAY_LABEL : $name;
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * displayEmail — Shows the email user-management.
+     *
+     * Used by: registrations.blade.php, rfid-assignment.blade.php, user-management.blade.php, and
+     * 1 more.
+     */
     public function displayEmail(): string
     {
         $email = trim((string) ($this->email ?? ''));
@@ -210,6 +277,13 @@ class User extends Authenticatable implements MustVerifyEmail
         return $email;
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * temporaryAccessExpired — Temporary access expired.
+     *
+     * Used by: RfidAccessService.php.
+     */
     public function temporaryAccessExpired(): bool
     {
         if (! $this->isTemporaryAccount()) {
@@ -221,43 +295,95 @@ class User extends Authenticatable implements MustVerifyEmail
         return $expires !== null && $expires->lte(now());
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * role — Links this record to its UserRole.
+     *
+     * Use it when you need that related record.
+     */
     public function role(): BelongsTo
     {
         return $this->belongsTo(UserRole::class, 'user_role_id');
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * department — Links this record to its Department.
+     *
+     * Use it when you need that related record.
+     */
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class, 'department_code', 'departmentcode');
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * vehicleType — Links this record to its Vehicle.
+     *
+     * Use it when you need that related record.
+     */
     public function vehicleType(): BelongsTo
     {
         return $this->belongsTo(Vehicle::class, 'vehicle_id');
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * vehicles — Links this record to its UserVehicle rows.
+     *
+     * Use it when you need that list.
+     */
     public function vehicles(): HasMany
     {
         return $this->hasMany(UserVehicle::class, 'user_id');
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * notifications — Links this record to its Notification rows.
+     *
+     * Use it when you need that list.
+     */
     public function notifications(): HasMany
     {
         return $this->hasMany(Notification::class);
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * gateLogs — Links this record to its GateLog rows.
+     *
+     * Use it when you need that list.
+     */
     public function gateLogs(): HasMany
     {
         return $this->hasMany(GateLog::class);
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * roleName — Role name.
+     *
+     * Used by: ViolationController.php, ParkingController.php, EnsureRole.php, and 14 more.
+     */
     public function roleName(): string
     {
         return $this->role?->role_name ?? 'User';
     }
 
     /**
-     * Legacy imports may store the person name as "fullname" or "Name".
+     * Class: App\Models\User.
+     *
+     * getNameAttribute — Legacy imports may store the person name as "fullname" or "Name".
+     *
      */
     public function getNameAttribute($value = null): ?string
     {
@@ -275,6 +401,12 @@ class User extends Authenticatable implements MustVerifyEmail
         return null;
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * setNameAttribute — Sets the name attribute.
+     *
+     */
     public function setNameAttribute(?string $value): void
     {
         $this->attributes['name'] = $value;
@@ -286,6 +418,12 @@ class User extends Authenticatable implements MustVerifyEmail
         }
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * displayName — Shows the name.
+     *
+     */
     public function displayName(): string
     {
         $name = trim((string) ($this->name ?? ''));
@@ -293,11 +431,25 @@ class User extends Authenticatable implements MustVerifyEmail
         return $name !== '' ? $name : 'Unknown';
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * isGranted — Answers whether this is a granted.
+     *
+     * Used by: PlateLookup.php.
+     */
     public function isGranted(): bool
     {
         return $this->status === self::STATUS_GRANTED;
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * isLocked — Answers whether this is a locked more.
+     *
+     * Used by: RegistrationController.php, ReportController.php, RfidController.php.
+     */
     public function isLocked(): bool
     {
         return $this->status === self::STATUS_LOCKED || $this->status === 'Suspended';
@@ -308,7 +460,14 @@ class User extends Authenticatable implements MustVerifyEmail
     private bool $parkingSanctionLoaded = false;
 
     /**
-     * GSU-approved six-month suspension or VPAF-approved revocation currently in force.
+     * Class: App\Models\User.
+     *
+     * activeParkingSanction — GSU-approved six-month suspension or VPAF-approved revocation
+     * currently in force.
+     *
+     * currently in force.
+     *
+     * Used by: ViolationEnforcementService.php, ParkingPolicyWorkflowTest.php.
      */
     public function activeParkingSanction(): ?UserSuspension
     {
@@ -324,12 +483,27 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->parkingSanctionMemo;
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * forgetParkingSanction — Forget parking sanction.
+     *
+     * Used by: SanctionEndorsementService.php, ViolationEnforcementService.php,
+     * ParkingPolicyWorkflowTest.php.
+     */
     public function forgetParkingSanction(): void
     {
         $this->parkingSanctionLoaded = false;
         $this->parkingSanctionMemo = null;
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * parkingSanctionReason — Parking sanction reason.
+     *
+     * Used by: GateLogService.php, RfidAccessService.php, ParkingPolicyWorkflowTest.php.
+     */
     public function parkingSanctionReason(): ?string
     {
         $sanction = $this->activeParkingSanction();
@@ -344,6 +518,13 @@ class User extends Authenticatable implements MustVerifyEmail
         return 'Parking permit suspended until '.ph_date($sanction->suspended_until, 'M j, Y').' (2nd offense).';
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * registrationState — Registration state.
+     *
+     * Used by: RegistrationCooldown.php, CapstoneSystemPassTest.php, RemedialRegistrationTest.php.
+     */
     public function registrationState(): string
     {
         $state = trim((string) ($this->registration_state ?? ''));
@@ -362,16 +543,39 @@ class User extends Authenticatable implements MustVerifyEmail
         return self::REGISTRATION_PENDING;
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * isRemedialDeclined — Answers whether this is a remedial declined.
+     *
+     * Used by: RegistrationResubmitController.php, RemedialRfidService.php, RfidAccessService.php,
+     * and 5 more.
+     */
     public function isRemedialDeclined(): bool
     {
         return $this->registrationState() === self::REGISTRATION_DECLINED_REMEDIAL;
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * isFinalDenied — Answers whether this is a final denied.
+     *
+     * Used by: RegistrationCooldown.php, RemedialRegistrationTest.php.
+     */
     public function isFinalDenied(): bool
     {
         return $this->registrationState() === self::REGISTRATION_DENIED_FINAL;
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * remedialAccessExpired — Remedial access expired.
+     *
+     * Used by: RemedialRfidService.php, RfidAccessService.php, RegistrationCooldown.php, and 2
+     * more.
+     */
     public function remedialAccessExpired(): bool
     {
         if (! $this->isRemedialDeclined()) {
@@ -383,6 +587,13 @@ class User extends Authenticatable implements MustVerifyEmail
         return $expires !== null && $expires->lte(now());
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * hasPendingResubmission — Answers whether this has pending resubmission.
+     *
+     * Used by: dashboard.blade.php, RemedialRegistrationTest.php.
+     */
     public function hasPendingResubmission(): bool
     {
         return $this->status === self::STATUS_PENDING
@@ -390,6 +601,13 @@ class User extends Authenticatable implements MustVerifyEmail
             && filled($this->last_decline_remarks ?? null);
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * canAccessRemedialPortal — Answers whether this can access remedial portal.
+     *
+     * Used by: RemedialRegistrationTest.php.
+     */
     public function canAccessRemedialPortal(): bool
     {
         if (! $this->isRemedialDeclined() || $this->isLocked()) {
@@ -403,6 +621,14 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasVerifiedEmail();
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * canAccessPortal — Answers whether this can access portal.
+     *
+     * Used by: EmailVerificationController.php, LoginController.php, RegisterController.php, and 7
+     * more.
+     */
     public function canAccessPortal(): bool
     {
         if ($this->isLocked()) {
@@ -420,6 +646,13 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->canAccessRemedialPortal();
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * declineCategoryLabel — Decline category label.
+     *
+     * Used by: dashboard.blade.php, registration-resubmit.blade.php.
+     */
     public function declineCategoryLabel(): ?string
     {
         return match ($this->decline_category) {
@@ -431,6 +664,13 @@ class User extends Authenticatable implements MustVerifyEmail
         };
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * hasGateAccess — Answers whether this has gate access.
+     *
+     * Used by: RfidController.php, GateLogService.php, RfidAccessService.php, and 1 more.
+     */
     public function hasGateAccess(): bool
     {
         if ($this->activeParkingSanction()) {
@@ -443,6 +683,13 @@ class User extends Authenticatable implements MustVerifyEmail
         ], true);
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * isCampusVehicleOwner — Answers whether this is a campus vehicle owner.
+     *
+     * Used by: RegistrationController.php, RfidAccessService.php.
+     */
     public function isCampusVehicleOwner(): bool
     {
         return in_array((int) ($this->user_role_id ?? 0), [
@@ -451,6 +698,13 @@ class User extends Authenticatable implements MustVerifyEmail
         ], true);
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * gateRoleLabel — Gate role label.
+     *
+     * Used by: RfidAccessService.php, GateScanPresenter.php, UserDisplayRoleTest.php.
+     */
     public function gateRoleLabel(): string
     {
         $label = $this->displayRoleLabel();
@@ -458,6 +712,13 @@ class User extends Authenticatable implements MustVerifyEmail
         return $label !== '' ? $label : 'Unknown';
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * loginBlockedReason — Login blocked reason.
+     *
+     * Used by: GoogleAuthController.php, LoginController.php, EnsureGranted.php.
+     */
     public function loginBlockedReason(): ?string
     {
         if ($this->isLocked()) {
@@ -507,6 +768,13 @@ class User extends Authenticatable implements MustVerifyEmail
         return null;
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * resolveDocumentAbsolutePath — Finds the document absolute path.
+     *
+     * Used by: UserManagementController.php.
+     */
     public function resolveDocumentAbsolutePath(string $field, string $directory): ?string
     {
         $path = $this->uploadedDocumentPath($field, $directory);
@@ -535,6 +803,13 @@ class User extends Authenticatable implements MustVerifyEmail
         return null;
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * hasUploadedProfilePicture — Answers whether this has uploaded profile picture.
+     *
+     * Used by: avatar.blade.php.
+     */
     public function hasUploadedProfilePicture(): bool
     {
         $filename = $this->profile_pic;
@@ -550,6 +825,13 @@ class User extends Authenticatable implements MustVerifyEmail
         return is_file(storage_path('app/public/uploads/profile/'.$filename));
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * profilePictureUrl — Profile picture url.
+     *
+     * Used by: GateScanPresenter.php, view-user.blade.php, avatar.blade.php.
+     */
     public function profilePictureUrl(): string
     {
         if ($this->hasUploadedProfilePicture()) {
@@ -560,6 +842,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return '';
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * uploadedDocumentPath — Uploaded document path.
+     */
     public function uploadedDocumentPath(string $field, string $directory): ?string
     {
         $filename = basename(str_replace('\\', '/', (string) ($this->{$field} ?? '')));
@@ -573,6 +860,13 @@ class User extends Authenticatable implements MustVerifyEmail
         return $directory.'/'.$filename;
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * uploadedDocumentUrl — Uploaded document url.
+     *
+     * Used by: view-user.blade.php.
+     */
     public function uploadedDocumentUrl(string $field, string $directory): ?string
     {
         $path = $this->uploadedDocumentPath($field, $directory);
@@ -597,6 +891,13 @@ class User extends Authenticatable implements MustVerifyEmail
         return null;
     }
 
+    /**
+     * Class: App\Models\User.
+     *
+     * isImageDocument — Answers whether this is a image document.
+     *
+     * Used by: view-user.blade.php.
+     */
     public function isImageDocument(string $field): bool
     {
         $filename = strtolower((string) ($this->{$field} ?? ''));

@@ -1,4 +1,29 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Support/ViolationEvidence.php
+| Class    : App\Support\ViolationEvidence
+| Other project classes used by this file:
+|   App\Models\ViolationLog  →  app/Models/ViolationLog.php
+| Other files that mention this class (9 of 9):
+|   app/Http/Controllers/Admin/ViolationController.php
+|   app/Http/Controllers/Guard/ViolationController.php
+|   app/Http/Controllers/User/ViolationController.php
+|   app/Mail/VehicleViolationMail.php
+|   app/Models/ViolationLog.php
+|   app/Support/PrivateEvidence.php
+|   resources/views/admin/violations.blade.php
+|   resources/views/components/violation/evidence-panel.blade.php
+|   tests/Feature/ViolationEvidenceTest.php
+|
+|
+| How to follow this file
+| Class: App\Support\ViolationEvidence.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Support;
 
@@ -15,7 +40,11 @@ class ViolationEvidence
     public const DIRECTORY = 'violation-evidence';
 
     /**
-     * @return list<string>
+     * Class: App\Support\ViolationEvidence.
+     *
+     * pathsFor — Paths For.
+     *
+     * Used by: ViolationLog.php, ViolationEvidenceTest.php.
      */
     public static function pathsFor(ViolationLog $log): array
     {
@@ -43,8 +72,14 @@ class ViolationEvidence
     }
 
     /**
-     * Load a violation log for authenticated evidence streaming.
-     * Callers MUST enforce role/ownership (Admin/Guard: any log; User: own user_id only).
+     * Class: App\Support\ViolationEvidence.
+     *
+     * findAuthorized — Load a violation log for authenticated evidence streaming.
+     * authenticated evidence streaming.
+     *
+     * Callers. MUST enforce role/ownership (Admin/Guard: any log; User: own user_id only).
+     *
+     * Used by: ViolationController.php.
      */
     public static function findAuthorized(string|int $id): ViolationLog
     {
@@ -58,15 +93,26 @@ class ViolationEvidence
         return $log;
     }
 
+    /**
+     * Class: App\Support\ViolationEvidence.
+     *
+     * hasEvidence — Answers whether this has evidence.
+     *
+     */
     public static function hasEvidence(ViolationLog $log): bool
     {
         return self::pathsFor($log) !== [];
     }
 
     /**
-     * Always use authenticated evidence routes — never public /storage URLs.
+     * Class: App\Support\ViolationEvidence.
      *
-     * @return list<string>
+     * urlsFor — Always use authenticated evidence routes — never publicstorage URLs.
+     * never publicstorage URLs.
+     *
+     * @return list<string>.
+     *
+     * Used by: violations.blade.php, evidence-panel.blade.php, ViolationEvidenceTest.php.
      */
     public static function urlsFor(ViolationLog $log, string $routeName): array
     {
@@ -80,13 +126,25 @@ class ViolationEvidence
         return $urls;
     }
 
+    /**
+     * Class: App\Support\ViolationEvidence.
+     *
+     * pathAt — Path At.
+     *
+     * Used by: ViolationController.php.
+     */
     public static function pathAt(ViolationLog $log, int $index = 0): ?string
     {
         return self::pathsFor($log)[$index] ?? null;
     }
 
     /**
-     * Absolute filesystem path for mail attachments, if the file exists.
+     * Class: App\Support\ViolationEvidence.
+     *
+     * absolutePath — Absolute filesystem path for mail attachments, if the file exists.
+     * attachments, if the file exists.
+     *
+     * Used by: VehicleViolationMail.php, PrivateEvidence.php.
      */
     public static function absolutePath(string $path): ?string
     {
@@ -112,6 +170,13 @@ class ViolationEvidence
         return null;
     }
 
+    /**
+     * Class: App\Support\ViolationEvidence.
+     *
+     * normalizePath — Cleans the path.
+     *
+     * Used by: PrivateEvidence.php.
+     */
     public static function normalizePath(string $path): string
     {
         $path = str_replace('\\', '/', trim($path));

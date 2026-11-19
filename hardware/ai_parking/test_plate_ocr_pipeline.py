@@ -1,3 +1,12 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/test_plate_ocr_pipeline.py
+# Classes in this file: TrackReattachTests, PlateDeadlineTests, PlateTextTests, PlateOnlySubCropTests, AsyncSubmitGateTests, ViolationWaitsForPlateScanTests, OcrLockPerVehicleTests
+# Type: test, probe, or helper script. This is not the always-running service.
+# Live AI service: hardware/ai_parking/ai_parking_service.py
+# Local Python modules used by this file:
+#   hardware/ai_parking/parking_rules.py
+#   hardware/ai_parking/plate_ocr.py
+#   hardware/ai_parking/plate_text.py
 """Unit tests for plate OCR timeout, track reattach, and plate-only gates."""
 
 from __future__ import annotations
@@ -18,7 +27,13 @@ from plate_ocr import PlateOCR
 from plate_text import is_known_ph_format
 
 
+# Class TrackReattachTests in test_plate_ocr_pipeline.py.
+# The methods indented under this class belong to it.
+
 class TrackReattachTests(unittest.TestCase):
+    # Class: TrackReattachTests.
+    # test_find_track_near_xyxy_recovers_pending — Test find track near xyxy recovers pending.
+
     def test_find_track_near_xyxy_recovers_pending(self):
         intel = ParkingIntelligence()
         mem = intel.touch_track(17)
@@ -30,6 +45,9 @@ class TrackReattachTests(unittest.TestCase):
         found = intel.find_track_near_xyxy((110, 210, 390, 490), pending_only=True)
         self.assertIs(found, mem)
 
+    # Class: TrackReattachTests.
+    # test_find_track_near_xyxy_skips_locked — Test find track near xyxy skips locked.
+
     def test_find_track_near_xyxy_skips_locked(self):
         intel = ParkingIntelligence()
         mem = intel.touch_track(3)
@@ -40,7 +58,14 @@ class TrackReattachTests(unittest.TestCase):
         self.assertIsNone(found)
 
 
+# Class PlateDeadlineTests in test_plate_ocr_pipeline.py.
+# The methods indented under this class belong to it.
+
 class PlateDeadlineTests(unittest.TestCase):
+    # Class: PlateDeadlineTests.
+    # test_timeout_does_not_stop_before_attempt_budget — Test timeout does not stop before
+    # attempt budget.
+
     def test_timeout_does_not_stop_before_attempt_budget(self):
         mem = TrackMemory(first_seen=time.time())
         mem.plate_status = "pending"
@@ -49,6 +74,9 @@ class PlateDeadlineTests(unittest.TestCase):
         changed = mem.tick_plate_deadline()
         self.assertFalse(changed)
         self.assertEqual(mem.plate_status, "pending")
+
+    # Class: PlateDeadlineTests.
+    # test_timeout_marks_not_read_when_no_ocr_ran — Test timeout marks not read when no ocr ran.
 
     def test_timeout_marks_not_read_when_no_ocr_ran(self):
         mem = TrackMemory(first_seen=time.time())
@@ -59,6 +87,9 @@ class PlateDeadlineTests(unittest.TestCase):
         self.assertTrue(changed)
         self.assertEqual(mem.plate_status, "not_read")
 
+    # Class: PlateDeadlineTests.
+    # test_max_attempts_marks_not_read — Test max attempts marks not read.
+
     def test_max_attempts_marks_not_read(self):
         mem = TrackMemory(first_seen=time.time())
         mem.ocr_started_at = time.time()
@@ -66,6 +97,9 @@ class PlateDeadlineTests(unittest.TestCase):
         changed = mem.tick_plate_deadline()
         self.assertTrue(changed)
         self.assertEqual(mem.plate_status, "not_read")
+
+    # Class: PlateDeadlineTests.
+    # test_not_read_reopens_for_retry_after_cooldown — Test not read reopens for retry after cooldown.
 
     def test_not_read_reopens_for_retry_after_cooldown(self):
         """A vehicle stuck on PLATE NOT READ must get another OCR pass instead of
@@ -89,6 +123,9 @@ class PlateDeadlineTests(unittest.TestCase):
         self.assertEqual(mem.ocr_attempts, 0)
         self.assertEqual(mem.reopen_count, 1)
 
+    # Class: PlateDeadlineTests.
+    # test_not_read_reopen_cap_is_bounded — Test not read reopen cap is bounded.
+
     def test_not_read_reopen_cap_is_bounded(self):
         """A genuinely unreadable plate must not retry forever."""
         mem = TrackMemory(first_seen=time.time())
@@ -97,6 +134,9 @@ class PlateDeadlineTests(unittest.TestCase):
         mem.not_read_at = time.time() - (OCR_RETRY_COOLDOWN_SEC + 1.0)
         self.assertFalse(mem.maybe_retry_not_read())
         self.assertEqual(mem.plate_status, "not_read")
+
+    # Class: PlateDeadlineTests.
+    # test_guard_manual_entry_wins_after_retries_exhausted_else_stays_not_read — Test guard manual entry wins after retries exhausted else stays not read.
 
     def test_guard_manual_entry_wins_after_retries_exhausted_else_stays_not_read(self):
         """End-to-end: once OCR retries are exhausted, the vehicle must stay
@@ -122,12 +162,18 @@ class PlateDeadlineTests(unittest.TestCase):
         self.assertEqual(mem.plate_status, "ok")
         self.assertEqual(mem.plate, "ABC1234")
 
+    # Class: PlateDeadlineTests.
+    # test_maybe_retry_never_reopens_a_locked_plate — Test maybe retry never reopens a locked plate.
+
     def test_maybe_retry_never_reopens_a_locked_plate(self):
         mem = TrackMemory(first_seen=time.time())
         mem.lock_plate("EBD814", 0.9, "high_conf")
         self.assertFalse(mem.maybe_retry_not_read())
         self.assertEqual(mem.plate_status, "ok")
         self.assertEqual(mem.plate, "EBD814")
+
+    # Class: PlateDeadlineTests.
+    # test_read_plate_locks_and_unread_does_not — Test read plate locks and unread does not.
 
     def test_read_plate_locks_and_unread_does_not(self):
         weak = TrackMemory(first_seen=time.time())
@@ -140,7 +186,6 @@ class PlateDeadlineTests(unittest.TestCase):
         mem = TrackMemory(first_seen=time.time())
         mem.ocr_attempts = 2
         mem.ocr_result_pending = False
-        mem.apply_ocr_vote("ABC1234", "ok", 0.80)
         mem.apply_ocr_vote("ABC1234", "ok", 0.80)
         self.assertEqual(mem.plate_status, "ok")
         self.assertEqual(mem.plate, "ABC1234")
@@ -155,6 +200,9 @@ class PlateDeadlineTests(unittest.TestCase):
         self.assertEqual(missed.plate_status, "not_read")
         self.assertIsNone(missed.plate)
 
+    # Class: PlateDeadlineTests.
+    # test_known_ph_locks_with_realistic_easyocr_confidence — Test known ph locks with realistic easyocr confidence.
+
     def test_known_ph_locks_with_realistic_easyocr_confidence(self):
         """Regression: leader_conf must use hit counts, not vote weights (was blocking all locks)."""
         mem = TrackMemory(first_seen=time.time())
@@ -164,6 +212,9 @@ class PlateDeadlineTests(unittest.TestCase):
         self.assertEqual(mem.plate_status, "ok", "two matching 0.55 known-PH reads should lock")
         self.assertEqual(mem.plate, "EBD814")
 
+    # Class: PlateDeadlineTests.
+    # test_apply_ocr_vote_ignores_after_ok — Test apply ocr vote ignores after ok.
+
     def test_apply_ocr_vote_ignores_after_ok(self):
         mem = TrackMemory(first_seen=time.time())
         mem.lock_plate("EBD814", 0.95, "test")
@@ -172,6 +223,9 @@ class PlateDeadlineTests(unittest.TestCase):
         mem.tick_plate_deadline()
         self.assertEqual(mem.plate, "EBD814")
         self.assertEqual(mem.plate_status, "ok")
+
+    # Class: PlateDeadlineTests.
+    # test_locked_plate_survives_failures_and_outliers — Test locked plate survives failures and outliers.
 
     def test_locked_plate_survives_failures_and_outliers(self):
         mem = TrackMemory(first_seen=time.time())
@@ -188,6 +242,9 @@ class PlateDeadlineTests(unittest.TestCase):
         self.assertEqual(mem.plate, "EBD814")
         self.assertEqual(mem.plate_status, "ok")
 
+    # Class: PlateDeadlineTests.
+    # test_outlier_does_not_beat_consensus — Test outlier does not beat consensus.
+
     def test_outlier_does_not_beat_consensus(self):
         mem = TrackMemory(first_seen=time.time())
         mem.apply_ocr_vote("EBD814", "ok", 0.91)
@@ -198,11 +255,17 @@ class PlateDeadlineTests(unittest.TestCase):
         self.assertEqual(mem.plate_status, "ok")
         self.assertEqual(mem.plate, "EBD814")
 
+    # Class: PlateDeadlineTests.
+    # test_is_plate_terminal — Test is plate terminal.
+
     def test_is_plate_terminal(self):
         mem = TrackMemory(first_seen=time.time())
         self.assertFalse(mem.is_plate_terminal())
         mem.plate_status = "not_read"
         self.assertTrue(mem.is_plate_terminal())
+
+    # Class: PlateDeadlineTests.
+    # test_reattach_absorbs_locked_plate — Test reattach absorbs locked plate.
 
     def test_reattach_absorbs_locked_plate(self):
         intel = ParkingIntelligence(camera_id="CAM-2")
@@ -224,6 +287,9 @@ class PlateDeadlineTests(unittest.TestCase):
         # Submit must no-op on locked session.
         from plate_ocr import AsyncPlateQueue
 
+        # Class FakeOCR in test_plate_ocr_pipeline.py.
+        # The methods indented under this class belong to it.
+
         class FakeOCR:
             enabled = True
 
@@ -234,6 +300,9 @@ class PlateDeadlineTests(unittest.TestCase):
         before = new.ocr_attempts
         q.submit("CAM-2", 16, frame, (110, 110, 290, 290), intel, every_sec=0.0)
         self.assertEqual(new.ocr_attempts, before)
+
+    # Class: PlateDeadlineTests.
+    # test_track_id_churn_keeps_locked_session — Test track id churn keeps locked session.
 
     def test_track_id_churn_keeps_locked_session(self):
         """Acceptance: #9 → #15 → #2 must keep plate LOCKED without restarting OCR."""
@@ -269,6 +338,9 @@ class PlateDeadlineTests(unittest.TestCase):
         self.assertEqual(c.plate_status, "ok")
         self.assertEqual(c.plate, "EBD814")
 
+    # Class: PlateDeadlineTests.
+    # test_new_vehicle_after_session_expire — Test new vehicle after session expire.
+
     def test_new_vehicle_after_session_expire(self):
         from parking_rules import TRACK_LOST_GRACE_SEC
 
@@ -288,6 +360,9 @@ class PlateDeadlineTests(unittest.TestCase):
         self.assertNotEqual(neu.plate, "EBD814")
         self.assertEqual(neu.plate_status, "pending")
 
+    # Class: PlateDeadlineTests.
+    # test_reattach_survives_ocr_scale_mismatch — Test reattach survives ocr scale mismatch.
+
     def test_reattach_survives_ocr_scale_mismatch(self):
         """last_ocr_xyxy may be 2x infer coords; reattach must still use last_xyxy."""
         intel = ParkingIntelligence(camera_id="CAM-2")
@@ -299,7 +374,13 @@ class PlateDeadlineTests(unittest.TestCase):
         self.assertEqual(new.plate, "EBD814")
 
 
+# Class PlateTextTests in test_plate_ocr_pipeline.py.
+# The methods indented under this class belong to it.
+
 class PlateTextTests(unittest.TestCase):
+    # Class: PlateTextTests.
+    # test_known_ph_format_examples — Test known ph format examples.
+
     def test_known_ph_format_examples(self):
         self.assertTrue(is_known_ph_format("ABC1234") or is_known_ph_format("ABC123"))
         # Brand junk must not look like a plate.
@@ -307,7 +388,14 @@ class PlateTextTests(unittest.TestCase):
         self.assertFalse(is_known_ph_format("PHILIPPINES"))
 
 
+# Class PlateOnlySubCropTests in test_plate_ocr_pipeline.py.
+# The methods indented under this class belong to it.
+
 class PlateOnlySubCropTests(unittest.TestCase):
+    # Class: PlateOnlySubCropTests.
+    # test_plate_only_returns_targeted_rois_without_detector — Test plate only returns
+    # targeted rois without detector.
+
     def test_plate_only_returns_targeted_rois_without_detector(self):
         # Synthetic bumper-sized crop with no plate detector hit → targeted bands (not empty, not full bumper).
         import numpy as np
@@ -317,6 +405,9 @@ class PlateOnlySubCropTests(unittest.TestCase):
         self.assertGreaterEqual(len(subs), 1)
         for sub in subs:
             self.assertLess(sub.shape[0] * sub.shape[1], crop.shape[0] * crop.shape[1])
+
+    # Class: PlateOnlySubCropTests.
+    # test_plate_only_path_uses_targeted_not_full_bumper — Test plate only path uses targeted not full bumper.
 
     def test_plate_only_path_uses_targeted_not_full_bumper(self):
         """Offline: plate-only miss still yields bounded ROIs (not empty full skip forever)."""
@@ -332,9 +423,18 @@ class PlateOnlySubCropTests(unittest.TestCase):
         print(f"[timing] plate-only subs={len(only)} bumper_path_subs={len(bumper)}")
 
 
+# Class AsyncSubmitGateTests in test_plate_ocr_pipeline.py.
+# The methods indented under this class belong to it.
+
 class AsyncSubmitGateTests(unittest.TestCase):
+    # Class: AsyncSubmitGateTests.
+    # test_submit_skips_terminal_statuses — Test submit skips terminal statuses.
+
     def test_submit_skips_terminal_statuses(self):
         from plate_ocr import AsyncPlateQueue, PlateOCR as PO
+
+        # Class FakeOCR in test_plate_ocr_pipeline.py.
+        # The methods indented under this class belong to it.
 
         class FakeOCR:
             enabled = True
@@ -352,7 +452,14 @@ class AsyncSubmitGateTests(unittest.TestCase):
         self.assertEqual(mem.plate_status, "not_read")
 
 
+# Class ViolationWaitsForPlateScanTests in test_plate_ocr_pipeline.py.
+# The methods indented under this class belong to it.
+
 class ViolationWaitsForPlateScanTests(unittest.TestCase):
+    # Class: ViolationWaitsForPlateScanTests.
+    # test_violation_emits_only_after_plate_scan_finishes — Test violation emits only after
+    # plate scan finishes.
+
     def test_violation_emits_only_after_plate_scan_finishes(self):
         intel = ParkingIntelligence(camera_id="CAM-1")
         mem = intel.touch_track(1)
@@ -365,6 +472,8 @@ class ViolationWaitsForPlateScanTests(unittest.TestCase):
         self.assertEqual(evt["plate_status"], "ok")
 
 
+# _drive — Drive.
+
 def _drive(mem: TrackMemory, boxes: list[tuple[int, int, int, int]], start: float) -> None:
     now = start
     for box in boxes:
@@ -372,7 +481,14 @@ def _drive(mem: TrackMemory, boxes: list[tuple[int, int, int, int]], start: floa
         now += 0.25
 
 
+# Class OcrLockPerVehicleTests in test_plate_ocr_pipeline.py.
+# The methods indented under this class belong to it.
+
 class OcrLockPerVehicleTests(unittest.TestCase):
+    # Class: OcrLockPerVehicleTests.
+    # test_locked_plate_releases_only_for_the_vehicle_that_moves — Test locked plate releases
+    # only for the vehicle that moves.
+
     def test_locked_plate_releases_only_for_the_vehicle_that_moves(self):
         start = time.time()
         moving = TrackMemory(first_seen=start)
@@ -389,6 +505,9 @@ class OcrLockPerVehicleTests(unittest.TestCase):
         self.assertEqual(moving.ocr_attempts, 0)
         self.assertTrue(still.is_plate_locked())
         self.assertEqual(still.plate, "NNV1234")
+
+    # Class: OcrLockPerVehicleTests.
+    # test_manual_plate_stays_locked_when_vehicle_moves — Test manual plate stays locked when vehicle moves.
 
     def test_manual_plate_stays_locked_when_vehicle_moves(self):
         start = time.time()

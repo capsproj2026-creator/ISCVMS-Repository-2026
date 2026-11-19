@@ -1,4 +1,28 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/Guard/UserMonitorController.php
+| Class    : App\Http\Controllers\Guard\UserMonitorController
+| URLs that call this class (open the route file and find the path):
+|   GET /guard/monitor → index() | name: guard.monitor | role: Guard | routes/web.php
+| Views or Blade templates this class opens or includes:
+|   guard.user-monitor  →  resources/views/guard/user-monitor.blade.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Services\NavigationService  →  app/Services/NavigationService.php
+|   App\Support\SearchHelper  →  app/Support/SearchHelper.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\Guard\UserMonitorController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\Guard;
 
@@ -11,6 +35,13 @@ use Illuminate\View\View;
 
 class UserMonitorController extends Controller
 {
+    /**
+     * Class: App\Http\Controllers\Guard\UserMonitorController.
+     *
+     * index — Opens the monitor page.
+     *
+     * Route: GET /guard/monitor (guard.monitor), Guard only.
+     */
     public function index(Request $request): View
     {
         $query = User::query()

@@ -1,4 +1,27 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Support/VisitorPreRegister.php
+| Class    : App\Support\VisitorPreRegister
+| Other project classes used by this file:
+|   App\Models\Vehicle  →  app/Models/Vehicle.php
+|   App\Models\Visitor  →  app/Models/Visitor.php
+| Other files that mention this class (6 of 6):
+|   app/Http/Controllers/Api/VisitorGoogleFormWebhookController.php
+|   app/Http/Controllers/VisitorController.php
+|   app/Http/Controllers/VisitorPreRegistrationController.php
+|   app/Http/Middleware/VerifyVisitorPreRegisterWebhookToken.php
+|   app/Support/VisitorPreRegisterQr.php
+|   tests/Feature/VisitorGoogleFormWebhookTest.php
+|
+|
+| How to follow this file
+| Class: App\Support\VisitorPreRegister.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Support;
 
@@ -10,11 +33,25 @@ use Illuminate\Validation\ValidationException;
 
 class VisitorPreRegister
 {
+    /**
+     * Class: App\Support\VisitorPreRegister.
+     *
+     * usesGoogleForm — Uses Google Form.
+     *
+     * Used by: VisitorController.php, VisitorPreRegistrationController.php.
+     */
     public static function usesGoogleForm(): bool
     {
         return filled(self::googleFormUrl());
     }
 
+    /**
+     * Class: App\Support\VisitorPreRegister.
+     *
+     * googleFormUrl — Google Form Url.
+     *
+     * Used by: VisitorPreRegistrationController.php.
+     */
     public static function googleFormUrl(): ?string
     {
         $url = trim((string) config('services.visitor_pre_register.google_form_url', ''));
@@ -23,22 +60,37 @@ class VisitorPreRegister
     }
 
     /**
-     * Public entry URL for QR codes and /visitor/pre-register.
-     * When VISITOR_PRE_REGISTER_GOOGLE_FORM_URL is set, that Google Form is used.
-     * Otherwise the built-in Laravel form is used.
+     * Class: App\Support\VisitorPreRegister.
+     *
+     * preRegisterUrl — Public entry URL for QR codes andvisitor/pre-register.
+     * andvisitor/pre-register.
+     *
+     * When. VISITOR_PRE_REGISTER_GOOGLE_FORM_URL is set, that Google Form is used. Otherwise the
+     * built-in Laravel form is used.
      */
     public static function preRegisterUrl(): string
     {
         return self::googleFormUrl() ?? route('visitor.pre-register');
     }
 
+    /**
+     * Class: App\Support\VisitorPreRegister.
+     *
+     * webhookToken — Webhook Token.
+     *
+     * Used by: VerifyVisitorPreRegisterWebhookToken.php.
+     */
     public static function webhookToken(): string
     {
         return trim((string) config('services.visitor_pre_register.webhook_token', ''));
     }
 
     /**
-     * @return array<string, mixed>
+     * Class: App\Support\VisitorPreRegister.
+     *
+     * validationRules — VisitorPreRegistrationController.php.
+     *
+     * Used by: VisitorGoogleFormWebhookController.php, VisitorPreRegistrationController.php.
      */
     public static function validationRules(): array
     {
@@ -68,7 +120,10 @@ class VisitorPreRegister
     }
 
     /**
-     * @param  array<string, mixed>  $validated
+     * Class: App\Support\VisitorPreRegister.
+     *
+     * resolveVehicleId — Finds the vehicle id.
+     *
      */
     public static function resolveVehicleId(array $validated): int
     {
@@ -97,8 +152,11 @@ class VisitorPreRegister
     }
 
     /**
-     * @param  array<string, mixed>  $validated
-     * @return array<string, mixed>
+     * Class: App\Support\VisitorPreRegister.
+     *
+     * payloadForService — VisitorPreRegistrationController.php.
+     *
+     * Used by: VisitorGoogleFormWebhookController.php, VisitorPreRegistrationController.php.
      */
     public static function payloadForService(array $validated): array
     {
@@ -109,6 +167,13 @@ class VisitorPreRegister
         return $payload;
     }
 
+    /**
+     * Class: App\Support\VisitorPreRegister.
+     *
+     * signedSuccessUrl — Signed Success Url.
+     *
+     * Used by: VisitorGoogleFormWebhookController.php.
+     */
     public static function signedSuccessUrl(int $visitorId): string
     {
         return URL::temporarySignedRoute(
@@ -118,11 +183,25 @@ class VisitorPreRegister
         );
     }
 
+    /**
+     * Class: App\Support\VisitorPreRegister.
+     *
+     * confirmationCodeFromSignedRequest — Handles
+     * confirmation code from signed request.
+     */
     public static function confirmationCodeFromSignedRequest(Request $request): ?string
     {
         return self::visitorFromSignedRequest($request)?->confirmation_code;
     }
 
+    /**
+     * Class: App\Support\VisitorPreRegister.
+     *
+     * visitorFromSignedRequest — Visitor From Signed Request.
+     * signed request.
+     *
+     * Used by: VisitorPreRegistrationController.php.
+     */
     public static function visitorFromSignedRequest(Request $request): ?Visitor
     {
         if (! $request->hasValidSignature()) {

@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Unit\CampusIdParserTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Unit;
 
@@ -10,12 +18,25 @@ class CampusIdParserTest extends TestCase
 {
     private CampusIdParser $parser;
 
+    /**
+     * Class: Tests\Unit\CampusIdParserTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
         $this->parser = new CampusIdParser;
     }
 
+    /**
+     * Class: Tests\Unit\CampusIdParserTest test_parses_cspc_id_full_name_and_sn_from_ocr_lines —
+     * Test parses cspc id full name and sn from ocr lines.
+     *
+     * test_parses_cspc_id_full_name_and_sn_from_ocr_lines — Test parses cspc id full name and sn
+     * from ocr lines.
+     */
     public function test_parses_cspc_id_full_name_and_sn_from_ocr_lines(): void
     {
         $result = $this->parser->parse([
@@ -32,6 +53,13 @@ class CampusIdParserTest extends TestCase
         $this->assertSame([], $result['warnings']);
     }
 
+    /**
+     * Class: Tests\Unit\CampusIdParserTest.
+     *
+     * test_ignores_address_line_below_name — Test ignores address line below name.
+     * address line below name.
+     *
+     */
     public function test_ignores_address_line_below_name(): void
     {
         $result = $this->parser->parse([
@@ -45,6 +73,13 @@ class CampusIdParserTest extends TestCase
         $this->assertTrue($result['name_complete']);
     }
 
+    /**
+     * Class: Tests\Unit\CampusIdParserTest.
+     *
+     * test_reads_long_name_from_same_size_lines — Test reads long name from same size lines.
+     * reads long name from same size lines.
+     *
+     */
     public function test_reads_long_name_from_same_size_lines(): void
     {
         $result = $this->parser->parse([
@@ -59,6 +94,13 @@ class CampusIdParserTest extends TestCase
     }
 
     #[DataProvider('digitOnlySnProvider')]
+    /**
+     * Class: Tests\Unit\CampusIdParserTest.
+     *
+     * test_picks_digit_only_sn_candidate — Test picks digit only sn candidate.
+     * only sn candidate.
+     *
+     */
     public function test_picks_digit_only_sn_candidate(string $text, string $expected): void
     {
         $result = $this->parser->parse([
@@ -70,6 +112,11 @@ class CampusIdParserTest extends TestCase
         $this->assertSame($expected, $result['id_number']);
     }
 
+    /**
+     * Class: Tests\Unit\CampusIdParserTest.
+     *
+     * digitOnlySnProvider — Digit Only Sn Provider.
+     */
     public static function digitOnlySnProvider(): array
     {
         return [
@@ -78,6 +125,13 @@ class CampusIdParserTest extends TestCase
         ];
     }
 
+    /**
+     * Class: Tests\Unit\CampusIdParserTest.
+     *
+     * test_warns_when_name_or_sn_missing — Test warns when name or sn missing.
+     * name or sn missing.
+     *
+     */
     public function test_warns_when_name_or_sn_missing(): void
     {
         $result = $this->parser->parse([
@@ -90,6 +144,14 @@ class CampusIdParserTest extends TestCase
         $this->assertCount(2, $result['warnings']);
     }
 
+    /**
+     * Class: Tests\Unit\CampusIdParserTest.
+     *
+     * test_rejects_partial_name_missing_surname_line — Test rejects partial name missing surname
+     * rejects partial name missing surname line.
+     *
+     * line.
+     */
     public function test_rejects_partial_name_missing_surname_line(): void
     {
         $result = $this->parser->parse([
@@ -104,6 +166,13 @@ class CampusIdParserTest extends TestCase
         $this->assertStringContainsString('full name', strtolower($result['warnings'][0]));
     }
 
+    /**
+     * Class: Tests\Unit\CampusIdParserTest
+     * test_accepts_last_comma_first_format_without_a_middle_name — Test accepts last comma first
+     * format without a middle name.
+     *
+     * format without a middle name.
+     */
     public function test_accepts_last_comma_first_format_without_a_middle_name(): void
     {
         $result = $this->parser->parse([
@@ -115,6 +184,13 @@ class CampusIdParserTest extends TestCase
         $this->assertTrue($result['name_complete']);
     }
 
+    /**
+     * Class: Tests\Unit\CampusIdParserTest test_accepts_last_first_middle_separated_by_commas —
+     * Test accepts last first middle separated by commas.
+     *
+     * test_accepts_last_first_middle_separated_by_commas — Test accepts last first middle
+     * separated by commas.
+     */
     public function test_accepts_last_first_middle_separated_by_commas(): void
     {
         $result = $this->parser->parse([
@@ -126,6 +202,13 @@ class CampusIdParserTest extends TestCase
         $this->assertTrue($result['name_complete']);
     }
 
+    /**
+     * Class: Tests\Unit\CampusIdParserTest.
+     *
+     * test_accepts_short_three_word_name — Test accepts short three word name.
+     * short three word name.
+     *
+     */
     public function test_accepts_short_three_word_name(): void
     {
         $result = $this->parser->parse([
@@ -137,6 +220,14 @@ class CampusIdParserTest extends TestCase
         $this->assertTrue($result['name_complete']);
     }
 
+    /**
+     * Class: Tests\Unit\CampusIdParserTest.
+     *
+     * test_accepts_multi_word_surname_across_lines — Test accepts multi word surname across
+     * accepts multi word surname across lines.
+     *
+     * lines.
+     */
     public function test_accepts_multi_word_surname_across_lines(): void
     {
         $result = $this->parser->parse([
@@ -151,6 +242,13 @@ class CampusIdParserTest extends TestCase
         $this->assertTrue($result['name_complete']);
     }
 
+    /**
+     * Class: Tests\Unit\CampusIdParserTest test_accepts_single_line_name_with_four_or_more_words
+     * — Test accepts single line name with four or more words.
+     *
+     * test_accepts_single_line_name_with_four_or_more_words — Test accepts single line name with
+     * four or more words.
+     */
     public function test_accepts_single_line_name_with_four_or_more_words(): void
     {
         $result = $this->parser->parse([
@@ -161,6 +259,13 @@ class CampusIdParserTest extends TestCase
         $this->assertTrue($result['name_complete']);
     }
 
+    /**
+     * Class: Tests\Unit\CampusIdParserTest
+     * test_extracts_adrian_style_two_line_name_from_name_band_only — Test extracts adrian style
+     * two line name from name band only.
+     *
+     * two line name from name band only.
+     */
     public function test_extracts_adrian_style_two_line_name_from_name_band_only(): void
     {
         $result = $this->parser->parse([
@@ -180,6 +285,13 @@ class CampusIdParserTest extends TestCase
         $this->assertStringNotContainsString('Polytechnic', $result['full_name'] ?? '');
     }
 
+    /**
+     * Class: Tests\Unit\CampusIdParserTest test_ignores_name_candidates_outside_designated_band
+     * — Test ignores name candidates outside designated band.
+     *
+     * test_ignores_name_candidates_outside_designated_band — Test ignores name candidates
+     * outside designated band.
+     */
     public function test_ignores_name_candidates_outside_designated_band(): void
     {
         $result = $this->parser->parse([
@@ -195,6 +307,13 @@ class CampusIdParserTest extends TestCase
         $this->assertTrue($result['name_complete']);
     }
 
+    /**
+     * Class: Tests\Unit\CampusIdParserTest test_splits_glued_given_names_from_school_id_ocr —
+     * Test splits glued given names from school id ocr.
+     *
+     * test_splits_glued_given_names_from_school_id_ocr — Test splits glued given names from
+     * school id ocr.
+     */
     public function test_splits_glued_given_names_from_school_id_ocr(): void
     {
         $result = $this->parser->parse([

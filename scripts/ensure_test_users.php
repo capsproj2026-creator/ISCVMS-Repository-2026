@@ -1,4 +1,18 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : scripts/ensure_test_users.php
+| Type: script outside the website (run in a terminal, not in the browser).
+| The web app lives in app/ and routes/. Camera and RFID hardware live in hardware/.
+|
+|
+| How to follow this file
+| Class: anonymous class in scripts/ensure_test_users.php.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 declare(strict_types=1);
 
@@ -25,7 +39,7 @@ foreach ($roles as $role) {
 
 $defaults = [
     'phone_number' => '09000000000',
-    'password' => Hash::make('password123'),
+    'password' => Hash::make('CSPCcapstone_12'),
     'plate_number' => 'N/A',
     'profile_pic' => 'default_avatar.png',
     'driver_license' => 'N/A',
@@ -43,7 +57,7 @@ User::query()->updateOrCreate(
         'id' => 1,
         'fullname' => 'System Administrator',
         'email' => 'admin@my.cspc.edu.ph',
-        'password' => Hash::make('admin123'),
+        'password' => Hash::make('CSPCcapstone_12'),
         'user_role_id' => 1,
         'id_number' => 'ADMIN-001',
     ])

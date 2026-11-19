@@ -1,4 +1,20 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Support/AiDetectionPresenter.php
+| Class    : App\Support\AiDetectionPresenter
+| Other files that mention this class (2 of 2):
+|   resources/views/guard/ai-parking-monitor.blade.php
+|   tests/Unit/AiDetectionPresenterTest.php
+|
+|
+| How to follow this file
+| Class: App\Support\AiDetectionPresenter.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Support;
 
@@ -8,10 +24,12 @@ namespace App\Support;
 class AiDetectionPresenter
 {
     /**
-     * Plate / wait text when OCR has not produced a plate yet.
-     * Shows the real attempt count once OCR has started.
+     * Class: App\Support\AiDetectionPresenter.
      *
-     * @param  array<string, mixed>|null  $det
+     * unresolvedPlateLabel — Unresolved Plate Label.
+     * label.
+     *
+     * Used by: ai-parking-monitor.blade.php, AiDetectionPresenterTest.php.
      */
     public static function unresolvedPlateLabel(?array $det): string
     {
@@ -36,7 +54,11 @@ class AiDetectionPresenter
     }
 
     /**
-     * @param  array<string, mixed>|null  $det
+     * Class: App\Support\AiDetectionPresenter.
+     *
+     * plateLine — Plate Line.
+     *
+     * Used by: ai-parking-monitor.blade.php, AiDetectionPresenterTest.php.
      */
     public static function plateLine(?array $det): string
     {

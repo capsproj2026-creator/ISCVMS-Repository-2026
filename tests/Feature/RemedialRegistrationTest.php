@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\RemedialRegistrationTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -23,6 +31,12 @@ class RemedialRegistrationTest extends TestCase
     /** @var list<User> */
     private array $created = [];
 
+    /**
+     * Class: Tests\Feature\RemedialRegistrationTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -45,6 +59,11 @@ class RemedialRegistrationTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\RemedialRegistrationTest.
+     *
+     * tearDown — Cleans up after this test.
+     */
     protected function tearDown(): void
     {
         Carbon::setTestNow();
@@ -60,6 +79,13 @@ class RemedialRegistrationTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Class: Tests\Feature\RemedialRegistrationTest.
+     *
+     * createPendingUser — Creates the pending
+     * user.
+     *
+     */
     private function createPendingUser(): User
     {
         $user = User::query()->create([
@@ -87,6 +113,11 @@ class RemedialRegistrationTest extends TestCase
         return $user;
     }
 
+    /**
+     * Class: Tests\Feature\RemedialRegistrationTest.
+     *
+     * declineRemedial — Decline Remedial.
+     */
     private function declineRemedial(User $user): void
     {
         $this->actingAs($this->admin)
@@ -103,12 +134,24 @@ class RemedialRegistrationTest extends TestCase
         $this->assertTrue((bool) $user->remedial_gate_enabled);
     }
 
+    /**
+     * Class: Tests\Feature\RemedialRegistrationTest.
+     *
+     * logoutCurrentUser — Logout Current User.
+     * user.
+     */
     private function logoutCurrentUser(): void
     {
         Auth::logout();
         $this->flushSession();
     }
 
+    /**
+     * Class: Tests\Feature\RemedialRegistrationTest test_remedial_decline_allows_portal_login —
+     * Test remedial decline allows portal login.
+     *
+     * test_remedial_decline_allows_portal_login — Test remedial decline allows portal login.
+     */
     public function test_remedial_decline_allows_portal_login(): void
     {
         $user = $this->createPendingUser();
@@ -132,6 +175,12 @@ class RemedialRegistrationTest extends TestCase
             ->assertSee('Fix Documents', false);
     }
 
+    /**
+     * Class: Tests\Feature\RemedialRegistrationTest test_remedial_rfid_entry_before_expiry —
+     * Test remedial rfid entry before expiry.
+     *
+     * test_remedial_rfid_entry_before_expiry — Test remedial rfid entry before expiry.
+     */
     public function test_remedial_rfid_entry_before_expiry(): void
     {
         $user = $this->createPendingUser();
@@ -144,6 +193,12 @@ class RemedialRegistrationTest extends TestCase
         $this->assertStringContainsString('Remedial access', (string) $result['message']);
     }
 
+    /**
+     * Class: Tests\Feature\RemedialRegistrationTest test_remedial_rfid_denied_after_expiry —
+     * Test remedial rfid denied after expiry.
+     *
+     * test_remedial_rfid_denied_after_expiry — Test remedial rfid denied after expiry.
+     */
     public function test_remedial_rfid_denied_after_expiry(): void
     {
         $user = $this->createPendingUser();
@@ -157,6 +212,12 @@ class RemedialRegistrationTest extends TestCase
         $this->assertStringContainsString('expired', strtolower((string) $result['message']));
     }
 
+    /**
+     * Class: Tests\Feature\RemedialRegistrationTest test_remedial_one_entry_blocks_second_entry
+     * — Test remedial one entry blocks second entry.
+     *
+     * test_remedial_one_entry_blocks_second_entry — Test remedial one entry blocks second entry.
+     */
     public function test_remedial_one_entry_blocks_second_entry(): void
     {
         $user = $this->createPendingUser();
@@ -171,6 +232,13 @@ class RemedialRegistrationTest extends TestCase
         $this->assertStringContainsString('one-time', strtolower((string) $second['message']));
     }
 
+    /**
+     * Class: Tests\Feature\RemedialRegistrationTest
+     * test_resubmit_returns_to_pending_and_disables_gate — Test resubmit returns to pending and
+     * disables gate.
+     *
+     * disables gate.
+     */
     public function test_resubmit_returns_to_pending_and_disables_gate(): void
     {
         $user = $this->createPendingUser();
@@ -203,6 +271,12 @@ class RemedialRegistrationTest extends TestCase
             ->assertSee('awaiting admin review', false);
     }
 
+    /**
+     * Class: Tests\Feature\RemedialRegistrationTest test_final_decline_blocks_portal_login —
+     * Test final decline blocks portal login.
+     *
+     * test_final_decline_blocks_portal_login — Test final decline blocks portal login.
+     */
     public function test_final_decline_blocks_portal_login(): void
     {
         $user = $this->createPendingUser();
@@ -227,6 +301,13 @@ class RemedialRegistrationTest extends TestCase
         ])->assertRedirect(route('login'));
     }
 
+    /**
+     * Class: Tests\Feature\RemedialRegistrationTest
+     * test_approve_after_resubmit_clears_remedial_fields — Test approve after resubmit clears
+     * remedial fields.
+     *
+     * remedial fields.
+     */
     public function test_approve_after_resubmit_clears_remedial_fields(): void
     {
         $user = $this->createPendingUser();

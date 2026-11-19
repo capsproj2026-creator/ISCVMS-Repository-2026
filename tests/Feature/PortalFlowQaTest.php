@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\PortalFlowQaTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -15,6 +23,12 @@ class PortalFlowQaTest extends TestCase
 
     private ?User $guard = null;
 
+    /**
+     * Class: Tests\Feature\PortalFlowQaTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -37,6 +51,12 @@ class PortalFlowQaTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\PortalFlowQaTest.
+     *
+     * test_public_pages_load — Test public pages load.
+     *
+     */
     public function test_public_pages_load(): void
     {
         $this->get(route('home'))->assertOk();
@@ -44,6 +64,13 @@ class PortalFlowQaTest extends TestCase
         $this->get(route('register'))->assertOk();
     }
 
+    /**
+     * Class: Tests\Feature\PortalFlowQaTest.
+     *
+     * test_login_rejects_invalid_credentials — Test login rejects invalid credentials.
+     * rejects invalid credentials.
+     *
+     */
     public function test_login_rejects_invalid_credentials(): void
     {
         $this->from(route('login'))
@@ -55,6 +82,13 @@ class PortalFlowQaTest extends TestCase
             ->assertSessionHas('error');
     }
 
+    /**
+     * Class: Tests\Feature\PortalFlowQaTest.
+     *
+     * test_logout_clears_session_via_get_or_post — Test logout clears session via get or post.
+     * logout clears session via get or post.
+     *
+     */
     public function test_logout_clears_session_via_get_or_post(): void
     {
         $this->actingAs($this->admin)
@@ -72,6 +106,14 @@ class PortalFlowQaTest extends TestCase
         $this->assertGuest();
     }
 
+    /**
+     * Class: Tests\Feature\PortalFlowQaTest.
+     *
+     * test_logout_with_invalid_csrf_never_shows_419 — Test logout with invalid csrf never shows
+     * logout with invalid csrf never shows 419.
+     *
+     * 419.
+     */
     public function test_logout_with_invalid_csrf_never_shows_419(): void
     {
         $this->actingAs($this->admin);
@@ -91,26 +133,47 @@ class PortalFlowQaTest extends TestCase
         $this->assertGuest();
     }
 
+    /**
+     * Class: Tests\Feature\PortalFlowQaTest.
+     *
+     * test_admin_login_and_dashboard — Test admin login
+     * and dashboard.
+     *
+     */
     public function test_admin_login_and_dashboard(): void
     {
         $this->post(route('login'), [
             'email' => 'admin@my.cspc.edu.ph',
-            'password' => 'admin123',
+            'password' => 'CSPCcapstone_12',
         ])->assertRedirect(route('admin.dashboard'));
 
         $this->get(route('admin.dashboard'))->assertOk();
     }
 
+    /**
+     * Class: Tests\Feature\PortalFlowQaTest.
+     *
+     * test_guard_login_and_dashboard — Test guard login
+     * and dashboard.
+     *
+     */
     public function test_guard_login_and_dashboard(): void
     {
         $this->post(route('login'), [
             'email' => 'guard@my.cspc.edu.ph',
-            'password' => 'password123',
+            'password' => 'CSPCcapstone_12',
         ])->assertRedirect(route('guard.dashboard'));
 
         $this->get(route('guard.dashboard'))->assertOk();
     }
 
+    /**
+     * Class: Tests\Feature\PortalFlowQaTest test_role_isolation_admin_cannot_access_guard_routes
+     * — Test role isolation admin cannot access guard routes.
+     *
+     * test_role_isolation_admin_cannot_access_guard_routes — Test role isolation admin cannot
+     * access guard routes.
+     */
     public function test_role_isolation_admin_cannot_access_guard_routes(): void
     {
         $this->actingAs($this->admin)
@@ -118,6 +181,13 @@ class PortalFlowQaTest extends TestCase
             ->assertRedirect(route('admin.dashboard'));
     }
 
+    /**
+     * Class: Tests\Feature\PortalFlowQaTest test_role_isolation_guard_cannot_access_admin_routes
+     * — Test role isolation guard cannot access admin routes.
+     *
+     * test_role_isolation_guard_cannot_access_admin_routes — Test role isolation guard cannot
+     * access admin routes.
+     */
     public function test_role_isolation_guard_cannot_access_admin_routes(): void
     {
         $this->actingAs($this->guard)
@@ -125,6 +195,13 @@ class PortalFlowQaTest extends TestCase
             ->assertRedirect(route('guard.dashboard'));
     }
 
+    /**
+     * Class: Tests\Feature\PortalFlowQaTest.
+     *
+     * test_admin_portal_pages_load — Test admin portal
+     * pages load.
+     *
+     */
     public function test_admin_portal_pages_load(): void
     {
         $admin = $this->admin;
@@ -143,6 +220,13 @@ class PortalFlowQaTest extends TestCase
         $this->actingAs($admin)->get(route('profile.edit'))->assertOk();
     }
 
+    /**
+     * Class: Tests\Feature\PortalFlowQaTest.
+     *
+     * test_guard_portal_pages_load — Test guard portal
+     * pages load.
+     *
+     */
     public function test_guard_portal_pages_load(): void
     {
         $guard = $this->guard;
@@ -155,6 +239,13 @@ class PortalFlowQaTest extends TestCase
         $this->actingAs($guard)->get(route('guard.parking'))->assertOk();
     }
 
+    /**
+     * Class: Tests\Feature\PortalFlowQaTest test_notification_action_rejects_unknown_action —
+     * Test notification action rejects unknown action.
+     *
+     * test_notification_action_rejects_unknown_action — Test notification action rejects unknown
+     * action.
+     */
     public function test_notification_action_rejects_unknown_action(): void
     {
         $this->actingAs($this->guard)
@@ -162,6 +253,13 @@ class PortalFlowQaTest extends TestCase
             ->assertNotFound();
     }
 
+    /**
+     * Class: Tests\Feature\PortalFlowQaTest.
+     *
+     * test_guard_can_mark_all_notifications_read — Test guard can mark all notifications read.
+     * guard can mark all notifications read.
+     *
+     */
     public function test_guard_can_mark_all_notifications_read(): void
     {
         $this->actingAs($this->guard)
@@ -169,6 +267,13 @@ class PortalFlowQaTest extends TestCase
             ->assertRedirect(route('guard.notifications'));
     }
 
+    /**
+     * Class: Tests\Feature\PortalFlowQaTest.
+     *
+     * test_public_register_rejects_admin_role — Test public register rejects admin role.
+     * public register rejects admin role.
+     *
+     */
     public function test_public_register_rejects_admin_role(): void
     {
         $this->post(route('register'), [
@@ -183,6 +288,13 @@ class PortalFlowQaTest extends TestCase
         ])->assertSessionHasErrors();
     }
 
+    /**
+     * Class: Tests\Feature\PortalFlowQaTest.
+     *
+     * test_rfid_cannot_revive_denied_registration — Test rfid cannot revive denied registration.
+     * rfid cannot revive denied registration.
+     *
+     */
     public function test_rfid_cannot_revive_denied_registration(): void
     {
         $uid = 'DEAD'.strtoupper(substr(uniqid(), -8));

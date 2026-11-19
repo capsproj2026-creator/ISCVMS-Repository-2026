@@ -1,22 +1,37 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/CampusId/OrCrDocumentParser.php
+| Class    : App\Services\CampusId\OrCrDocumentParser
+| Other files that mention this class (2 of 2):
+|   app/Services/CampusId/OrCrOcrService.php
+|   tests/Unit/OrCrDocumentParserTest.php
+| Public methods on this class: parse, extractOwnerName, extractPlateNumber
+|
+|
+| How to follow this file
+| Class: App\Services\CampusId\OrCrDocumentParser.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services\CampusId;
 
 /**
+ * assistive — results are warnings for the applicant to review, not hard failures.
+ *
  * Keyword sanity checks for LTO Official Receipt (OR) and Certificate of Registration (CR).
- * OCR is assistive — results are warnings for the applicant to review, not hard failures.
+ * OCR is.
  */
 class OrCrDocumentParser
 {
     /**
-     * @param  list<array{text: string, confidence?: float|null}|string>  $lines
-     * @return array{
-     *     plate_number: ?string,
-     *     owner_name: ?string,
-     *     has_lto: bool,
-     *     has_document_keyword: bool,
-     *     warnings: list<string>
-     * }
+     * Class: App\Services\CampusId\OrCrDocumentParser.
+     *
+     * parse — Reads the this.
+     *
      */
     public function parse(array $lines, string $kind, ?string $expectedPlate = null): array
     {
@@ -43,17 +58,12 @@ class OrCrDocumentParser
                 || (bool) preg_match('/cert(?:ificate)?\s*of\s*reg/i', $raw));
 
         $ownerName = $this->extractOwnerName($raw);
-        $cr = $kind === 'cr' ? $this->extractCrVehicle($raw) : [];
+        $cr = $kind === 'cr' ? $this->extractCrVehicle($normalized) : [];
         $plate = $cr['plate'] ?? $this->extractPlateNumber($raw);
+        $make = $cr['make'] ?? null;
         $series = $cr['series'] ?? null;
         $body = $cr['body'] ?? null;
-        $model = null;
-        $bodyAlreadyInSeries = $series && $body && preg_match('/\b'.preg_quote($body, '/').'\b/', $series) === 1;
-        if ($series && $body && ! $bodyAlreadyInSeries) {
-            $model = $series.' '.$body;
-        } elseif ($series || $body) {
-            $model = $series ?: $body;
-        }
+        $model = $this->composeVehicleModel($make, $series, $body);
         $color = $cr['color'] ?? null;
         $warnings = [];
 
@@ -84,6 +94,12 @@ class OrCrDocumentParser
         ];
     }
 
+    /**
+     * Class: App\Services\CampusId\OrCrDocumentParser.
+     *
+     * extractOwnerName — Extract Owner Name.
+     * name.
+     */
     public function extractOwnerName(string $rawText): ?string
     {
         if (preg_match('/owner\'?s?\s*name\s*[:.\-]?\s*([A-Za-z][A-Za-z\s,.\']{4,80})/i', $rawText, $match)) {
@@ -103,6 +119,11 @@ class OrCrDocumentParser
         return null;
     }
 
+    /**
+     * Class: App\Services\CampusId\OrCrDocumentParser.
+     *
+     * cleanOwnerName — Clean Owner Name.
+     */
     private function cleanOwnerName(string $raw): ?string
     {
         $name = trim((string) preg_replace('/\s+/u', ' ', $raw));
@@ -121,64 +142,223 @@ class OrCrDocumentParser
     }
 
     /**
-     * LTO CR prints the vehicle as Series + Body Type, plus Color and Plate No.
-     * Year Model and Make are separate boxes and are not part of the model.
+     * Class: App\Services\CampusId\OrCrDocumentParser.
      *
-     * @return array{plate: ?string, series: ?string, body: ?string, color: ?string}
+     * extractCrVehicle — Extract Cr Vehicle.
+     * vehicle.
      */
-    private function extractCrVehicle(string $rawText): array
+    private function extractCrVehicle(array $lines): array
     {
-        $text = strtoupper($rawText);
-        $labels = [
-            '/(?<![A-Z])YEAR\s*MODEL/i' => "\nYEAR MODEL ",
-            '/(?<![A-Z])TYPE\s*OF\s*BODY/i' => "\nTYPE OF BODY ",
-            '/(?<![A-Z])BODY\s*TYPE/i' => "\nBODY TYPE ",
-            '/(?<![A-Z])PLATE\s*(?:NO\.?|NUMBER|#)/i' => "\nPLATE NO ",
-            '/(?<![A-Z])SERIES/i' => "\nSERIES ",
-            '/(?<![A-Z])COLOU?R/i' => "\nCOLOR ",
-        ];
-        foreach ($labels as $pattern => $replacement) {
-            $text = preg_replace($pattern, $replacement, $text) ?? $text;
+        $norm = [];
+        foreach ($lines as $line) {
+            $text = $this->normalizeCrLine($line);
+            if ($text !== '') {
+                $norm[] = $text;
+            }
         }
 
-        $keys = [
-            'YEAR MODEL' => 'year',
-            'TYPE OF BODY' => 'body',
-            'BODY TYPE' => 'body',
-            'PLATE NO' => 'plate',
-            'SERIES' => 'series',
-            'COLOR' => 'color',
-        ];
-        $parts = preg_split('/\n(YEAR MODEL|TYPE OF BODY|BODY TYPE|PLATE NO|SERIES|COLOR)\s*/', $text, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
-        $fields = ['plate' => null, 'series' => null, 'body' => null, 'color' => null];
+        $fields = ['plate' => null, 'make' => null, 'series' => null, 'body' => null, 'color' => null];
 
-        for ($i = 1; $i < count($parts) - 1; $i += 2) {
-            $key = $keys[$parts[$i]] ?? null;
-            if ($key === null || $key === 'year' || $fields[$key] !== null) {
+        foreach ($norm as $index => $line) {
+            foreach ($this->crLabeledValues($line) as $key => $value) {
+                if ($fields[$key] === null && $value !== null) {
+                    $fields[$key] = $value;
+                }
+            }
+
+            $label = $this->crLabelKey($line);
+            if ($label === null || $fields[$label] !== null) {
                 continue;
             }
-            $fields[$key] = $this->cleanCrValue($key, (string) $parts[$i + 1]);
+
+            for ($j = $index + 1; $j < count($norm) && $j <= $index + 6; $j++) {
+                $next = $norm[$j];
+                if ($this->crLabelKey($next) !== null || $this->isCrNoiseToken($next)) {
+                    continue;
+                }
+                $value = $this->cleanCrField($label, $next);
+                if ($value !== null) {
+                    $fields[$label] = $value;
+                    break;
+                }
+            }
+        }
+
+        // Values often appear in a block after all labels. Classify orphans.
+        foreach ($norm as $line) {
+            if ($fields['plate'] === null) {
+                $fields['plate'] = $this->plateFromText($line);
+            }
+            if ($fields['body'] === null) {
+                $fields['body'] = $this->cleanBodyType($line);
+            }
+            if ($fields['color'] === null) {
+                $fields['color'] = $this->cleanColor($line);
+            }
+            if ($fields['make'] === null) {
+                $fields['make'] = $this->cleanMake($line);
+            }
+            if ($fields['series'] === null) {
+                $fields['series'] = $this->cleanSeries($line);
+            }
         }
 
         return $fields;
     }
 
-    private function cleanCrValue(string $key, string $chunk): ?string
+    /**
+     * Class: App\Services\CampusId\OrCrDocumentParser.
+     *
+     * composeVehicleModel — Compose Vehicle Model.
+     * vehicle model.
+     */
+    private function composeVehicleModel(?string $make, ?string $series, ?string $body): ?string
     {
-        $line = '';
-        foreach (preg_split('/\R/u', $chunk) ?: [] as $candidate) {
-            $candidate = trim($candidate, " \t:.-#");
-            if ($candidate !== '') {
-                $line = $candidate;
-                break;
+        $parts = [];
+        if ($make !== null && $make !== '') {
+            $parts[] = $make;
+        }
+        if ($series !== null && $series !== '') {
+            $parts[] = $series;
+        }
+        if ($body !== null && $body !== '') {
+            $alreadyPresent = false;
+            foreach ($parts as $part) {
+                if (preg_match('/\b'.preg_quote($body, '/').'\b/u', $part) === 1) {
+                    $alreadyPresent = true;
+                    break;
+                }
+            }
+            if (! $alreadyPresent) {
+                $parts[] = $body;
             }
         }
-        if ($line === '') {
+
+        if ($parts === []) {
             return null;
         }
 
+        return implode(' ', $parts);
+    }
+
+    /**
+     * Class: App\Services\CampusId\OrCrDocumentParser.
+     *
+     * normalizeCrLine — Cleans the cr line.
+     *
+     */
+    private function normalizeCrLine(string $line): string
+    {
+        $text = strtr($line, ['：' => ':', '․' => '.', '–' => '-', '—' => '-']);
+        $text = strtoupper(trim((string) preg_replace('/\s+/u', ' ', $text)));
+        $text = preg_replace('/\bPLATE\s*NO\b/u', 'PLATE NO', $text) ?? $text;
+        $text = preg_replace('/\bBODY\s*[IY]*TYPE\b/u', 'BODY TYPE', $text) ?? $text;
+        $text = preg_replace('/\bFUEL\s*TYP[EI]?\b/u', 'FUEL TYPE', $text) ?? $text;
+        $text = preg_replace('/\bYEAR\s*MOD(?:EL)?\b/u', 'YEAR MODEL', $text) ?? $text;
+        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
+
+        return trim($text, " :.-#");
+    }
+
+    /**
+     * Class: App\Services\CampusId\OrCrDocumentParser.
+     *
+     * crLabeledValues — Cr Labeled Values.
+     * values.
+     */
+    private function crLabeledValues(string $line): array
+    {
+        $out = [];
+        if (preg_match('/\bPLATE\s*NO\.?\s*[:#.\-]*\s*(.+)$/u', $line, $match)) {
+            $out['plate'] = $this->plateFromText($match[1]);
+        }
+        if (preg_match('/\bMAKE\s*[:#.\-]*\s*(.+)$/u', $line, $match)) {
+            $out['make'] = $this->cleanMake($match[1]);
+        }
+        if (preg_match('/\bSERIES\s*[:#.\-]*\s*(.+)$/u', $line, $match)) {
+            $out['series'] = $this->cleanSeries($match[1]);
+        }
+        if (preg_match('/\bBODY\s*TYPE\s*[:#.\-]*\s*(.+)$/u', $line, $match)) {
+            $out['body'] = $this->cleanBodyType($match[1]);
+        }
+        if (preg_match('/\bCOLOU?R\s*[:#.\-]*\s*(.+)$/u', $line, $match)) {
+            $out['color'] = $this->cleanColor($match[1]);
+        }
+
+        return $out;
+    }
+
+    /**
+     * Class: App\Services\CampusId\OrCrDocumentParser.
+     *
+     * crLabelKey — Cr Label Key.
+     */
+    private function crLabelKey(string $line): ?string
+    {
+        $compact = preg_replace('/[^A-Z]/u', '', $line) ?? '';
+        $map = [
+            'PLATENO' => 'plate',
+            'MAKE' => 'make',
+            'SERIES' => 'series',
+            'BODYTYPE' => 'body',
+            'TYPEOFBODY' => 'body',
+            'COLOR' => 'color',
+            'COLOUR' => 'color',
+        ];
+
+        return $map[$compact] ?? null;
+    }
+
+    /**
+     * Class: App\Services\CampusId\OrCrDocumentParser.
+     *
+     * isCrNoiseToken — Answers whether this is a cr noise token.
+     * cr noise token.
+     *
+     */
+    private function isCrNoiseToken(string $line): bool
+    {
+        $compact = preg_replace('/[^A-Z0-9]/u', '', $line) ?? '';
+        if ($compact === '') {
+            return true;
+        }
+
+        $noise = [
+            'FUELTYPE', 'FUELTYPI', 'YEARMODEL', 'YEARMOD', 'MAKE', 'ENGINE', 'ENGINENO',
+            'CHASSIS', 'CHASSISNO', 'FILENO', 'MVFILENO', 'OWNER', 'OWNERSNAME', 'OWNERSADDRESS',
+            'CLASSIFICATION', 'TYPEDFICATION', 'TYPEOFVEHICLE', 'TYPEOF', 'VALIDUNTIL',
+            'DATEOFREGISTRATION', 'REGISTRATION', 'GASOLINE', 'DIESEL', 'ELECTRIC', 'PRIVATE',
+            'PUBLIC', 'AUTOMOBILES', 'AUTOMOBI', 'LTO', 'CERTIFICATEOFREGISTRATION',
+            'PLATENO', 'PLATE', 'SERIES', 'COLOR', 'COLOUR', 'BODYTYPE', 'BODYIYPE', 'TYPEOFBODY',
+        ];
+
+        if (in_array($compact, $noise, true)) {
+            return true;
+        }
+
+        // OCR leftovers from the SERIES label itself ("IES", "RIES").
+        if (strlen($compact) <= 4 && str_ends_with('SERIES', $compact)) {
+            return true;
+        }
+
+        // Misread field labels should never become the vehicle series.
+        if (str_starts_with($compact, 'BODY') || str_starts_with($compact, 'FUEL') || str_starts_with($compact, 'YEAR')) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Class: App\Services\CampusId\OrCrDocumentParser.
+     *
+     * cleanCrField — Clean Cr Field.
+     */
+    private function cleanCrField(string $key, string $line): ?string
+    {
         return match ($key) {
             'plate' => $this->plateFromText($line),
+            'make' => $this->cleanMake($line),
             'series' => $this->cleanSeries($line),
             'body' => $this->cleanBodyType($line),
             'color' => $this->cleanColor($line),
@@ -186,21 +366,81 @@ class OrCrDocumentParser
         };
     }
 
+    /**
+     * Class: App\Services\CampusId\OrCrDocumentParser.
+     *
+     * knownMakes — Known Makes.
+     */
+    private function knownMakes(): array
+    {
+        return [
+            'TOYOTA', 'HONDA', 'MITSUBISHI', 'NISSAN', 'FORD', 'HYUNDAI', 'SUZUKI', 'ISUZU',
+            'KIA', 'MAZDA', 'CHEVROLET', 'BMW', 'MERCEDES', 'MG', 'GEELY', 'BYD', 'FOTON',
+            'HINO', 'YAMAHA', 'KAWASAKI', 'SKYGO', 'VESPA', 'TRIUMPH',
+        ];
+    }
+
+    /**
+     * Class: App\Services\CampusId\OrCrDocumentParser.
+     *
+     * cleanMake — Clean Make.
+     */
+    private function cleanMake(string $value): ?string
+    {
+        $value = preg_replace('/\b(SERIES|BODY\s*TYPE|BODYTYPE|YEAR\s*MODEL|YEARMODEL|COLOU?R|PLATE\s*NO|PLATENO|FUEL\s*TYPE|FUELTYPE|ENGINE|CHASSIS).*$/i', '', $value) ?? $value;
+        $value = strtoupper(trim((string) preg_replace('/[^A-Z\s-]/', ' ', $value)));
+        $value = trim((string) preg_replace('/\s+/', ' ', $value));
+        if ($value === '') {
+            return null;
+        }
+
+        foreach ($this->knownMakes() as $make) {
+            if ($value === $make || str_starts_with($value, $make.' ') || preg_match('/\b'.preg_quote($make, '/').'\b/u', $value) === 1) {
+                return $make;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Class: App\Services\CampusId\OrCrDocumentParser.
+     *
+     * cleanSeries — Clean Series.
+     */
     private function cleanSeries(string $value): ?string
     {
-        $value = preg_replace('/\b(BODY|TYPE|YEAR|MODEL|COLOR|COLOUR|MAKE|PLATE|CLASSIFICATION|FUEL|ENGINE|CHASSIS)\b.*$/i', '', $value) ?? $value;
+        // Glued OCR often continues as BODYTYPEMOTORCYCLE / COLORRED with no word break.
+        $value = preg_replace('/\b(BODY\s*TYPE|BODYTYPE|YEAR\s*MODEL|YEARMODEL|COLOU?R|MAKE|PLATE\s*NO|PLATENO|CLASSIFICATION|FUEL\s*TYPE|FUELTYPE|ENGINE|CHASSIS|TYPE|YEAR|MODEL|PLATE|FUEL).*$/i', '', $value) ?? $value;
         $value = strtoupper(trim((string) preg_replace('/\s+/u', ' ', $value)));
         $value = trim($value, " :.-");
         if ($value === '' || preg_match('/^(19|20)\d{2}$/', $value) || ! preg_match('/[A-Z]/', $value)) {
+            return null;
+        }
+        if ($this->isCrNoiseToken($value) || $this->cleanColor($value) !== null || $this->cleanBodyType($value) !== null) {
+            return null;
+        }
+        $asPlate = $this->plateFromText($value);
+        if ($asPlate !== null && $this->normalizePlate($value) === $this->normalizePlate($asPlate)) {
             return null;
         }
         if (strlen($value) < 2 || strlen($value) > 30) {
             return null;
         }
 
+        // Reject car makes used as the series by mistake.
+        if (in_array($value, $this->knownMakes(), true)) {
+            return null;
+        }
+
         return $value;
     }
 
+    /**
+     * Class: App\Services\CampusId\OrCrDocumentParser.
+     *
+     * cleanBodyType — Clean Body Type.
+     */
     private function cleanBodyType(string $value): ?string
     {
         $value = strtoupper(trim((string) preg_replace('/[^A-Z\s-]/', ' ', $value)));
@@ -242,30 +482,54 @@ class OrCrDocumentParser
         return null;
     }
 
+    /**
+     * Class: App\Services\CampusId\OrCrDocumentParser.
+     *
+     * cleanColor — Clean Color.
+     */
     private function cleanColor(string $value): ?string
     {
-        $value = preg_replace('/\b(CLASSIFICATION|FUEL|MAKE|SERIES|BODY|YEAR|MODEL|OWNER|ADDRESS|PRIVATE|PUBLIC|GASOLINE|DIESEL)\b.*$/i', '', $value) ?? $value;
+        if ($this->isCrNoiseToken($value)) {
+            return null;
+        }
+
+        $value = preg_replace('/\b(CLASSIFICATION|FUEL(?:TYPE)?|MAKE|SERIES|BODY|YEAR|MODEL|OWNER|ADDRESS|PRIVATE|PUBLIC|GASOLINE|DIESEL)\b.*$/i', '', $value) ?? $value;
         $value = strtoupper(trim((string) preg_replace('/[^A-Za-z\s-]/', ' ', $value)));
         $words = array_values(array_filter(preg_split('/\s+/', $value) ?: []));
-        $words = array_slice($words, 0, 3);
+        $words = array_values(array_filter($words, fn (string $word) => ! $this->isCrNoiseToken($word)));
         if ($words === []) {
             return null;
         }
-        $color = implode(' ', $words);
-        if (strlen($color) < 3) {
-            return null;
+
+        $known = [
+            'PEARL WHITE', 'SILVER METALLIC', 'GRAY METALLIC', 'GREY METALLIC', 'DARK BLUE',
+            'LIGHT BLUE', 'DARK GREEN', 'DARK GRAY', 'DARK GREY', 'DARK RED',
+            'WHITE', 'BLACK', 'SILVER', 'GRAY', 'GREY', 'BLUE', 'RED', 'GREEN',
+            'YELLOW', 'ORANGE', 'BROWN', 'GOLD', 'BEIGE', 'CREAM', 'MAROON', 'PURPLE', 'PINK',
+        ];
+        $joined = implode(' ', $words);
+        foreach ($known as $color) {
+            if ($joined === $color || preg_match('/\b'.preg_quote($color, '/').'\b/u', $joined) === 1) {
+                return $color;
+            }
         }
 
-        return $color;
+        return null;
     }
 
+    /**
+     * Class: App\Services\CampusId\OrCrDocumentParser.
+     *
+     * plateFromText — Plate From Text.
+     */
     private function plateFromText(string $value): ?string
     {
         $value = strtoupper($value);
+        // Ignore long MV/file numbers that are digits only.
         $patterns = [
-            '/\b([A-Z]{3})\s*-?\s*(\d{3,4})\b/',
-            '/\b(\d{3,4})\s*-?\s*([A-Z]{2,3})\b/',
-            '/\b([A-Z]{2})\s*-?\s*(\d{4})\b/',
+            '/(?<![\dA-Z])([A-Z]{3})\s*-?\s*(\d{3,4})(?![\dA-Z])/',
+            '/(?<![\dA-Z])(\d{3,4})\s*-?\s*([A-Z]{2,3})(?![\dA-Z])/',
+            '/(?<![\dA-Z])([A-Z]{2})\s*-?\s*(\d{4})(?![\dA-Z])/',
         ];
         foreach ($patterns as $pattern) {
             if (preg_match($pattern, $value, $match)) {
@@ -276,19 +540,34 @@ class OrCrDocumentParser
         return null;
     }
 
+    /**
+     * Class: App\Services\CampusId\OrCrDocumentParser.
+     *
+     * extractPlateNumber — Extract Plate Number.
+     * number.
+     */
     public function extractPlateNumber(string $rawText): ?string
     {
-        if (preg_match('/(?:plate|plate\s*no\.?|mv\s*file)\s*[:#]?\s*([A-Z]{1,3}[-\s]?\d{3,4}[A-Z]?)/i', $rawText, $match)) {
-            return strtoupper(trim($match[1]));
+        $text = $this->normalizeCrLine($rawText);
+        if (preg_match_all('/\bPLATE\s*NO\.?\b[:#.\-\s]*/u', $text, $matches, PREG_OFFSET_CAPTURE)) {
+            foreach ($matches[0] as $match) {
+                $after = substr($text, $match[1] + strlen($match[0]), 40);
+                $plate = $this->plateFromText($after);
+                if ($plate !== null) {
+                    return $plate;
+                }
+            }
         }
 
-        if (preg_match('/\b([A-Z]{3}[-\s]\d{3,4})\b/', $rawText, $match)) {
-            return strtoupper(trim($match[1]));
-        }
-
-        return null;
+        return $this->plateFromText($text);
     }
 
+    /**
+     * Class: App\Services\CampusId\OrCrDocumentParser.
+     *
+     * normalizePlate — Cleans the plate.
+     *
+     */
     private function normalizePlate(string $plate): string
     {
         return strtoupper(preg_replace('/[\s\-]/', '', trim($plate)) ?? '');

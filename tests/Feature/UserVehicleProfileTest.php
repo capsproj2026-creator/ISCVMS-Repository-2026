@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\UserVehicleProfileTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -12,6 +20,12 @@ class UserVehicleProfileTest extends TestCase
 {
     private ?User $student = null;
 
+    /**
+     * Class: Tests\Feature\UserVehicleProfileTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -34,6 +48,13 @@ class UserVehicleProfileTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\UserVehicleProfileTest
+     * test_account_settings_shows_multi_vehicle_section — Test account settings shows multi
+     * vehicle section.
+     *
+     * vehicle section.
+     */
     public function test_account_settings_shows_multi_vehicle_section(): void
     {
         $this->actingAs($this->student->fresh())
@@ -44,6 +65,13 @@ class UserVehicleProfileTest extends TestCase
             ->assertSee('Plate Number', false);
     }
 
+    /**
+     * Class: Tests\Feature\UserVehicleProfileTest
+     * test_user_cannot_register_more_than_max_vehicles — Test user cannot register more than max
+     * vehicles.
+     *
+     * vehicles.
+     */
     public function test_user_cannot_register_more_than_max_vehicles(): void
     {
         $vehicle = Vehicle::query()->orderBy('id')->first();
@@ -97,6 +125,13 @@ class UserVehicleProfileTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\UserVehicleProfileTest
+     * test_user_can_add_multiple_vehicles_without_replacing — Test user can add multiple
+     * vehicles without replacing.
+     *
+     * vehicles without replacing.
+     */
     public function test_user_can_add_multiple_vehicles_without_replacing(): void
     {
         $vehicle = Vehicle::query()->orderBy('id')->first();
@@ -146,6 +181,13 @@ class UserVehicleProfileTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\UserVehicleProfileTest.
+     *
+     * test_user_can_update_and_remove_vehicle — Test user can update and remove vehicle.
+     * user can update and remove vehicle.
+     *
+     */
     public function test_user_can_update_and_remove_vehicle(): void
     {
         $vehicle = Vehicle::query()->orderBy('id')->first();
@@ -200,6 +242,13 @@ class UserVehicleProfileTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\UserVehicleProfileTest.
+     *
+     * test_user_cannot_save_duplicate_plate — Test user cannot save duplicate plate.
+     * user cannot save duplicate plate.
+     *
+     */
     public function test_user_cannot_save_duplicate_plate(): void
     {
         $other = User::query()
@@ -225,6 +274,13 @@ class UserVehicleProfileTest extends TestCase
             ->assertSessionHasErrors('plate_number');
     }
 
+    /**
+     * Class: Tests\Feature\UserVehicleProfileTest.
+     *
+     * test_user_cannot_add_same_plate_twice — Test user cannot add same plate twice.
+     * user cannot add same plate twice.
+     *
+     */
     public function test_user_cannot_add_same_plate_twice(): void
     {
         $vehicle = Vehicle::query()->orderBy('id')->first();

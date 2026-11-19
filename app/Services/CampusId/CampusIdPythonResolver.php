@@ -1,4 +1,21 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/CampusId/CampusIdPythonResolver.php
+| Class    : App\Services\CampusId\CampusIdPythonResolver
+| Other files that mention this class (3 of 3):
+|   app/Services/CampusId/CampusIdOcrService.php
+|   app/Services/CampusId/RegistrationCredentialVerifier.php
+|   scripts/test-python-from-php.php
+|
+|
+| How to follow this file
+| Class: App\Services\CampusId\CampusIdPythonResolver.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services\CampusId;
 
@@ -11,6 +28,15 @@ class CampusIdPythonResolver
 
     private static ?string $resolvedBinary = null;
 
+    /**
+     * Class: App\Services\CampusId\CampusIdPythonResolver.
+     *
+     * binary — Binary.
+     * test-python-from-php.
+     *
+     * Used by: CampusIdOcrService.php, RegistrationCredentialVerifier.php,
+     * test-python-from-php.php.
+     */
     public static function binary(): string
     {
         if (self::$resolvedBinary !== null) {
@@ -43,6 +69,11 @@ class CampusIdPythonResolver
         return self::$resolvedBinary = PHP_OS_FAMILY === 'Windows' ? 'py' : 'python3';
     }
 
+    /**
+     * Class: App\Services\CampusId\CampusIdPythonResolver.
+     *
+     * cachedBinary — Cached Binary.
+     */
     private static function cachedBinary(): ?string
     {
         try {
@@ -60,6 +91,12 @@ class CampusIdPythonResolver
         return ! $isPath || is_file($cached) ? $cached : null;
     }
 
+    /**
+     * Class: App\Services\CampusId\CampusIdPythonResolver.
+     *
+     * rememberBinary — Remember Binary.
+     * binary.
+     */
     private static function rememberBinary(string $binary): void
     {
         try {
@@ -69,7 +106,11 @@ class CampusIdPythonResolver
     }
 
     /**
-     * @return list<string>
+     * Class: App\Services\CampusId\CampusIdPythonResolver.
+     *
+     * candidates — Answers whether this can
+     * candidates.
+     *
      */
     private static function candidates(): array
     {
@@ -105,7 +146,13 @@ class CampusIdPythonResolver
     }
 
     /**
-     * @return list<string>
+     * Class: App\Services\CampusId\CampusIdPythonResolver.
+     *
+     * commandPrefix — Command Prefix.
+     * test-python-from-php.
+     *
+     * Used by: CampusIdOcrService.php, RegistrationCredentialVerifier.php,
+     * test-python-from-php.php.
      */
     public static function commandPrefix(string $binary): array
     {
@@ -120,6 +167,13 @@ class CampusIdPythonResolver
         return [$binary];
     }
 
+    /**
+     * Class: App\Services\CampusId\CampusIdPythonResolver.
+     *
+     * hasOcrDependencies — Answers whether this has ocr dependencies.
+     * this has ocr dependencies.
+     *
+     */
     private static function hasOcrDependencies(string $binary): bool
     {
         static $cache = [];

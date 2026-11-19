@@ -1,3 +1,13 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/verify_cam2_ebd814.py
+# Type: test, probe, or helper script. This is not the always-running service.
+# Live AI service: hardware/ai_parking/ai_parking_service.py
+# Local Python modules used by this file:
+#   hardware/ai_parking/plate_detector.py
+#   hardware/ai_parking/plate_ocr.py
+#   hardware/ai_parking/plate_text.py
+#   hardware/ai_parking/parking_rules.py
+#   hardware/ai_parking/yolo_models.py
 """Re-run CAM-2 reference after crop-padding fix — expect EBD814."""
 
 from __future__ import annotations
@@ -41,6 +51,8 @@ OUT.mkdir(parents=True, exist_ok=True)
 VEHICLE_CLASSES = {2, 3, 5, 7}
 NAMES = {2: "car", 3: "motorcycle", 5: "bus", 7: "truck"}
 
+
+# main — Starts the program. Follow the lines below from top to bottom.
 
 def main() -> int:
     frame = cv2.imread(str(REF))

@@ -1,4 +1,18 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : routes/console.php
+| Artisan commands that are scheduled or registered.
+| Wired in by bootstrap/app.php (commands:).
+| Command classes live in app/Console/Commands.
+|
+|
+| How to follow this file
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;

@@ -1,4 +1,20 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Console/Commands/RetryPendingVerificationEmailsCommand.php
+| Class    : App\Console\Commands\RetryPendingVerificationEmailsCommand
+| Other project classes used by this file:
+|   App\Models\User  →  app/Models/User.php
+| Public methods on this class: handle
+|
+|
+| How to follow this file
+| Class: App\Console\Commands\RetryPendingVerificationEmailsCommand.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Console\Commands;
 
@@ -6,10 +22,12 @@ use App\Models\User;
 use Illuminate\Console\Command;
 
 /**
- * Retries the "verify your email" notification for accounts that registered
- * while offline/SMTP-unreachable (see RegisterController::completeRegistration).
- * Uses the app's existing Notifiable::sendEmailVerificationNotification() —
- * no new mailer/queue system is introduced.
+ * Notifiable::sendEmailVerificationNotification() — no new mailer/queue system is
+ * introduced.
+ *
+ * Retries the "verify your email" notification for accounts that registered while
+ * offline/SMTP-unreachable (see RegisterController::completeRegistration). Uses the app's
+ * existing Notifiable::sendEmailVerificationNotification() —.
  */
 class RetryPendingVerificationEmailsCommand extends Command
 {
@@ -17,6 +35,14 @@ class RetryPendingVerificationEmailsCommand extends Command
 
     protected $description = 'Resend verification emails that failed to send at registration time (e.g. offline)';
 
+    /**
+     * Class: App\Console\Commands\RetryPendingVerificationEmailsCommand.
+     *
+     * handle — Runs before the
+     * page.
+     *
+     * Lets the request through, or stops it.
+     */
     public function handle(): int
     {
         $users = User::query()

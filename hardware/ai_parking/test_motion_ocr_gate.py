@@ -1,3 +1,11 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/test_motion_ocr_gate.py
+# Classes in this file: MotionStateTests, AttemptBudgetOcrTests
+# Type: test, probe, or helper script. This is not the always-running service.
+# Live AI service: hardware/ai_parking/ai_parking_service.py
+# Local Python modules used by this file:
+#   hardware/ai_parking/parking_rules.py
+#   hardware/ai_parking/plate_ocr.py
 """Motion state + OCR attempt-budget tests."""
 
 from __future__ import annotations
@@ -18,16 +26,26 @@ from parking_rules import (
 from plate_ocr import AsyncPlateQueue
 
 
+# _box — Box.
+
 def _box(cx: float, cy: float, w: float = 200.0, h: float = 120.0):
     return (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
 
+
+# _plate_crop — Plate crop.
 
 def _plate_crop():
     """Blank crop above the minimum plate size so submit() reaches the queue."""
     return np.zeros((60, 180, 3), dtype=np.uint8)
 
 
+# Class MotionStateTests in test_motion_ocr_gate.py.
+# The methods indented under this class belong to it.
+
 class MotionStateTests(unittest.TestCase):
+    # Class: MotionStateTests.
+    # test_same_position_becomes_stationary — Test same position becomes stationary.
+
     def test_same_position_becomes_stationary(self):
         mem = TrackMemory(first_seen=time.time())
         t0 = time.time()
@@ -40,6 +58,9 @@ class MotionStateTests(unittest.TestCase):
         # OCR is attempt-budgeted, not movement-gated by default.
         self.assertTrue(mem.allows_ocr())
 
+    # Class: MotionStateTests.
+    # test_large_center_drift_becomes_moving — Test large center drift becomes moving.
+
     def test_large_center_drift_becomes_moving(self):
         mem = TrackMemory(first_seen=time.time())
         t0 = time.time()
@@ -49,6 +70,9 @@ class MotionStateTests(unittest.TestCase):
             state = mem.update_motion(_box(100 + 80 * (i + 1), 100 + 60 * (i + 1)), t0 + 0.15 * (i + 1))
         self.assertEqual(state, "moving")
         self.assertTrue(mem.allows_ocr())
+
+    # Class: MotionStateTests.
+    # test_small_jitter_does_not_trigger_moving — Test small jitter does not trigger moving.
 
     def test_small_jitter_does_not_trigger_moving(self):
         mem = TrackMemory(first_seen=time.time())
@@ -62,11 +86,20 @@ class MotionStateTests(unittest.TestCase):
         self.assertTrue(mem.allows_ocr())
 
 
+# Class AttemptBudgetOcrTests in test_motion_ocr_gate.py.
+# The methods indented under this class belong to it.
+
 class AttemptBudgetOcrTests(unittest.TestCase):
+    # Class: AttemptBudgetOcrTests.
+    # _queue — Queue.
+
     def _queue(self):
         ocr = MagicMock()
         ocr.enabled = True
         return AsyncPlateQueue(ocr, maxsize=4)
+
+    # Class: AttemptBudgetOcrTests.
+    # test_parked_vehicle_allows_ocr_submit — Test parked vehicle allows ocr submit.
 
     def test_parked_vehicle_allows_ocr_submit(self):
         mem = TrackMemory(first_seen=time.time())
@@ -82,6 +115,9 @@ class AttemptBudgetOcrTests(unittest.TestCase):
                 q.submit("CAM-1", 7, frame, (10, 10, 200, 120), intel, every_sec=0.0)
                 mock_q.put_nowait.assert_called_once()
 
+    # Class: AttemptBudgetOcrTests.
+    # test_moving_vehicle_allows_ocr_submit — Test moving vehicle allows ocr submit.
+
     def test_moving_vehicle_allows_ocr_submit(self):
         mem = TrackMemory(first_seen=time.time())
         mem.motion_state = "moving"
@@ -95,6 +131,9 @@ class AttemptBudgetOcrTests(unittest.TestCase):
             with patch.object(q, "_q") as mock_q:
                 q.submit("CAM-1", 7, frame, (10, 10, 200, 120), intel, every_sec=0.0)
                 mock_q.put_nowait.assert_called_once()
+
+    # Class: AttemptBudgetOcrTests.
+    # test_parked_still_queues_ocr — Test parked still queues ocr.
 
     def test_parked_still_queues_ocr(self):
         mem = TrackMemory(first_seen=time.time())
@@ -110,6 +149,9 @@ class AttemptBudgetOcrTests(unittest.TestCase):
             with patch.object(q, "_q") as mock_q:
                 q.submit("CAM-1", 7, frame, (10, 10, 200, 120), intel, every_sec=0.0)
                 mock_q.put_nowait.assert_called_once()
+
+    # Class: AttemptBudgetOcrTests.
+    # test_queued_ocr_runs_while_parked — Test queued ocr runs while parked.
 
     def test_queued_ocr_runs_while_parked(self):
         mem = TrackMemory(first_seen=time.time())
@@ -132,12 +174,18 @@ class AttemptBudgetOcrTests(unittest.TestCase):
         ocr.read_crop.assert_called()
         self.assertTrue(mem.is_plate_locked() or mem.ocr_attempts >= 1)
 
+    # Class: AttemptBudgetOcrTests.
+    # test_mark_attempt_counts_while_parked — Test mark attempt counts while parked.
+
     def test_mark_attempt_counts_while_parked(self):
         mem = TrackMemory(first_seen=time.time())
         mem.motion_state = "parked"
         mem.ocr_attempts = 2
         mem.mark_ocr_attempt()
         self.assertEqual(mem.ocr_attempts, 3)
+
+    # Class: AttemptBudgetOcrTests.
+    # test_six_failures_mark_not_read_and_stop — Test six failures mark not read and stop.
 
     def test_six_failures_mark_not_read_and_stop(self):
         mem = TrackMemory(first_seen=time.time())
@@ -152,6 +200,9 @@ class AttemptBudgetOcrTests(unittest.TestCase):
         mem.tick_plate_deadline()
         self.assertEqual(mem.plate_status, "not_read")
         self.assertFalse(mem.allows_ocr())
+
+    # Class: AttemptBudgetOcrTests.
+    # test_successful_lock_stops_ocr — Test successful lock stops ocr.
 
     def test_successful_lock_stops_ocr(self):
         mem = TrackMemory(first_seen=time.time())

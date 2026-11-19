@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "calibrated": true,
-  "image_width": 1920,
-  "image_height": 1080,
+  "calibrated": false,
+  "image_width": 2560,
+  "image_height": 1440,
   "notes": "CAM-2 Prototype 2. Draw P2-1 through P2-5 on the live CAM-2 view, then save. Same five-bay occupancy pipeline as Prototype (CAM-1).",
   "camera_id": "CAM-2",
   "zones": [
@@ -10,116 +10,31 @@
       "id": "P2-1",
       "type": "slot",
       "label": "P2-1",
-      "points": [
-        [
-          464,
-          658
-        ],
-        [
-          570,
-          657
-        ],
-        [
-          540,
-          790
-        ],
-        [
-          392,
-          778
-        ]
-      ]
+      "points": []
     },
     {
       "id": "P2-2",
       "type": "slot",
       "label": "P2-2",
-      "points": [
-        [
-          682,
-          654
-        ],
-        [
-          765,
-          652
-        ],
-        [
-          765,
-          744
-        ],
-        [
-          680,
-          768
-        ]
-      ]
+      "points": []
     },
     {
       "id": "P2-3",
       "type": "slot",
       "label": "P2-3",
-      "points": [
-        [
-          879,
-          651
-        ],
-        [
-          951,
-          651
-        ],
-        [
-          957,
-          734
-        ],
-        [
-          897,
-          748
-        ]
-      ]
+      "points": []
     },
     {
       "id": "P2-4",
       "type": "slot",
       "label": "P2-4",
-      "points": [
-        [
-          1023,
-          639
-        ],
-        [
-          1110,
-          639
-        ],
-        [
-          1128,
-          724
-        ],
-        [
-          1077,
-          742
-        ]
-      ]
+      "points": []
     },
     {
       "id": "P2-5",
       "type": "slot",
       "label": "P2-5",
-      "points": [
-        [
-          1196,
-          626
-        ],
-        [
-          1257,
-          616
-        ],
-        [
-          1305,
-          699
-        ],
-        [
-          1242,
-          718
-        ]
-      ]
+      "points": []
     },
     {
       "id": "no-park-1",

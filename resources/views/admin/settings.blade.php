@@ -1,3 +1,26 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/admin/settings.blade.php
+Blade view name in PHP: view('admin.settings')
+Opened or included by:
+  app/Http/Controllers/Admin/SettingsController.php
+Layout this view extends (@extends): layouts.admin
+Partials included by this view:
+  partials.shell.page-header  →  resources/views/partials/shell/page-header.blade.php
+  partials.admin.settings-admins  →  resources/views/partials/admin/settings-admins.blade.php
+  partials.admin.settings-notifications  →  resources/views/partials/admin/settings-notifications.blade.php
+  partials.admin.settings-violations  →  resources/views/partials/admin/settings-violations.blade.php
+  partials.admin.settings-policy  →  resources/views/partials/admin/settings-policy.blade.php
+  partials.admin.settings-health  →  resources/views/partials/admin/settings-health.blade.php
+  partials.admin.settings-parking-rules  →  resources/views/partials/admin/settings-parking-rules.blade.php
+  partials.admin.settings-stalled-vehicles  →  resources/views/partials/admin/settings-stalled-vehicles.blade.php
+
+
+How to follow this screen
+This is the HTML for view('admin.settings'). It is not a PHP class.
+Opened by app/Http/Controllers/Admin/SettingsController.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @extends('layouts.admin')
 
 @section('title', 'System Settings')

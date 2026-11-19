@@ -1,4 +1,33 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/DashboardStatsService.php
+| Class    : App\Services\DashboardStatsService
+| Other project classes used by this file:
+|   App\Models\GateLog  →  app/Models/GateLog.php
+|   App\Models\ParkingArea  →  app/Models/ParkingArea.php
+|   App\Models\ParkingSlot  →  app/Models/ParkingSlot.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Models\Visitor  →  app/Models/Visitor.php
+|   App\Models\VisitorRfidCard  →  app/Models/VisitorRfidCard.php
+|   App\Models\ViolationLog  →  app/Models/ViolationLog.php
+| Other files that mention this class (6 of 6):
+|   app/Http/Controllers/Admin/DashboardController.php
+|   app/Http/Controllers/Admin/ReportController.php
+|   app/Http/Controllers/Guard/DashboardController.php
+|   app/Http/Controllers/User/DashboardController.php
+|   app/Http/Controllers/User/ParkingController.php
+|   app/Services/ReportExportService.php
+| Public methods on this class: adminStats, guardStats, userStats, reportSummary
+|
+|
+| How to follow this file
+| Class: App\Services\DashboardStatsService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
@@ -18,6 +47,13 @@ class DashboardStatsService
     /** Short TTL so dashboards stay snappy over Atlas without feeling stale. */
     private const DASHBOARD_CACHE_SECONDS = 20;
 
+    /**
+     * Class: App\Services\DashboardStatsService.
+     *
+     * adminStats — Admin Stats.
+     *
+     * Used by: DashboardController.php.
+     */
     public function adminStats(): array
     {
         return Cache::remember('dashboard:admin_stats', self::DASHBOARD_CACHE_SECONDS, function () {
@@ -25,6 +61,12 @@ class DashboardStatsService
         });
     }
 
+    /**
+     * Class: App\Services\DashboardStatsService.
+     *
+     * computeAdminStats — Calculates the admin stats.
+     *
+     */
     private function computeAdminStats(): array
     {
         $today = Carbon::today();
@@ -111,7 +153,12 @@ class DashboardStatsService
     }
 
     /**
-     * @return array{labels: list<string>, values: list<int>, percents: list<int>, colors: list<string>}
+     * Class: App\Services\DashboardStatsService.
+     *
+     * violationTypeDistribution — @return array{labels: list<string>, values: list<int>,.
+     * array{labels: list<string>, values: list<int>,.
+     *
+     * Percents: list<int>, colors: list<string>}.
      */
     private function violationTypeDistribution(): array
     {
@@ -158,6 +205,13 @@ class DashboardStatsService
         ];
     }
 
+    /**
+     * Class: App\Services\DashboardStatsService.
+     *
+     * guardStats — Guard Stats.
+     *
+     * Used by: DashboardController.php.
+     */
     public function guardStats(): array
     {
         return Cache::remember('dashboard:guard_stats', self::DASHBOARD_CACHE_SECONDS, function () {
@@ -165,6 +219,12 @@ class DashboardStatsService
         });
     }
 
+    /**
+     * Class: App\Services\DashboardStatsService.
+     *
+     * computeGuardStats — Calculates the guard stats.
+     *
+     */
     private function computeGuardStats(): array
     {
         $today = Carbon::today();
@@ -214,9 +274,12 @@ class DashboardStatsService
     }
 
     /**
-     * Visitor collections may be empty or momentarily unreachable (Atlas timeouts).
+     * Class: App\Services\DashboardStatsService.
      *
-     * @return array{activeVisitors: int, waitingVisitors: int, rfidReturnsPending: int, expiredVisitors: int, visitorsToday: int, completedVisits: int}
+     * safeVisitorDashboardStats — Visitor collections may be empty or momentarily unreachable
+     * may be empty or momentarily unreachable (Atlas timeouts).
+     *
+     * (Atlas timeouts).
      */
     private function safeVisitorDashboardStats(): array
     {
@@ -262,6 +325,13 @@ class DashboardStatsService
         }
     }
 
+    /**
+     * Class: App\Services\DashboardStatsService.
+     *
+     * userStats — User Stats.
+     *
+     * Used by: DashboardController.php, ParkingController.php.
+     */
     public function userStats(User $user): array
     {
         $user->loadMissing('role');
@@ -284,7 +354,11 @@ class DashboardStatsService
     }
 
     /**
-     * @param  array{from?: Carbon|null, to?: Carbon|null}  $range
+     * Class: App\Services\DashboardStatsService.
+     *
+     * reportSummary — Report Summary.
+     *
+     * Used by: ReportController.php, ReportExportService.php.
      */
     public function reportSummary(array $range = []): array
     {
@@ -380,8 +454,10 @@ class DashboardStatsService
     }
 
     /**
-     * @param  array{from?: Carbon|null, to?: Carbon|null}  $range
-     * @return array{0: Carbon, 1: Carbon}
+     * Class: App\Services\DashboardStatsService.
+     *
+     * resolveReportRange — Finds the report range.
+     *
      */
     private function resolveReportRange(array $range): array
     {
@@ -400,7 +476,12 @@ class DashboardStatsService
     }
 
     /**
-     * @return array{label: string, direction: 'up'|'down'|'flat'|null, value: int|null}
+     * Class: App\Services\DashboardStatsService.
+     *
+     * percentChange — @return array{label: string, direction: 'up'|'down'|'flat'|null,.
+     * direction: 'up'|'down'|'flat'|null,.
+     *
+     * Value: int|null}.
      */
     private function percentChange(int $current, int $previous, string $suffix = 'from last month'): array
     {
@@ -423,7 +504,12 @@ class DashboardStatsService
     }
 
     /**
-     * @return array{labels: list<string>, entries: list<int>, exits: list<int>}
+     * Class: App\Services\DashboardStatsService.
+     *
+     * monthlyAccessTrends — @return array{labels: list<string>, entries: list<int>, exits:.
+     * list<string>, entries: list<int>, exits:.
+     *
+     * List<int>}.
      */
     private function monthlyAccessTrends(int $months): array
     {
@@ -451,7 +537,12 @@ class DashboardStatsService
     }
 
     /**
-     * @return array{labels: list<string>, values: list<int>, colors: list<string>}
+     * Class: App\Services\DashboardStatsService.
+     *
+     * userDistribution — @return array{labels: list<string>, values: list<int>, colors:.
+     * list<string>, values: list<int>, colors:.
+     *
+     * List<string>}.
      */
     private function userDistribution(): array
     {
@@ -468,9 +559,11 @@ class DashboardStatsService
     }
 
     /**
-     * Estimated on-campus vehicle count by hour from gate Entry/Exit logs.
+     * Class: App\Services\DashboardStatsService.
      *
-     * @return array{labels: list<string>, values: list<int>, capacity: int}
+     * parkingDailyPattern — Estimated on-campus vehicle count by hour from gate Entry/Exit logs.
+     * vehicle count by hour from gate Entry/Exit logs.
+     *
      */
     private function parkingDailyPattern(Carbon $day, int $capacity): array
     {
@@ -526,7 +619,11 @@ class DashboardStatsService
     }
 
     /**
-     * @return array{labels: list<string>, values: list<int>}
+     * Class: App\Services\DashboardStatsService.
+     *
+     * violationsByLocation — @return array{labels: list<string>, values: list<int>}.
+     * list<string>, values: list<int>}.
+     *
      */
     private function violationsByLocation(): array
     {
@@ -581,7 +678,12 @@ class DashboardStatsService
     }
 
     /**
-     * @return array{labels: list<string>, series: list<array{label: string, color: string, data: list<int>}>}
+     * Class: App\Services\DashboardStatsService.
+     *
+     * violationTrendsByType — @return array{labels: list<string>, series:.
+     * list<string>, series:.
+     *
+     * List<array{label: string, color: string, data: list<int>}>}.
      */
     private function violationTrendsByType(int $months): array
     {
@@ -630,7 +732,11 @@ class DashboardStatsService
     }
 
     /**
-     * @return array{labels: list<string>, values: list<int>}
+     * Class: App\Services\DashboardStatsService.
+     *
+     * peakEntryExitHours — @return array{labels: list<string>, values: list<int>}.
+     * list<string>, values: list<int>}.
+     *
      */
     private function peakEntryExitHours(Carbon $from, Carbon $to): array
     {
@@ -665,7 +771,12 @@ class DashboardStatsService
     }
 
     /**
-     * @return Collection<int, array{rank: int, name: string, id_number: string, user_type: string, violations: int}>
+     * Class: App\Services\DashboardStatsService.
+     *
+     * repeatOffenders — @return Collection<int, array{rank: int, name: string, id_number:.
+     * array{rank: int, name: string, id_number:.
+     *
+     * String, user_type: string, violations: int}>.
      */
     private function repeatOffenders(int $limit): Collection
     {
@@ -712,7 +823,12 @@ class DashboardStatsService
     }
 
     /**
-     * @return Collection<int, array{date: string, label: string, count: int}>
+     * Class: App\Services\DashboardStatsService.
+     *
+     * gateCountsByDay — @return Collection<int, array{date: string, label: string, count:.
+     * array{date: string, label: string, count:.
+     *
+     * Int}>.
      */
     private function gateCountsByDay(string $action, Carbon $start): Collection
     {

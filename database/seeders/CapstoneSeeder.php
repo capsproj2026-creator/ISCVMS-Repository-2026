@@ -1,4 +1,39 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : database/seeders/CapstoneSeeder.php
+| Class    : Database\Seeders\CapstoneSeeder
+| Other project classes used by this file:
+|   App\Models\Department  →  app/Models/Department.php
+|   App\Models\GeneralInformation  →  app/Models/GeneralInformation.php
+|   App\Models\ParkingArea  →  app/Models/ParkingArea.php
+|   App\Models\ParkingRule  →  app/Models/ParkingRule.php
+|   App\Models\ParkingSlot  →  app/Models/ParkingSlot.php
+|   App\Models\StalledVehicle  →  app/Models/StalledVehicle.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Models\UserRole  →  app/Models/UserRole.php
+|   App\Models\Vehicle  →  app/Models/Vehicle.php
+|   App\Models\ViolationSanction  →  app/Models/ViolationSanction.php
+|   App\Models\ViolationType  →  app/Models/ViolationType.php
+|   App\Services\SequenceService  →  app/Services/SequenceService.php
+| Other files that mention this class (6 of 6):
+|   app/Console/Commands/PurgeUserDataCommand.php
+|   app/Services/AiCameraRegistry.php
+|   app/Services/NavigationService.php
+|   config/services.php
+|   database/seeders/DatabaseSeeder.php
+|   tests/Feature/PortalFlowQaTest.php
+| Public methods on this class: run
+| Run with: php artisan db:seed (class DatabaseSeeder loads starter data).
+|
+|
+| How to follow this file
+| Class: Database\Seeders\CapstoneSeeder.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Database\Seeders;
 
@@ -19,6 +54,11 @@ use Illuminate\Support\Facades\Hash;
 
 class CapstoneSeeder extends Seeder
 {
+    /**
+     * Class: Database\Seeders\CapstoneSeeder.
+     *
+     * run — Runs this seeder.
+     */
     public function run(): void
     {
         $this->seedRoles();
@@ -54,6 +94,12 @@ class CapstoneSeeder extends Seeder
         }
     }
 
+    /**
+     * Class: Database\Seeders\CapstoneSeeder.
+     *
+     * backfillRegistrationStates — Backfill Registration States.
+     * registration states.
+     */
     private function backfillRegistrationStates(): void
     {
         User::query()
@@ -73,6 +119,11 @@ class CapstoneSeeder extends Seeder
             });
     }
 
+    /**
+     * Class: Database\Seeders\CapstoneSeeder.
+     *
+     * seedRoles — Fills in the sample roles.
+     */
     private function seedRoles(): void
     {
         $roles = [
@@ -89,6 +140,11 @@ class CapstoneSeeder extends Seeder
         }
     }
 
+    /**
+     * Class: Database\Seeders\CapstoneSeeder.
+     *
+     * seedDepartments — Fills in the sample departments.
+     */
     private function seedDepartments(): void
     {
         $departments = [
@@ -106,12 +162,23 @@ class CapstoneSeeder extends Seeder
         }
     }
 
+    /**
+     * Class: Database\Seeders\CapstoneSeeder.
+     *
+     * seedVehicles — Fills in the sample vehicles.
+     */
     private function seedVehicles(): void
     {
         Vehicle::query()->updateOrCreate(['id' => 1], ['vehicle_name' => 'Motorcycles']);
         Vehicle::query()->updateOrCreate(['id' => 2], ['vehicle_name' => 'Automobiles']);
     }
 
+    /**
+     * Class: Database\Seeders\CapstoneSeeder.
+     *
+     * seedGeneralInformation — Fills in the sample general information.
+     * information.
+     */
     private function seedGeneralInformation(): void
     {
         $items = [
@@ -132,6 +199,11 @@ class CapstoneSeeder extends Seeder
         }
     }
 
+    /**
+     * Class: Database\Seeders\CapstoneSeeder.
+     *
+     * seedParkingRules — Fills in the sample parking rules.
+     */
     private function seedParkingRules(): void
     {
         $rules = [
@@ -151,11 +223,22 @@ class CapstoneSeeder extends Seeder
         }
     }
 
+    /**
+     * Class: Database\Seeders\CapstoneSeeder.
+     *
+     * seedViolationTypes — Fills in the sample violation types.
+     */
     private function seedViolationTypes(): void
     {
         \App\Support\TrafficViolations::syncToDatabase();
     }
 
+    /**
+     * Class: Database\Seeders\CapstoneSeeder.
+     *
+     * seedViolationSanctions — Fills in the sample violation sanctions.
+     * sanctions.
+     */
     private function seedViolationSanctions(): void
     {
         $sanctions = [
@@ -169,6 +252,12 @@ class CapstoneSeeder extends Seeder
         }
     }
 
+    /**
+     * Class: Database\Seeders\CapstoneSeeder.
+     *
+     * seedStalledVehicles — Fills in the sample stalled vehicles.
+     * vehicles.
+     */
     private function seedStalledVehicles(): void
     {
         $items = [
@@ -184,13 +273,21 @@ class CapstoneSeeder extends Seeder
         }
     }
 
+    /**
+     * Class: Database\Seeders\CapstoneSeeder.
+     *
+     * seedParkingAreasAndSlots — Fills in the sample parking areas and slots.
+     * areas and slots.
+     */
     private function seedParkingAreasAndSlots(): void
     {
         $areas = [
             ['id' => 1, 'area_name' => 'Administration Building', 'capacity' => 9, 'prefix' => 'AD', 'designation_notes' => 'College Officials'],
             ['id' => 2, 'area_name' => 'Food Laboratory (Front)', 'capacity' => 20, 'prefix' => 'FO', 'designation_notes' => 'Employees Motorcycle'],
-            ['id' => 3, 'area_name' => 'Duran Hall (Front)', 'capacity' => 10, 'prefix' => 'DU', 'designation_notes' => 'College Officials'],
-            ['id' => 4, 'area_name' => 'ACAD 1 Building (Front)', 'capacity' => 10, 'prefix' => 'AC', 'designation_notes' => 'College Officials'],
+            ['id' => 3, 'area_name' => 'Duran Front 1', 'capacity' => 5, 'prefix' => 'D1', 'designation_notes' => 'College Officials'],
+            ['id' => 4, 'area_name' => 'Duran Front 2', 'capacity' => 5, 'prefix' => 'D2', 'designation_notes' => 'College Officials'],
+            ['id' => 19, 'area_name' => 'Acad 1 Front 1', 'capacity' => 5, 'prefix' => 'A1', 'designation_notes' => 'College Officials'],
+            ['id' => 20, 'area_name' => 'Acad 1 Front 2', 'capacity' => 5, 'prefix' => 'A2', 'designation_notes' => 'College Officials'],
             ['id' => 5, 'area_name' => 'Cultural Office (Front)', 'capacity' => 15, 'prefix' => 'CU', 'designation_notes' => 'Employees Motorcycle'],
             ['id' => 6, 'area_name' => 'College Gymnasium (Right Wing)', 'capacity' => 9, 'prefix' => 'GY', 'designation_notes' => 'Car'],
             ['id' => 7, 'area_name' => 'College Gymnasium (Left Wing)', 'capacity' => 30, 'prefix' => 'GL', 'designation_notes' => 'Employees Motorcycle'],
@@ -235,6 +332,11 @@ class CapstoneSeeder extends Seeder
         }
     }
 
+    /**
+     * Class: Database\Seeders\CapstoneSeeder.
+     *
+     * seedAdminUser — Fills in the sample admin user.
+     */
     private function seedAdminUser(): void
     {
         User::query()->updateOrCreate(
@@ -243,7 +345,7 @@ class CapstoneSeeder extends Seeder
                 'fullname' => 'System Administrator',
                 'email' => 'admin@my.cspc.edu.ph',
                 'phone_number' => '09000000000',
-                'password' => Hash::make('admin123'),
+                'password' => Hash::make('CSPCcapstone_12'),
                 'user_role_id' => 1,
                 'id_number' => 'ADMIN-001',
                 'plate_number' => 'N/A',
@@ -259,11 +361,16 @@ class CapstoneSeeder extends Seeder
         );
     }
 
+    /**
+     * Class: Database\Seeders\CapstoneSeeder.
+     *
+     * seedTestUsers — Fills in the sample test users.
+     */
     private function seedTestUsers(): void
     {
         $defaults = [
             'phone_number' => '09000000000',
-            'password' => Hash::make('password123'),
+            'password' => Hash::make('CSPCcapstone_12'),
             'plate_number' => 'N/A',
             'profile_pic' => 'default_avatar.png',
             'driver_license' => 'N/A',

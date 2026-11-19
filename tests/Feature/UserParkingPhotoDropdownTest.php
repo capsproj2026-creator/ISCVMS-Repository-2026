@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\UserParkingPhotoDropdownTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -10,6 +18,11 @@ class UserParkingPhotoDropdownTest extends TestCase
 {
     private ?User $user = null;
 
+    /**
+     * Class: Tests\Feature\UserParkingPhotoDropdownTest.
+     *
+     * tearDown — Cleans up after this test.
+     */
     protected function tearDown(): void
     {
         try {
@@ -20,6 +33,13 @@ class UserParkingPhotoDropdownTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Class: Tests\Feature\UserParkingPhotoDropdownTest
+     * test_parking_area_photo_is_collapsed_in_its_own_dropdown — Test parking area photo is
+     * collapsed in its own dropdown.
+     *
+     * collapsed in its own dropdown.
+     */
     public function test_parking_area_photo_is_collapsed_in_its_own_dropdown(): void
     {
         try {

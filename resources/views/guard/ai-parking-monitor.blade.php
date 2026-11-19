@@ -1,3 +1,25 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/guard/ai-parking-monitor.blade.php
+Blade view name in PHP: view('guard.ai-parking-monitor')
+Opened or included by:
+  app/Http/Controllers/LiveCameraController.php
+Layout this view extends (@extends): layouts.guard
+Partials included by this view:
+  partials.shell.page-header  →  resources/views/partials/shell/page-header.blade.php
+
+
+How to follow this screen
+This is the HTML for view('guard.ai-parking-monitor'). It is not a PHP class.
+Opened by app/Http/Controllers/LiveCameraController.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
+{{--
+  AI Parking Monitor (CCTV + YOLO overlay) — /guard/ai-parking
+  Controller: LiveCameraController@aiMonitor
+  Streams use .../ai/stream.mjpg (via /cctv on iscvms.com). Clean CCTV is /guard/live-cameras.
+  Debug: same as live.blade.php — check /health, tunnel 18090→AI_STREAM_PORT, camera IPs in .env
+--}}
 @extends('layouts.guard')
 
 @section('title', 'AI Parking Monitor')
@@ -110,7 +132,7 @@
             aria-hidden="true"
         ></span>
         <span id="ai-scan-label">Monitoring — waiting for vehicle movement</span>
-        <span class="text-xs text-gray-400">CAM-1 Prototype slots (PT-1..PT-5): <code class="rounded bg-gray-100 px-1">scripts\calibrate-cam1.ps1 -Fresh</code></span>
+        <span class="text-xs text-gray-400">CAM-1 Duran Front 1 (D1-1..D1-5): <code class="rounded bg-gray-100 px-1">scripts\calibrate-cam1.ps1 -Fresh</code></span>
     </div>
 
     @php
@@ -127,9 +149,13 @@
                 if (! is_array($det)) {
                     continue;
                 }
-                // Latest Detections lists a plate number only, not an object still being scanned.
+                // A plate number, a finished scan, or a parked vehicle. A box that is
+                // still moving and has not been read yet stays off this list.
                 $plate = strtoupper((string) preg_replace('/[^A-Z0-9]/i', '', (string) ($det['plate'] ?? '')));
-                if (strlen($plate) < 4) {
+                $status = strtolower((string) ($det['plate_status'] ?? ''));
+                $parked = strtolower((string) ($det['motion_state'] ?? '')) === 'parked';
+                $finished = in_array($status, ['unreadable', 'not_read', 'ok', 'seen'], true);
+                if (strlen($plate) < 4 && ! $finished && ! $parked) {
                     continue;
                 }
                 $det['_camera'] = $det['_camera'] ?? $snapCamId;
@@ -142,7 +168,10 @@
                     continue;
                 }
                 $plate = strtoupper((string) preg_replace('/[^A-Z0-9]/i', '', (string) ($det['plate'] ?? '')));
-                if (strlen($plate) < 4) {
+                $status = strtolower((string) ($det['plate_status'] ?? ''));
+                $parked = strtolower((string) ($det['motion_state'] ?? '')) === 'parked';
+                $finished = in_array($status, ['unreadable', 'not_read', 'ok', 'seen'], true);
+                if (strlen($plate) < 4 && ! $finished && ! $parked) {
                     continue;
                 }
                 $det['_camera'] = $det['_camera'] ?? ($primaryAi['camera_id'] ?? '');
@@ -553,7 +582,7 @@
                 <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
                     <div class="min-w-0">
                         <p id="camera-expand-title" class="font-semibold text-white">Camera</p>
-                        <p class="text-[11px] text-white/50">Scroll or use + / − to zoom. Drag when zoomed.</p>
+                        <p class="text-[11px] text-white/50">Use + / − to zoom. Drag when zoomed.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button type="button" id="camera-zoom-out" class="rounded-md bg-white/10 px-2 py-1 text-sm font-bold text-white hover:bg-white/20" aria-label="Zoom out">−</button>
@@ -1549,7 +1578,7 @@ window.__aiClosePlateModal = function () {
         else if (live) view.src = live;
         zoomState.img = view;
         zoomState.cameraId = camId || '';
-        zoomState.scale = 2;
+        zoomState.scale = 1;
         zoomState.panX = 0;
         zoomState.panY = 0;
         applyZoom();
@@ -1558,11 +1587,9 @@ window.__aiClosePlateModal = function () {
         modal.classList.add('flex');
     };
 
-    // Native Fullscreen API from the user gesture — never defer into setTimeout/AJAX.
+    // Open expand from a tile click; zoom only via + / − (not tap / double-tap / scroll).
     document.addEventListener('click', (e) => {
         if (modal && modal.style.display === 'flex' && modal.contains(e.target)) {
-            if (e.target.closest('button, a, input')) return;
-            setZoom(Math.min(8, zoomState.scale + 0.5));
             return;
         }
         const tile = e.target.closest?.('[data-camera-tile]');
@@ -1612,16 +1639,6 @@ window.__aiClosePlateModal = function () {
         else if (zoomBtn.hasAttribute('data-zoom-out')) setZoom(zoomState.scale - 0.25);
         else setZoom(1);
     });
-
-    document.addEventListener('wheel', (e) => {
-        const fs = currentFsEl();
-        const inModal = modal && !modal.classList.contains('hidden') && modal.contains(e.target);
-        const inFs = fs && fs.contains(e.target);
-        if (!inModal && !inFs) return;
-        if (!zoomState.img) return;
-        e.preventDefault();
-        setZoom(zoomState.scale + (e.deltaY < 0 ? 0.25 : -0.25));
-    }, { passive: false });
 
     document.addEventListener('pointerdown', (e) => {
         if (zoomState.scale <= 1 || !zoomState.img) return;
@@ -1868,7 +1885,10 @@ window.__aiClosePlateModal = function () {
 
             const isVisibleDet = (det) => {
                 const plate = String(det?.plate || '').replace(/[^A-Za-z0-9]/g, '');
-                return plate.length >= 4;
+                if (plate.length >= 4) return true;
+                const status = String(det?.plate_status || '').toLowerCase();
+                if (['unreadable', 'not_read', 'ok', 'seen'].includes(status)) return true;
+                return String(det?.motion_state || '').toLowerCase() === 'parked';
             };
 
             const allDets = [];

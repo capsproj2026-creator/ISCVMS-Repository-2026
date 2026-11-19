@@ -1,4 +1,18 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : config/database.php
+| Type: Laravel config. This file has no class. It is not a page or a controller.
+| Read in PHP as config('database....') .
+| Feature classes live in app/. Routes live in routes/web.php and routes/api.php. Screens live in resources/views. Hardware lives in hardware/.
+|
+|
+| How to follow this file
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 use App\Support\MongoDsn;
 use Illuminate\Support\Str;

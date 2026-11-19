@@ -1,5 +1,7 @@
 # ISCVMS Troubleshooting
 
+Hardware map (gates, CCTV, enroll): **`hardware/README.md`**
+
 ## Web app not opening
 
 | | |
@@ -24,17 +26,26 @@
 |--|--|
 | **Symptom** | No boxes/plates; System Health AI offline |
 | **Likely cause** | Python service not running; wrong token; Laravel base URL |
-| **Check** | `http://127.0.0.1:8090/health`; AI terminal window |
-| **Fix** | `.\start.ps1 -SkipWebStack` or restart with AI; ensure `AI_PARKING_API_TOKEN` matches `.env` |
+| **Check** | `http://127.0.0.1:8091/health` (port = `AI_STREAM_PORT` in `.env`; often 8091 not 8090); AI terminal window |
+| **Fix** | `.\scripts\start-ai-parking.ps1` or `start-system.ps1`; ensure `AI_PARKING_API_TOKEN` matches `.env` |
 
 ## Camera black / offline
 
 | | |
 |--|--|
-| **Symptom** | Stream unavailable tile |
-| **Likely cause** | RTSP credentials/IP; network; AI not ingesting |
-| **Check** | `.env` `AI_CAMERA_*`; `php artisan ai-parking:check --probe-stream` |
-| **Fix** | Fix IP/user/pass/path; AI reconnects with backoff (`AI_CAMERA_RECONNECT_SEC`) |
+| **Symptom** | Stream unavailable tile / “RTSP reconnecting” |
+| **Likely cause** | RTSP credentials/IP; PoE/LAN; AI not running; SSH tunnel pointed at wrong port |
+| **Check** | `.env` `AI_CAMERA_*`; `curl http://127.0.0.1:8091/health`; `curl https://www.iscvms.com/cctv/stream.mjpg`; SSH `-R …:8091` not `:8090` |
+| **Fix** | Fix IP/user/pass/path; restart AI; free VPS port 18090 if tunnel errors; see `hardware/README.md` |
+
+## RFID gate / boom
+
+| | |
+|--|--|
+| **Symptom** | Tap ignored; boom wrong way; Exit OK but boom still |
+| **Likely cause** | Wi‑Fi/API token; actuator dir; Entry offline for Exit queue |
+| **Check** | Serial 115200; `rfid_gate_config.h`; Entry heartbeat |
+| **Fix** | Match `RFID_API_TOKEN`; `ACTUATOR_SWAP_DIR`; re-flash both boards after config edits (`hardware/README.md`) |
 
 ## YOLO not detecting
 

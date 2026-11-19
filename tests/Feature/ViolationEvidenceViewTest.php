@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\ViolationEvidenceViewTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -11,6 +19,11 @@ class ViolationEvidenceViewTest extends TestCase
 {
     private ?ViolationLog $log = null;
 
+    /**
+     * Class: Tests\Feature\ViolationEvidenceViewTest.
+     *
+     * tearDown — Cleans up after this test.
+     */
     protected function tearDown(): void
     {
         try {
@@ -21,6 +34,11 @@ class ViolationEvidenceViewTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Class: Tests\Feature\ViolationEvidenceViewTest.
+     *
+     * staffUser — Staff User.
+     */
     private function staffUser(string $role): User
     {
         try {
@@ -38,6 +56,12 @@ class ViolationEvidenceViewTest extends TestCase
         return $user;
     }
 
+    /**
+     * Class: Tests\Feature\ViolationEvidenceViewTest.
+     *
+     * logWithEvidence — Logs the with evidence.
+     *
+     */
     private function logWithEvidence(): ViolationLog
     {
         Storage::fake('private');
@@ -60,6 +84,12 @@ class ViolationEvidenceViewTest extends TestCase
         ]);
     }
 
+    /**
+     * Class: Tests\Feature\ViolationEvidenceViewTest test_guard_can_open_uploaded_evidence_photo
+     * — Test guard can open uploaded evidence photo.
+     *
+     * test_guard_can_open_uploaded_evidence_photo — Test guard can open uploaded evidence photo.
+     */
     public function test_guard_can_open_uploaded_evidence_photo(): void
     {
         $guard = $this->staffUser('Guard');
@@ -76,6 +106,12 @@ class ViolationEvidenceViewTest extends TestCase
             ->assertSee(route('guard.violations.evidence', ['id' => (string) $log->getKey(), 'index' => 0]), false);
     }
 
+    /**
+     * Class: Tests\Feature\ViolationEvidenceViewTest test_admin_can_open_uploaded_evidence_photo
+     * — Test admin can open uploaded evidence photo.
+     *
+     * test_admin_can_open_uploaded_evidence_photo — Test admin can open uploaded evidence photo.
+     */
     public function test_admin_can_open_uploaded_evidence_photo(): void
     {
         $admin = $this->staffUser('Admin');
@@ -92,6 +128,13 @@ class ViolationEvidenceViewTest extends TestCase
             ->assertSee(route('admin.violations.evidence', ['id' => (string) $log->getKey(), 'index' => 0]), false);
     }
 
+    /**
+     * Class: Tests\Feature\ViolationEvidenceViewTest
+     * test_missing_evidence_file_returns_not_found_instead_of_error — Test missing evidence file
+     * returns not found instead of error.
+     *
+     * returns not found instead of error.
+     */
     public function test_missing_evidence_file_returns_not_found_instead_of_error(): void
     {
         $guard = $this->staffUser('Guard');

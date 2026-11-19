@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\EmailVerificationTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -12,6 +20,12 @@ class EmailVerificationTest extends TestCase
 {
     private ?User $guard = null;
 
+    /**
+     * Class: Tests\Feature\EmailVerificationTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -27,11 +41,25 @@ class EmailVerificationTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\EmailVerificationTest
+     * test_verification_notice_requires_authentication — Test verification notice requires
+     * authentication.
+     *
+     * authentication.
+     */
     public function test_verification_notice_requires_authentication(): void
     {
         $this->get(route('verification.notice'))->assertRedirect(route('login'));
     }
 
+    /**
+     * Class: Tests\Feature\EmailVerificationTest test_unverified_user_can_view_notice_and_resend
+     * — Test unverified user can view notice and resend.
+     *
+     * test_unverified_user_can_view_notice_and_resend — Test unverified user can view notice and
+     * resend.
+     */
     public function test_unverified_user_can_view_notice_and_resend(): void
     {
         Notification::fake();
@@ -54,6 +82,13 @@ class EmailVerificationTest extends TestCase
         $this->guard->update(['email_verified_at' => now()]);
     }
 
+    /**
+     * Class: Tests\Feature\EmailVerificationTest
+     * test_signed_verification_link_marks_email_verified — Test signed verification link marks
+     * email verified.
+     *
+     * email verified.
+     */
     public function test_signed_verification_link_marks_email_verified(): void
     {
         $this->guard->update(['email_verified_at' => null]);
@@ -75,6 +110,13 @@ class EmailVerificationTest extends TestCase
         $this->assertNotNull($this->guard->email_verified_at);
     }
 
+    /**
+     * Class: Tests\Feature\EmailVerificationTest
+     * test_registration_email_validation_rejects_invalid_format — Test registration email
+     * validation rejects invalid format.
+     *
+     * validation rejects invalid format.
+     */
     public function test_registration_email_validation_rejects_invalid_format(): void
     {
         $this->post(route('register'), [

@@ -1,3 +1,7 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : scripts/revise_chapter4.py
+# Type: script outside the website (run in a terminal, not in the browser).
+# The web app lives in app/ and routes/. Camera and RFID hardware live in hardware/.
 """Revise Chapter 4.docx for ISCVMS capstone paper."""
 
 from __future__ import annotations
@@ -17,6 +21,9 @@ DIAGRAMS = Path(__file__).resolve().parent.parent / "docs" / "diagrams"
 BACKUP = CHAPTER4.with_name("Chapter 4.backup.docx")
 
 
+# insert_paragraph_after — a function in this file, not a class method.
+# Insert paragraph after.
+
 def insert_paragraph_after(paragraph: Paragraph, text: str = "", style: str | None = None) -> Paragraph:
     new_p = OxmlElement("w:p")
     paragraph._p.addnext(new_p)
@@ -28,16 +35,25 @@ def insert_paragraph_after(paragraph: Paragraph, text: str = "", style: str | No
     return new_para
 
 
+# insert_heading_after — a function in this file, not a class method.
+# Insert heading after.
+
 def insert_heading_after(paragraph: Paragraph, text: str, level: int = 3) -> Paragraph:
     style = {2: "Heading 2", 3: "Heading 3", 4: "Heading 4"}.get(level, "Heading 3")
     return insert_paragraph_after(paragraph, text, style)
 
+
+# insert_body_after — a function in this file, not a class method.
+# Insert body after.
 
 def insert_body_after(paragraph: Paragraph, text: str) -> Paragraph:
     p = insert_paragraph_after(paragraph, text, "Normal")
     p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
     return p
 
+
+# insert_figure_after — a function in this file, not a class method.
+# Insert figure after.
 
 def insert_figure_after(paragraph: Paragraph, image_path: Path, caption: str) -> Paragraph:
     if image_path.exists():
@@ -50,6 +66,9 @@ def insert_figure_after(paragraph: Paragraph, image_path: Path, caption: str) ->
         return cap
     return insert_body_after(paragraph, f"[Insert figure: {caption}]")
 
+
+# renumber_ui_sections — a function in this file, not a class method.
+# Renumber ui sections.
 
 def renumber_ui_sections(doc: Document) -> None:
     """Shift 4.2.1–4.2.33 UI views to 4.2.4–4.2.36."""
@@ -67,6 +86,9 @@ def renumber_ui_sections(doc: Document) -> None:
             break
 
 
+# fix_typos — a function in this file, not a class method.
+# Fix typos.
+
 def fix_typos(doc: Document) -> None:
     replacements = {
         "Figure 26. AI Parking Monitor View of the System": "Figure 26. Plate Lookup View of the System",
@@ -82,6 +104,9 @@ def fix_typos(doc: Document) -> None:
             if old in para.text:
                 para.text = para.text.replace(old, new)
 
+
+# remove_duplicate_performance_section — a function in this file, not a class method.
+# Remove duplicate performance section.
 
 def remove_duplicate_performance_section(doc: Document) -> None:
     """Remove duplicate 4.4.5 block (second Performance and Stress Testing)."""
@@ -107,11 +132,17 @@ def remove_duplicate_performance_section(doc: Document) -> None:
         doc.paragraphs[i].text = ""
 
 
+# renumber_testing_sections — a function in this file, not a class method.
+# Renumber testing sections.
+
 def renumber_testing_sections(doc: Document) -> None:
     for para in doc.paragraphs:
         if para.text.strip() == "4.4.6 ISO/IEC 25010 Software Quality Evaluation":
             para.text = "4.4.7 ISO/IEC 25010 Software Quality Evaluation"
 
+
+# update_design_intro — a function in this file, not a class method.
+# Update design intro.
 
 def update_design_intro(doc: Document) -> None:
     for para in doc.paragraphs:
@@ -130,6 +161,9 @@ def update_design_intro(doc: Document) -> None:
             break
 
 
+# insert_system_design_sections — a function in this file, not a class method.
+# Insert system design sections.
+
 def insert_system_design_sections(doc: Document) -> None:
     anchor = None
     for para in doc.paragraphs:
@@ -147,11 +181,20 @@ def insert_system_design_sections(doc: Document) -> None:
     # Insert in reverse order before anchor
     blocks: list[tuple] = []
 
+    # add_heading — a function in this file, not a class method.
+    # Add heading.
+
     def add_heading(text, level=3):
         blocks.append(("heading", text, level))
 
+    # add_body — a function in this file, not a class method.
+    # Add body.
+
     def add_body(text):
         blocks.append(("body", text))
+
+    # add_fig — a function in this file, not a class method.
+    # Add fig.
 
     def add_fig(name, caption):
         blocks.append(("fig", name, caption))
@@ -258,6 +301,9 @@ def insert_system_design_sections(doc: Document) -> None:
             cap.style = doc.styles["Normal"]
 
 
+# fill_black_box_table — a function in this file, not a class method.
+# Fill black box table.
+
 def fill_black_box_table(doc: Document) -> None:
     table = doc.tables[5]
     rows = [
@@ -293,6 +339,9 @@ def fill_black_box_table(doc: Document) -> None:
             table.rows[i].cells[j].text = val
 
 
+# fill_iso_table — a function in this file, not a class method.
+# Fill iso table.
+
 def fill_iso_table(doc: Document) -> None:
     table = doc.tables[6]
     data = [
@@ -308,6 +357,9 @@ def fill_iso_table(doc: Document) -> None:
         table.rows[i].cells[1].text = mean
         table.rows[i].cells[2].text = interp
 
+
+# add_performance_table — a function in this file, not a class method.
+# Add performance table.
 
 def add_performance_table(doc: Document) -> None:
     """Insert performance table after first 4.4.4 section if not present."""
@@ -349,6 +401,9 @@ def add_performance_table(doc: Document) -> None:
     ))
 
 
+# enhance_testing_sections — a function in this file, not a class method.
+# Enhance testing sections.
+
 def enhance_testing_sections(doc: Document) -> None:
     for para in doc.paragraphs:
         if para.text.startswith("Unit testing was conducted on individual functions"):
@@ -374,11 +429,17 @@ def enhance_testing_sections(doc: Document) -> None:
             para.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
 
 
+# remove_stray_dots — a function in this file, not a class method.
+# Remove stray dots.
+
 def remove_stray_dots(doc: Document) -> None:
     for para in doc.paragraphs:
         if para.text.strip() == ".":
             para.text = ""
 
+
+# main — a function in this file, not a class method.
+# Starts the program. Follow the lines below from top to bottom.
 
 def main() -> None:
     if not CHAPTER4.exists():

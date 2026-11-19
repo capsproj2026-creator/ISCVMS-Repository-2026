@@ -1,4 +1,42 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/RfidAccessService.php
+| Class    : App\Services\RfidAccessService
+| Other project classes used by this file:
+|   App\Events\GateScanProcessed  →  app/Events/GateScanProcessed.php
+|   App\Models\GateLog  →  app/Models/GateLog.php
+|   App\Models\ParkingArea  →  app/Models/ParkingArea.php
+|   App\Models\ParkingSlot  →  app/Models/ParkingSlot.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Models\Visitor  →  app/Models/Visitor.php
+|   App\Models\VisitorRfidCard  →  app/Models/VisitorRfidCard.php
+| Other files that mention this class (14 of 15):
+|   app/Http/Controllers/Admin/RfidController.php
+|   app/Http/Controllers/Api/RfidGateController.php
+|   app/Http/Controllers/VisitorController.php
+|   app/Services/DashboardStatsService.php
+|   app/Services/GateHardwareService.php
+|   app/Services/GateLogService.php
+|   app/Services/OvernightParkingService.php
+|   app/Services/TemporaryRfidService.php
+|   app/Services/VisitorService.php
+|   tests/Feature/AdminOverhaulTest.php
+|   tests/Feature/ManualPlateGateTest.php
+|   tests/Feature/ParkingPolicyWorkflowTest.php
+|   tests/Feature/RemedialRegistrationTest.php
+|   tests/Feature/RfidGateApiTest.php
+|   … +1 more files (search the project for this class name)
+| Public methods on this class: process, grantResolvedUser, normalizeUid, rememberEnrollmentTap, latestEnrollmentTap, latestUnknownTap
+|
+|
+| How to follow this file
+| Class: App\Services\RfidAccessService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
@@ -27,19 +65,14 @@ class RfidAccessService
     public const STATUS_CARD_NOT_REGISTERED = 'Card Not Registered';
 
     /**
-     * Process an RFID tap from an ESP32 gate reader.
+     * Class: App\Services\RfidAccessService.
      *
-     * @return array{
-     *     status: string,
-     *     code: string,
-     *     granted: bool,
-     *     action: string|null,
-     *     gate_id: string,
-     *     message: string,
-     *     user: array<string, mixed>|null,
-     *     log_id: mixed,
-     *     open_shared_boom: bool
-     * }
+     * process — Process an RFID tap from an ESP32 gate
+     * reader.
+     *
+     * More.
+     *
+     * Used by: RfidGateController.php, GateLogService.php, AdminOverhaulTest.php.
      */
     public function process(string $uid, string $gateId, string $direction): array
     {
@@ -80,10 +113,15 @@ class RfidAccessService
     }
 
     /**
-     * Guard typed a plate we already matched to this user. Applies the same
-     * entry and exit rules as a card tap without looking the card up again.
+     * Class: App\Services\RfidAccessService.
      *
-     * @return array<string, mixed>
+     * grantResolvedUser — Guard typed a plate we already matched to this user.
+     * matched to this user.
+     *
+     * Applies the same entry and exit rules as a card tap without looking the card up again.
+     * @return array<string, mixed>.
+     *
+     * Used by: GateLogService.php.
      */
     public function grantResolvedUser(User $user, string $gateId, string $direction): array
     {
@@ -106,6 +144,13 @@ class RfidAccessService
         return $this->processUser($user, $uid, $gateId, $direction);
     }
 
+    /**
+     * Class: App\Services\RfidAccessService.
+     *
+     * isEmergencyUid — Answers whether this is a emergency
+     * uid.
+     *
+     */
     private function isEmergencyUid(string $uid): bool
     {
         $raw = (string) config('services.rfid.emergency_uids', '');
@@ -119,7 +164,13 @@ class RfidAccessService
     }
 
     /**
-     * Spare card: open the boom without changing who is inside or outside.
+     * Class: App\Services\RfidAccessService.
+     *
+     * processEmergencyCard — Spare card: open the boom without changing who is inside or
+     * without changing who is inside or outside.
+     *
+     * outside.
+     *
      * Entry tap opens the local servo. Exit tap asks the Entry board to open it.
      */
     private function processEmergencyCard(string $uid, string $gateId, string $direction): array
@@ -162,6 +213,11 @@ class RfidAccessService
         );
     }
 
+    /**
+     * Class: App\Services\RfidAccessService.
+     *
+     * processUnknownCard — Process Unknown Card.
+     */
     private function processUnknownCard(string $uid, string $gateId, string $direction): array
     {
         // Unregistered RFID: log with null user fields — never create placeholder users.
@@ -187,6 +243,11 @@ class RfidAccessService
         );
     }
 
+    /**
+     * Class: App\Services\RfidAccessService.
+     *
+     * processRemedialUser — Process Remedial User.
+     */
     private function processRemedialUser(User $user, string $uid, string $gateId, string $direction): array
     {
         $remedial = app(RemedialRfidService::class);
@@ -263,6 +324,11 @@ class RfidAccessService
         );
     }
 
+    /**
+     * Class: App\Services\RfidAccessService.
+     *
+     * processTemporaryUser — Process Temporary User.
+     */
     private function processTemporaryUser(User $user, string $uid, string $gateId, string $direction): array
     {
         $temps = app(TemporaryRfidService::class);
@@ -335,6 +401,11 @@ class RfidAccessService
         );
     }
 
+    /**
+     * Class: App\Services\RfidAccessService.
+     *
+     * processUser — Process User.
+     */
     private function processUser(User $user, string $uid, string $gateId, string $direction): array
     {
         if (! $this->isAccountActive($user)) {
@@ -420,6 +491,11 @@ class RfidAccessService
         );
     }
 
+    /**
+     * Class: App\Services\RfidAccessService.
+     *
+     * processVisitorCard — Process Visitor Card.
+     */
     private function processVisitorCard(VisitorRfidCard $card, string $uid, string $gateId, string $direction): array
     {
         $visitorService = app(VisitorService::class);
@@ -512,6 +588,13 @@ class RfidAccessService
         );
     }
 
+    /**
+     * Class: App\Services\RfidAccessService.
+     *
+     * normalizeUid — Cleans the uid.
+     *
+     * Used by: RfidController.php, VisitorService.php, TemporaryRfidAccessTest.php.
+     */
     public function normalizeUid(string $uid): string
     {
         $uid = preg_replace('/^\s*UID\s*:\s*/i', '', $uid) ?? $uid;
@@ -524,10 +607,14 @@ class RfidAccessService
     public const ENROLL_CACHE_KEY = 'rfid:enroll:latest';
 
     /**
-     * Remember a desk-reader tap for the assignment screens.
+     * Class: App\Services\RfidAccessService.
+     *
+     * rememberEnrollmentTap — Remember a desk-reader tap for the assignment screens.
+     * for the assignment screens.
+     *
      * This is not a gate transaction: no access log and no live-monitor event.
      *
-     * @return array{ok: bool, granted: bool, code: string, status: string, message: string, uid?: string}
+     * Used by: RfidGateController.php.
      */
     public function rememberEnrollmentTap(string $uid): array
     {
@@ -559,10 +646,14 @@ class RfidAccessService
     }
 
     /**
-     * Latest desk-reader tap, for RFID assignment screens.
-     * Pass ?since=ISO8601 so only taps after the screen started listening are returned.
+     * Class: App\Services\RfidAccessService.
      *
-     * @return array{ok: bool, uid: string|null, scanned_at?: string|null, log_id?: string}
+     * latestEnrollmentTap — Latest desk-reader tap, for RFID assignment screens.
+     * RFID assignment screens.
+     *
+     * Pass. ?since=ISO8601 so only taps after the screen started listening are returned.
+     *
+     * Used by: RfidController.php, VisitorController.php, RfidGateApiTest.php.
      */
     public function latestEnrollmentTap(Request $request): array
     {
@@ -598,10 +689,12 @@ class RfidAccessService
     }
 
     /**
-     * Latest unknown gate tap, for RFID assignment screens.
-     * Pass ?since=ISO8601 so only taps after the screen started listening are returned.
+     * Class: App\Services\RfidAccessService.
      *
-     * @return array{ok: bool, uid: string|null, gate_id?: string|null, action?: string|null, scanned_at?: string|null, log_id?: string}
+     * latestUnknownTap — Latest unknown gate tap, for RFID assignment screens.
+     * assignment screens.
+     *
+     * Pass. ?since=ISO8601 so only taps after the screen started listening are returned.
      */
     public function latestUnknownTap(Request $request): array
     {
@@ -650,6 +743,12 @@ class RfidAccessService
         ];
     }
 
+    /**
+     * Class: App\Services\RfidAccessService.
+     *
+     * normalizeDirection — Cleans the direction.
+     *
+     */
     private function normalizeDirection(string $direction): string
     {
         $direction = Str::title(strtolower(trim($direction)));
@@ -657,6 +756,13 @@ class RfidAccessService
         return in_array($direction, ['Entry', 'Exit'], true) ? $direction : 'Entry';
     }
 
+    /**
+     * Class: App\Services\RfidAccessService.
+     *
+     * isAccountActive — Answers whether this is a account
+     * active.
+     *
+     */
     private function isAccountActive(User $user): bool
     {
         return $user->canAccessPortal()
@@ -664,6 +770,13 @@ class RfidAccessService
             && ! $user->isLocked();
     }
 
+    /**
+     * Class: App\Services\RfidAccessService.
+     *
+     * hasRegisteredVehicle — Answers whether this has registered vehicle.
+     * registered vehicle.
+     *
+     */
     private function hasRegisteredVehicle(User $user): bool
     {
         $plate = trim((string) ($user->plate_number ?? ''));
@@ -673,6 +786,11 @@ class RfidAccessService
             && ! in_array(strtoupper($plate), ['N/A', 'NA', 'NONE'], true);
     }
 
+    /**
+     * Class: App\Services\RfidAccessService.
+     *
+     * lastActionForUser — Last Action For User.
+     */
     private function lastActionForUser(User $user): ?string
     {
         $last = GateLog::query()
@@ -688,6 +806,12 @@ class RfidAccessService
         return $last ? (string) $last : null;
     }
 
+    /**
+     * Class: App\Services\RfidAccessService.
+     *
+     * lastActionForVisitor — Last Action For Visitor.
+     * visitor.
+     */
     private function lastActionForVisitor(Visitor $visitor): ?string
     {
         $last = GateLog::query()
@@ -703,6 +827,13 @@ class RfidAccessService
         return $last ? (string) $last : null;
     }
 
+    /**
+     * Class: App\Services\RfidAccessService.
+     *
+     * syncUserParkingOccupancy — Syncs the user parking
+     * occupancy.
+     *
+     */
     private function syncUserParkingOccupancy(User $user, string $action): void
     {
         $slot = ParkingSlot::query()->where('parked_user_id', $user->id)->first();
@@ -716,6 +847,13 @@ class RfidAccessService
         }
     }
 
+    /**
+     * Class: App\Services\RfidAccessService.
+     *
+     * syncVisitorParkingOccupancy — Syncs the visitor parking occupancy.
+     * parking occupancy.
+     *
+     */
     private function syncVisitorParkingOccupancy(Visitor $visitor, string $action): void
     {
         $slot = ParkingSlot::query()->where('parked_visitor_id', $visitor->id)->first();
@@ -727,7 +865,7 @@ class RfidAccessService
                 return;
             }
 
-            $visitorAreas = ParkingArea::query()->orderBy('id')->get()
+            $visitorAreas = ParkingArea::inDisplayOrder()
                 ->filter(fn (ParkingArea $area) => in_array('Visitor', $area->getAllowedRoles(), true)
                     || in_array('Visitors', $area->getAllowedRoles(), true));
 
@@ -765,6 +903,12 @@ class RfidAccessService
         }
     }
 
+    /**
+     * Class: App\Services\RfidAccessService.
+     *
+     * logDeniedAttempt — Logs the denied attempt.
+     *
+     */
     private function logDeniedAttempt(?User $user, ?int $visitorId, string $uid, string $gateId, string $direction, string $result, string $reason = ''): GateLog
     {
         $log = GateLog::query()->create([
@@ -788,6 +932,12 @@ class RfidAccessService
         return $log;
     }
 
+    /**
+     * Class: App\Services\RfidAccessService.
+     *
+     * broadcastGrantedScan — Broadcast Granted Scan.
+     * scan.
+     */
     private function broadcastGrantedScan(GateLog $log, string $uid): void
     {
         if ($uid !== '') {
@@ -797,6 +947,13 @@ class RfidAccessService
         GateScanProcessed::dispatchFromLog($log);
     }
 
+    /**
+     * Class: App\Services\RfidAccessService.
+     *
+     * shouldBroadcastDeniedScan — Answers whether this is about broadcast denied scan.
+     * about broadcast denied scan.
+     *
+     */
     private function shouldBroadcastDeniedScan(string $uid, string $result): bool
     {
         if (! in_array($result, [self::STATUS_ALREADY_INSIDE, self::STATUS_ALREADY_OUTSIDE], true)) {
@@ -820,14 +977,21 @@ class RfidAccessService
             ->exists();
     }
 
+    /**
+     * Class: App\Services\RfidAccessService.
+     *
+     * recentGrantCacheKey — Recent Grant Cache Key.
+     * key.
+     */
     private function recentGrantCacheKey(string $uid): string
     {
         return 'rfid:recent_grant:'.strtoupper(trim($uid));
     }
 
     /**
-     * @param  array<string, mixed>|null  $user
-     * @return array<string, mixed>
+     * Class: App\Services\RfidAccessService.
+     *
+     * response — Response.
      */
     private function response(
         string $status,
@@ -859,7 +1023,9 @@ class RfidAccessService
     }
 
     /**
-     * @return array<string, mixed>
+     * Class: App\Services\RfidAccessService.
+     *
+     * userPayload — User Payload.
      */
     private function userPayload(User $user): array
     {
@@ -884,7 +1050,9 @@ class RfidAccessService
     }
 
     /**
-     * @return array<string, mixed>|null
+     * Class: App\Services\RfidAccessService.
+     *
+     * visitorPayload — Visitor Payload.
      */
     private function visitorPayload(?Visitor $visitor): ?array
     {

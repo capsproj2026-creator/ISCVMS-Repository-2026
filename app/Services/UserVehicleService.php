@@ -1,4 +1,29 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/UserVehicleService.php
+| Class    : App\Services\UserVehicleService
+| Other project classes used by this file:
+|   App\Models\User  →  app/Models/User.php
+|   App\Models\UserVehicle  →  app/Models/UserVehicle.php
+|   App\Models\Vehicle  →  app/Models/Vehicle.php
+|   App\Support\PlateLookup  →  app/Support/PlateLookup.php
+| Other files that mention this class (5 of 5):
+|   app/Http/Controllers/Auth/RegisterController.php
+|   app/Http/Controllers/ProfileController.php
+|   app/Services/RegisteredPlateService.php
+|   app/Services/ViolationPlateLinkService.php
+|   tests/Feature/UserVehicleProfileTest.php
+| Public methods on this class: ensureMigrated, listFor, add, update, remove, makePrimary, syncPrimaryToUser
+|
+|
+| How to follow this file
+| Class: App\Services\UserVehicleService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
@@ -12,12 +37,23 @@ use Illuminate\Validation\ValidationException;
 
 class UserVehicleService
 {
+    /**
+     * Class: App\Services\UserVehicleService.
+     *
+     * __construct — Sets up a new UserVehicleService object with the values passed in.
+     */
     public function __construct(private readonly RegisteredPlateService $plates)
     {
     }
 
     /**
-     * Ensure legacy User.plate_number / vehicle_id appear in user_vehicles.
+     * Class: App\Services\UserVehicleService.
+     *
+     * ensureMigrated — Ensure legacy User.
+     *
+     * Plate_number vehicle_id appear in user_vehicles.
+     *
+     * Used by: RegisterController.php, RegisteredPlateService.php.
      */
     public function ensureMigrated(User $user): Collection
     {
@@ -65,13 +101,29 @@ class UserVehicleService
         return collect([$row->load('vehicleType')]);
     }
 
+    /**
+     * Class: App\Services\UserVehicleService.
+     *
+     * listFor — Lists the for.
+     *
+     * UserVehicleProfileTest.php.
+     *
+     * Used by: ProfileController.php, ViolationPlateLinkService.php, UserVehicleProfileTest.php.
+     */
     public function listFor(User $user): Collection
     {
         return $this->ensureMigrated($user);
     }
 
     /**
-     * @param  array{vehicle_id: int|string, plate_number: string}  $data
+     * Class: App\Services\UserVehicleService.
+     *
+     * add — Adds the this.
+     *
+     * UserVehicleProfileTest.php.
+     *
+     * Used by: VisitorGoogleFormWebhookController.php, ProfileController.php,
+     * UserVehicleProfileTest.php.
      */
     public function add(User $user, array $data): UserVehicle
     {
@@ -110,7 +162,10 @@ class UserVehicleService
     }
 
     /**
-     * @param  array{vehicle_id: int|string, plate_number: string}  $data
+     * Class: App\Services\UserVehicleService.
+     *
+     * update — Saves edits from the form.
+     *
      */
     public function update(User $user, UserVehicle $vehicle, array $data): UserVehicle
     {
@@ -138,6 +193,13 @@ class UserVehicleService
         return $vehicle->fresh()->load('vehicleType');
     }
 
+    /**
+     * Class: App\Services\UserVehicleService.
+     *
+     * remove — Removes the this.
+     *
+     * Used by: ProfileController.php.
+     */
     public function remove(User $user, UserVehicle $vehicle): void
     {
         $this->assertOwned($user, $vehicle);
@@ -161,6 +223,13 @@ class UserVehicleService
         PlateLookup::forgetIndex();
     }
 
+    /**
+     * Class: App\Services\UserVehicleService.
+     *
+     * makePrimary — Makes the primary.
+     *
+     * Used by: ProfileController.php.
+     */
     public function makePrimary(User $user, UserVehicle $vehicle): void
     {
         $this->assertOwned($user, $vehicle);
@@ -182,6 +251,13 @@ class UserVehicleService
         PlateLookup::forgetIndex();
     }
 
+    /**
+     * Class: App\Services\UserVehicleService.
+     *
+     * syncPrimaryToUser — Syncs the primary to user.
+     *
+     * Used by: UserVehicleProfileTest.php.
+     */
     public function syncPrimaryToUser(User $user): void
     {
         $primary = UserVehicle::query()
@@ -217,8 +293,9 @@ class UserVehicleService
     }
 
     /**
-     * @param  array{vehicle_id: int|string, plate_number: string}  $data
-     * @return array{vehicle_id: int, plate_number: string, vehicle_model: ?string, vehicle_color: ?string}
+     * Class: App\Services\UserVehicleService.
+     *
+     * validatedPayload — Validated Payload.
      */
     private function validatedPayload(array $data, User $user): array
     {
@@ -254,6 +331,12 @@ class UserVehicleService
         ];
     }
 
+    /**
+     * Class: App\Services\UserVehicleService.
+     *
+     * assertOwned — Checks the owned.
+     *
+     */
     private function assertOwned(User $user, UserVehicle $vehicle): void
     {
         if ((int) $vehicle->user_id !== (int) $user->id) {
@@ -261,6 +344,12 @@ class UserVehicleService
         }
     }
 
+    /**
+     * Class: App\Services\UserVehicleService.
+     *
+     * assertPlateAvailable — Checks the plate available.
+     *
+     */
     private function assertPlateAvailable(string $plate, int $userId, ?int $ignoreVehicleId = null): void
     {
         $ownedDuplicate = UserVehicle::query()

@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\AdminOverhaulTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -11,6 +19,12 @@ class AdminOverhaulTest extends TestCase
 {
     private ?User $admin = null;
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -26,6 +40,13 @@ class AdminOverhaulTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest.
+     *
+     * test_zone_access_page_loads — Test zone access page
+     * loads.
+     *
+     */
     public function test_zone_access_page_loads(): void
     {
         $this->actingAs($this->admin)
@@ -36,6 +57,13 @@ class AdminOverhaulTest extends TestCase
             ->assertSee('zone-access-savebar', false);
     }
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest.
+     *
+     * test_parking_layout_page_loads — Test parking layout page loads.
+     * layout page loads.
+     *
+     */
     public function test_parking_layout_page_loads(): void
     {
         $this->actingAs($this->admin)
@@ -45,12 +73,20 @@ class AdminOverhaulTest extends TestCase
             ->assertSee('Add parking area', false);
     }
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest test_parking_layout_shows_acad1_and_duran_snapshots
+     * — Test parking layout shows acad1 and duran snapshots.
+     *
+     * test_parking_layout_shows_acad1_and_duran_snapshots — Test parking layout shows acad1 and
+     * duran snapshots.
+     */
     public function test_parking_layout_shows_acad1_and_duran_snapshots(): void
     {
         $this->actingAs($this->admin)
-            ->get(route('admin.parking.layout', ['zone_id' => 4]))
+            ->get(route('admin.parking.layout', ['zone_id' => 19]))
             ->assertOk()
-            ->assertSee('images/parking/snapshot_acad1.jpg', false)
+            ->assertSee('images/parking/snapshot_acad1_front1.jpg', false)
+            ->assertSee('bays 1–5', false)
             ->assertSee('Calibrated', false);
 
         $this->actingAs($this->admin)
@@ -60,14 +96,29 @@ class AdminOverhaulTest extends TestCase
             ->assertSee('Calibrated', false);
     }
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest test_parking_overview_shows_selected_zone_snapshot
+     * — Test parking overview shows selected zone snapshot.
+     *
+     * test_parking_overview_shows_selected_zone_snapshot — Test parking overview shows selected
+     * zone snapshot.
+     */
     public function test_parking_overview_shows_selected_zone_snapshot(): void
     {
         $this->actingAs($this->admin)
-            ->get(route('admin.parking', ['zone_id' => 4]))
+            ->get(route('admin.parking', ['zone_id' => 19]))
             ->assertOk()
-            ->assertSee('images/parking/snapshot_acad1.jpg', false);
+            ->assertSee('images/parking/snapshot_acad1_front1.jpg', false)
+            ->assertSee('bays 1–5', false);
     }
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest.
+     *
+     * test_reports_export_returns_csv — Test reports export returns csv.
+     * export returns csv.
+     *
+     */
     public function test_reports_export_returns_csv(): void
     {
         $response = $this->actingAs($this->admin)
@@ -78,6 +129,13 @@ class AdminOverhaulTest extends TestCase
         $this->assertStringContainsString('attachment', $response->headers->get('content-disposition') ?? '');
     }
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest.
+     *
+     * test_settings_parking_section_loads — Test settings parking section loads.
+     * parking section loads.
+     *
+     */
     public function test_settings_parking_section_loads(): void
     {
         $this->actingAs($this->admin)
@@ -92,6 +150,13 @@ class AdminOverhaulTest extends TestCase
             ->assertDontSee('Zone Access Settings');
     }
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest.
+     *
+     * test_settings_tabs_and_system_info_save — Test settings tabs and system info save.
+     * settings tabs and system info save.
+     *
+     */
     public function test_settings_tabs_and_system_info_save(): void
     {
         $this->actingAs($this->admin)
@@ -128,6 +193,13 @@ class AdminOverhaulTest extends TestCase
             ->assertSee('security@cspc.edu.ph');
     }
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest test_settings_admin_users_tab_and_permissions —
+     * Test settings admin users tab and permissions.
+     *
+     * test_settings_admin_users_tab_and_permissions — Test settings admin users tab and
+     * permissions.
+     */
     public function test_settings_admin_users_tab_and_permissions(): void
     {
         $this->actingAs($this->admin)
@@ -166,6 +238,13 @@ class AdminOverhaulTest extends TestCase
         $this->assertNull(\App\Models\User::query()->where('email', $email)->first());
     }
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest test_admin_can_create_guard_from_settings_form —
+     * Test admin can create guard from settings form.
+     *
+     * test_admin_can_create_guard_from_settings_form — Test admin can create guard from settings
+     * form.
+     */
     public function test_admin_can_create_guard_from_settings_form(): void
     {
         $suffix = (string) random_int(1000, 9999);
@@ -206,6 +285,13 @@ class AdminOverhaulTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest.
+     *
+     * test_settings_violations_tab_crud — Test settings violations tab crud.
+     * violations tab crud.
+     *
+     */
     public function test_settings_violations_tab_crud(): void
     {
         \App\Support\TrafficViolations::syncToDatabase();
@@ -269,6 +355,13 @@ class AdminOverhaulTest extends TestCase
         ]);
     }
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest.
+     *
+     * test_view_user_back_link_from_registrations — Test view user back link from registrations.
+     * view user back link from registrations.
+     *
+     */
     public function test_view_user_back_link_from_registrations(): void
     {
         $user = User::query()
@@ -285,6 +378,13 @@ class AdminOverhaulTest extends TestCase
             ->assertSee('Back to Registrations');
     }
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest test_view_user_back_link_from_user_management —
+     * Test view user back link from user management.
+     *
+     * test_view_user_back_link_from_user_management — Test view user back link from user
+     * management.
+     */
     public function test_view_user_back_link_from_user_management(): void
     {
         $user = User::query()
@@ -301,6 +401,13 @@ class AdminOverhaulTest extends TestCase
             ->assertSee('Back to User Management');
     }
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest test_user_management_filters_accept_query_params —
+     * Test user management filters accept query params.
+     *
+     * test_user_management_filters_accept_query_params — Test user management filters accept
+     * query params.
+     */
     public function test_user_management_filters_accept_query_params(): void
     {
         $this->actingAs($this->admin)
@@ -314,6 +421,13 @@ class AdminOverhaulTest extends TestCase
             ->assertOk();
     }
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest.
+     *
+     * test_admin_layout_hides_notification_bell — Test admin layout hides notification bell.
+     * admin layout hides notification bell.
+     *
+     */
     public function test_admin_layout_hides_notification_bell(): void
     {
         $html = $this->actingAs($this->admin)
@@ -324,6 +438,13 @@ class AdminOverhaulTest extends TestCase
         $this->assertStringNotContainsString('aria-label="Notifications"', $html);
     }
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest test_grant_access_saves_rfid_uid_and_grants_user —
+     * Test grant access saves rfid uid and grants user.
+     *
+     * test_grant_access_saves_rfid_uid_and_grants_user — Test grant access saves rfid uid and
+     * grants user.
+     */
     public function test_grant_access_saves_rfid_uid_and_grants_user(): void
     {
         $uid = 'CAFE'.strtoupper(substr(uniqid(), -8));
@@ -382,6 +503,12 @@ class AdminOverhaulTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest.
+     *
+     * test_reports_export_pdf — Test reports export pdf.
+     *
+     */
     public function test_reports_export_pdf(): void
     {
         $response = $this->actingAs($this->admin)
@@ -391,6 +518,13 @@ class AdminOverhaulTest extends TestCase
         $response->assertHeader('content-type', 'application/pdf');
     }
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest.
+     *
+     * test_reports_typed_pdf_and_excel_exports — Test reports typed pdf and excel exports.
+     * reports typed pdf and excel exports.
+     *
+     */
     public function test_reports_typed_pdf_and_excel_exports(): void
     {
         $types = ['all', 'overview', 'violations', 'parking', 'access'];
@@ -425,6 +559,13 @@ class AdminOverhaulTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest.
+     *
+     * test_zone_access_save_with_visibility — Test zone access save with visibility.
+     * access save with visibility.
+     *
+     */
     public function test_zone_access_save_with_visibility(): void
     {
         $zone = \App\Models\ParkingArea::query()->first();
@@ -442,6 +583,13 @@ class AdminOverhaulTest extends TestCase
             ->assertSessionHas('success');
     }
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest test_admin_document_route_accepts_id_or_and_cr —
+     * Test admin document route accepts id or and cr.
+     *
+     * test_admin_document_route_accepts_id_or_and_cr — Test admin document route accepts id or
+     * and cr.
+     */
     public function test_admin_document_route_accepts_id_or_and_cr(): void
     {
         foreach (['license', 'orcr', 'or', 'cr', 'id'] as $doc) {
@@ -455,6 +603,13 @@ class AdminOverhaulTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest
+     * test_admin_can_add_and_remove_parking_area_and_space — Test admin can add and remove
+     * parking area and space.
+     *
+     * parking area and space.
+     */
     public function test_admin_can_add_and_remove_parking_area_and_space(): void
     {
         $prefix = 'ZX'.random_int(10, 99);
@@ -513,6 +668,13 @@ class AdminOverhaulTest extends TestCase
         $this->assertSame(0, \App\Models\ParkingSlot::query()->where('area_id', $area->id)->count());
     }
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest test_admin_cannot_delete_ai_monitored_parking_area
+     * — Test admin cannot delete ai monitored parking area.
+     *
+     * test_admin_cannot_delete_ai_monitored_parking_area — Test admin cannot delete ai monitored
+     * parking area.
+     */
     public function test_admin_cannot_delete_ai_monitored_parking_area(): void
     {
         $ids = app(\App\Services\AiCameraRegistry::class)->monitoredAreaIds();
@@ -531,6 +693,13 @@ class AdminOverhaulTest extends TestCase
         $this->assertNotNull(\App\Models\ParkingArea::query()->find($aiId));
     }
 
+    /**
+     * Class: Tests\Feature\AdminOverhaulTest.
+     *
+     * test_guard_cannot_add_parking_area — Test guard cannot add parking area.
+     * cannot add parking area.
+     *
+     */
     public function test_guard_cannot_add_parking_area(): void
     {
         $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first();

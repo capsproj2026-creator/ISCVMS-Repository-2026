@@ -1,4 +1,32 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/Guard/GateMonitorController.php
+| Class    : App\Http\Controllers\Guard\GateMonitorController
+| URLs that call this class (open the route file and find the path):
+|   GET /guard/gate → index() | name: guard.gate | role: Guard | routes/web.php
+|   GET /guard/gate/status → status() | name: guard.gate.status | role: Guard | routes/web.php
+|   POST /guard/gate/open → open() | name: guard.gate.open | role: Guard | routes/web.php
+|   POST /guard/gate/scan → scan() | name: guard.gate.scan | role: Guard | routes/web.php
+| Views or Blade templates this class opens or includes:
+|   guard.gate-monitor  →  resources/views/guard/gate-monitor.blade.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Models\GateLog  →  app/Models/GateLog.php
+|   App\Services\GateHardwareService  →  app/Services/GateHardwareService.php
+|   App\Services\GateLogService  →  app/Services/GateLogService.php
+|   App\Support\GateScanPresenter  →  app/Support/GateScanPresenter.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\Guard\GateMonitorController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\Guard;
 
@@ -16,6 +44,13 @@ use InvalidArgumentException;
 
 class GateMonitorController extends Controller
 {
+    /**
+     * Class: App\Http\Controllers\Guard\GateMonitorController.
+     *
+     * index — Opens the gate page.
+     *
+     * Route: GET /guard/gate (guard.gate), Guard only.
+     */
     public function index(Request $request): View
     {
         $action = $this->actionFromRequest($request);
@@ -44,27 +79,29 @@ class GateMonitorController extends Controller
         ]);
     }
 
+    /**
+     * Class: App\Http\Controllers\Guard\GateMonitorController.
+     *
+     * status — Loads the gate status data.
+     *
+     * Route: GET /guard/gate/status (guard.gate.status), Guard only.
+     */
     public function status(GateHardwareService $hardware): JsonResponse
     {
+        // Newest row by id, not timestamp. A tap can be stored with a clock
+        // the browser already knows, and a timestamp sort then hides it.
         $latestLog = GateLog::query()
             ->with(['user.role', 'user.vehicleType', 'visitor.vehicleType'])
-            ->orderByDesc('timestamp')
+            ->orderByDesc('id')
             ->first();
 
-        $latestScan = null;
-        if ($latestLog) {
-            // Only surface scans from the last few minutes so an old log does not
-            // keep re-popping the profile card on every poll.
-            $ts = $latestLog->timestamp;
-            $fresh = $ts && $ts->greaterThan(now()->subMinutes(5));
-            if ($fresh) {
-                $latestScan = GateScanPresenter::fromLog($latestLog, withStats: true);
-            }
-        }
+        $latestScan = $latestLog
+            ? GateScanPresenter::fromLog($latestLog, withStats: true)
+            : null;
 
         $recent = GateLog::query()
             ->with(['user.role', 'user.vehicleType', 'visitor.vehicleType'])
-            ->orderByDesc('timestamp')
+            ->orderByDesc('id')
             ->limit(10)
             ->get()
             ->map(fn (GateLog $log) => GateScanPresenter::feedItem($log))
@@ -79,6 +116,13 @@ class GateMonitorController extends Controller
         ]);
     }
 
+    /**
+     * Class: App\Http\Controllers\Guard\GateMonitorController.
+     *
+     * open — Saves the gate open form.
+     *
+     * Route: POST /guard/gate/open (guard.gate.open), Guard only.
+     */
     public function open(Request $request, GateHardwareService $hardware): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
@@ -113,6 +157,13 @@ class GateMonitorController extends Controller
             ->with($result['online'] ? 'success' : 'error', $message);
     }
 
+    /**
+     * Class: App\Http\Controllers\Guard\GateMonitorController.
+     *
+     * scan — Scans the this.
+     *
+     * Route: POST /guard/gate/scan (guard.gate.scan), Guard only.
+     */
     public function scan(Request $request, GateLogService $gateLogs): RedirectResponse
     {
         $validated = $request->validate([
@@ -149,6 +200,50 @@ class GateMonitorController extends Controller
             );
     }
 
+    /**
+     * Class: App\Http\Controllers\Guard\GateMonitorController.
+     *
+     * tap — A card tap from the guard computer (USB reader). Same rules as the gate reader.
+     *
+     * Route: POST /guard/gate/tap (guard.gate.tap), Guard only.
+     */
+    public function tap(Request $request, \App\Services\RfidAccessService $rfid): JsonResponse
+    {
+        $validated = $request->validate([
+            'uid' => ['required', 'string', 'min:4', 'max:64'],
+            'direction' => ['nullable', 'in:Entry,Exit,entry,exit,ENTRY,EXIT'],
+        ]);
+
+        $result = $rfid->process(
+            $validated['uid'],
+            'GATE-IN-1',
+            $validated['direction'] ?? 'Entry'
+        );
+
+        $scan = null;
+        if (! empty($result['log_id'])) {
+            $log = GateLog::query()
+                ->with(['user.role', 'user.vehicleType', 'visitor.vehicleType'])
+                ->find($result['log_id']);
+            if ($log) {
+                $scan = GateScanPresenter::fromLog($log, withStats: true);
+            }
+        }
+
+        return response()->json([
+            'ok' => true,
+            'granted' => (bool) ($result['granted'] ?? false),
+            'message' => $result['message'] ?? null,
+            'latest_scan' => $scan,
+        ]);
+    }
+
+    /**
+     * Class: App\Http\Controllers\Guard\GateMonitorController.
+     *
+     * actionFromRequest — Action From Request.
+     * from request.
+     */
     private function actionFromRequest(Request $request): string
     {
         $action = trim((string) $request->query('action', ''));
@@ -157,13 +252,17 @@ class GateMonitorController extends Controller
     }
 
     /**
-     * @return Collection<int, GateLog>
+     * Class: App\Http\Controllers\Guard\GateMonitorController.
+     *
+     * filteredLogs — Builds the filtered
+     * logs.
+     *
      */
     private function filteredLogs(string $action, int $limit = 10): Collection
     {
         $query = GateLog::query()
             ->with(['user.role', 'user.vehicleType', 'visitor.vehicleType'])
-            ->orderByDesc('timestamp');
+            ->orderByDesc('id');
 
         if ($action !== '') {
             $query->where('action', $action);

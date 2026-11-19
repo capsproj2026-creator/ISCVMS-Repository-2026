@@ -1,4 +1,22 @@
-"""Philippine plate parsing and OCR ambiguity correction."""
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/plate_text.py
+# Mentioned by:
+#   app/Services/AiParkingOccupancyService.php
+#   app/Http/Controllers/LiveCameraController.php
+#   app/Http/Controllers/Api/AiParkingController.php
+#   hardware/ai_parking/ai_parking_service.py
+#   hardware/ai_parking/diagnose_cam2_plate.py
+#   hardware/ai_parking/monitor_scan.py
+#   hardware/ai_parking/parking_rules.py
+#   hardware/ai_parking/plate_ocr.py
+#   hardware/ai_parking/test_plate_ocr_pipeline.py
+#   hardware/ai_parking/test_plate_text.py
+#   … +1 more files (search the project for this class name)
+"""Philippine plate parsing and OCR ambiguity correction.
+
+Edit regexes here if LTO formats change. Called from plate_ocr after EasyOCR.
+Does not talk to the network — owner lookup is Laravel-side / plate_owner_lookup.py.
+"""
 
 from __future__ import annotations
 
@@ -41,17 +59,25 @@ _TO_LETTER = str.maketrans(
 )
 
 
+# is_ph_car_plate — Answers whether this is a ph car plate.
+
 def is_ph_car_plate(text: str) -> bool:
     return bool(_PH_CAR_RE.fullmatch(text))
 
+
+# is_ph_motorcycle_plate — Answers whether this is a ph motorcycle plate.
 
 def is_ph_motorcycle_plate(text: str) -> bool:
     return bool(_PH_MC_RE.fullmatch(text))
 
 
+# is_known_ph_format — Answers whether this is a known ph format.
+
 def is_known_ph_format(text: str) -> bool:
     return is_ph_car_plate(text) or is_ph_motorcycle_plate(text)
 
+
+# looks_like_plate_text — Looks like plate text.
 
 def looks_like_plate_text(text: str) -> bool:
     """Loose gate: alphanumeric plate-like string (OCR success ≠ PH validation).
@@ -88,6 +114,8 @@ def looks_like_plate_text(text: str) -> bool:
         return True
     return is_ph_motorcycle_plate(cleaned)
 
+
+# reconcile_partial_plates — Reconcile partial plates.
 
 def reconcile_partial_plates(candidates: Iterable[str]) -> Optional[str]:
     """
@@ -162,10 +190,14 @@ def reconcile_partial_plates(candidates: Iterable[str]) -> Optional[str]:
     return None
 
 
+# _clean_raw — Clean raw.
+
 def _clean_raw(text: str) -> str:
     raw = str(text).upper().strip()
     return re.sub(r"\s+", "", raw)
 
+
+# parse_plate_candidate — Reads the plate candidate.
 
 def parse_plate_candidate(text: str) -> tuple[Optional[str], bool]:
     """Return (normalized_plate, is_known_ph_format)."""
@@ -187,6 +219,8 @@ def parse_plate_candidate(text: str) -> tuple[Optional[str], bool]:
         return cleaned, False
     return None, False
 
+
+# _position_correct — Position correct.
 
 def _position_correct(text: str) -> str:
     """Apply letter/digit slot corrections for PH car and MC plates."""
@@ -212,6 +246,8 @@ def _position_correct(text: str) -> str:
     return letters + digits
 
 
+# correction_variants — Correction variants.
+
 def correction_variants(text: str, max_variants: int = 12) -> list[str]:
     """Generate corrected spellings for fuzzy DB matching."""
     parsed, _known = parse_plate_candidate(text)
@@ -222,6 +258,8 @@ def correction_variants(text: str, max_variants: int = 12) -> list[str]:
 
     out: list[str] = []
     seen: set[str] = set()
+
+    # add — Add.
 
     def add(value: str) -> None:
         value = re.sub(r"[^A-Z0-9]", "", value.upper())
@@ -284,6 +322,8 @@ _BRAND_OR_HEADER = {
     "REPUBLIC",
 }
 
+
+# prefer_stable_car_plate — Prefer stable car plate.
 
 def prefer_stable_car_plate(candidate: str | None, pool: Iterable[str]) -> Optional[str]:
     """
@@ -370,6 +410,8 @@ def prefer_stable_car_plate(candidate: str | None, pool: Iterable[str]) -> Optio
     return prefer_complete_car_plate(best, list(raw_forms) + known_pool + [best])
 
 
+# prefer_complete_car_plate — Prefer complete car plate.
+
 def prefer_complete_car_plate(candidate: str | None, pool: Iterable[str]) -> Optional[str]:
     """
     Prefer a fuller letter prefix when digit tails match.
@@ -423,6 +465,8 @@ def prefer_complete_car_plate(candidate: str | None, pool: Iterable[str]) -> Opt
     return best
 
 
+# score_candidate — Score candidate.
+
 def score_candidate(parsed: str, known_format: bool, conf: float) -> float:
     score = float(conf)
     if parsed in _BRAND_OR_HEADER or (parsed.isalpha() and len(parsed) >= 5):
@@ -463,6 +507,8 @@ def score_candidate(parsed: str, known_format: bool, conf: float) -> float:
     return score
 
 
+# _substring_candidates — Substring candidates.
+
 def _substring_candidates(text: str) -> list[str]:
     """Try sliding windows for OCR that merges extra characters."""
     compact = re.sub(r"[^A-Z0-9]", "", _clean_raw(text))
@@ -471,6 +517,8 @@ def _substring_candidates(text: str) -> list[str]:
 
     out: list[str] = []
     seen: set[str] = set()
+
+    # add — Add.
 
     def add(value: str) -> None:
         if value and value not in seen:
@@ -501,6 +549,8 @@ def _substring_candidates(text: str) -> list[str]:
     return out[:16]
 
 
+# _bbox_center_x — Bbox center x.
+
 def _bbox_center_x(bbox) -> float:
     try:
         xs = [float(p[0]) for p in bbox]
@@ -509,6 +559,8 @@ def _bbox_center_x(bbox) -> float:
         return 0.0
 
 
+# _bbox_center_y — Bbox center y.
+
 def _bbox_center_y(bbox) -> float:
     try:
         ys = [float(p[1]) for p in bbox]
@@ -516,6 +568,8 @@ def _bbox_center_y(bbox) -> float:
     except Exception:
         return 0.0
 
+
+# _joined_ocr_candidates — Joined ocr candidates.
 
 def _joined_ocr_candidates(results: list[tuple]) -> list[tuple[str, float]]:
     """
@@ -547,6 +601,8 @@ def _joined_ocr_candidates(results: list[tuple]) -> list[tuple[str, float]]:
 
     out: list[tuple[str, float]] = []
     seen: set[str] = set()
+
+    # add — Add.
 
     def add(text: str, conf: float) -> None:
         text = re.sub(r"[^A-Z0-9]", "", text.upper())

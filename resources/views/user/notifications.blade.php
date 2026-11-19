@@ -1,3 +1,21 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/user/notifications.blade.php
+Blade view name in PHP: view('user.notifications')
+Opened or included by:
+  app/Http/Controllers/User/NotificationController.php
+Layout this view extends (@extends): layouts.user
+Partials included by this view:
+  partials.shell.page-header  →  resources/views/partials/shell/page-header.blade.php
+  partials.notifications.filters  →  resources/views/partials/notifications/filters.blade.php
+  partials.notifications.mark-read-script  →  resources/views/partials/notifications/mark-read-script.blade.php
+
+
+How to follow this screen
+This is the HTML for view('user.notifications'). It is not a PHP class.
+Opened by app/Http/Controllers/User/NotificationController.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @extends('layouts.user')
 
 @section('title', 'Notifications')

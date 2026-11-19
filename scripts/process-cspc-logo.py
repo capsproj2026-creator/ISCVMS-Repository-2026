@@ -1,3 +1,7 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : scripts/process-cspc-logo.py
+# Type: script outside the website (run in a terminal, not in the browser).
+# The web app lives in app/ and routes/. Camera and RFID hardware live in hardware/.
 from PIL import Image
 from pathlib import Path
 
@@ -8,6 +12,9 @@ w, h = img.size
 pixels = img.load()
 
 # Restore near-black pixels that may have been half-cleared, then flood-fill from edges
+# is_backdrop — a function in this file, not a class method.
+# Answers whether this is a backdrop.
+
 def is_backdrop(r, g, b, a):
     # Black / near-black outside the seal (not navy gear blues)
     return a < 40 or (r <= 40 and g <= 40 and b <= 40 and max(r, g, b) - min(r, g, b) <= 12)
@@ -42,6 +49,9 @@ transparent = sum(1 for y in range(h) for x in range(w) if pixels[x, y][3] == 0)
 print('transparent_pixels', transparent, 'of', w * h)
 
 public = Path('public')
+
+# save_resized — a function in this file, not a class method.
+# Save resized.
 
 def save_resized(path, size):
     resized = img.copy()

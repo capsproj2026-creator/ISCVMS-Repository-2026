@@ -1,4 +1,27 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : routes/web.php
+| Website URLs are listed here (login, admin, guard, user, vpaf).
+| Wired in by bootstrap/app.php (withRouting web:).
+| Each Route::get/post connects to one Controller@method. Those classes live in app/Http/Controllers.
+| URL groups:
+|   /login /register /visitor /delivery  → guest and public pages
+|   /admin/*   → role Admin
+|   /guard/*   → role Guard
+|   /user/*    → role Student, Staff
+|   /vpaf/*    → role VPAF
+| Hardware routes (RFID and AI parking) live in routes/api.php, prefix /api.
+| How to find a page: search the URL below, read [Controller::class, 'method'], then open that class file.
+|
+|
+| How to follow this file
+| Class: anonymous class in routes/web.php.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 use App\Http\Controllers\AccessLogController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
@@ -327,7 +350,9 @@ Route::prefix('admin')->middleware(['auth', 'verified', 'granted', 'no.cache', '
         ->name('stalled-vehicles.removed');
     Route::get('/access-logs', [AccessLogController::class, 'index'])->name('access-logs');
     Route::get('/access-logs/events', [AccessLogController::class, 'events'])->name('access-logs.events');
+    // CCTV: Admin Live Cameras (clean MJPEG). Streams usually come from nginx /cctv on production.
     Route::get('/live-cameras', [LiveCameraController::class, 'index'])->name('live-cameras');
+    // Fallback same-origin MJPEG proxy (?camera=CAM-2&ai=0). Prefer /cctv on iscvms.com.
     Route::get('/ai-parking/stream/{camera?}', [LiveCameraController::class, 'stream'])->name('ai-parking.stream');
     Route::get('/reports', [ReportController::class, 'index'])
         ->middleware('permission:view_reports')
@@ -359,6 +384,7 @@ Route::prefix('guard')->middleware(['auth', 'verified', 'granted', 'no.cache', '
     Route::get('/parking/status', [LiveCameraController::class, 'status'])->name('parking.status');
     Route::get('/access-logs', [AccessLogController::class, 'index'])->name('access-logs');
     Route::get('/access-logs/events', [AccessLogController::class, 'events'])->name('access-logs.events');
+    // CCTV: Guard Live Cameras + AI Parking (overlay) — see LiveCameraController docblock.
     Route::get('/live-cameras', [LiveCameraController::class, 'index'])->name('live-cameras');
     Route::get('/ai-parking', [LiveCameraController::class, 'aiMonitor'])->name('ai-parking');
     Route::post('/ai-parking/correct-plate', [LiveCameraController::class, 'correctPlate'])
@@ -403,6 +429,7 @@ Route::prefix('guard')->middleware(['auth', 'verified', 'granted', 'no.cache', '
     Route::get('/gate/status', [GateMonitorController::class, 'status'])->name('gate.status');
     Route::post('/gate/open', [GateMonitorController::class, 'open'])->middleware('throttle:20,1')->name('gate.open');
     Route::post('/gate/scan', [GateMonitorController::class, 'scan'])->middleware('throttle:30,1')->name('gate.scan');
+    Route::post('/gate/tap', [GateMonitorController::class, 'tap'])->middleware('throttle:60,1')->name('gate.tap');
     Route::get('/notifications', [GuardNotificationController::class, 'index'])->name('notifications');
     Route::post('/notifications/{action}', [GuardNotificationController::class, 'action'])->name('notifications.action');
     Route::get('/overnight-check', [OvernightParkingController::class, 'index'])->name('overnight-check');

@@ -1,4 +1,26 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Console/Commands/PurgeUserDataCommand.php
+| Class    : App\Console\Commands\PurgeUserDataCommand
+| Other project classes used by this file:
+|   App\Models\GateLog  →  app/Models/GateLog.php
+|   App\Models\Notification  →  app/Models/Notification.php
+|   App\Models\ParkingSlot  →  app/Models/ParkingSlot.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Models\UserSuspension  →  app/Models/UserSuspension.php
+|   App\Models\ViolationLog  →  app/Models/ViolationLog.php
+|   App\Services\SequenceService  →  app/Services/SequenceService.php
+| Public methods on this class: handle
+|
+|
+| How to follow this file
+| Class: App\Console\Commands\PurgeUserDataCommand.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Console\Commands;
 
@@ -21,6 +43,13 @@ class PurgeUserDataCommand extends Command
 
     protected $description = 'Remove all user data (users, notifications, logs) while keeping schema and reference data';
 
+    /**
+     * Class: App\Console\Commands\PurgeUserDataCommand.
+     *
+     * handle — Runs before the page.
+     *
+     * Lets the request through, or stops it.
+     */
     public function handle(): int
     {
         if (! $this->option('force') && ! $this->confirm('This will permanently delete all user accounts and related activity. Continue?')) {

@@ -1,3 +1,7 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : scripts/status-system.ps1
+# Type: script outside the website (run in a terminal, not in the browser).
+# The web app lives in app/ and routes/. Camera and RFID hardware live in hardware/.
 #Requires -Version 5.1
 <#
 .SYNOPSIS
@@ -52,7 +56,7 @@ foreach ($p in $ports) {
 
 # Camera feed to iscvms.com: SSH tunnel first, HTTPS uplink when the tunnel is down
 $tunnel = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
-    Where-Object { $_.Name -eq 'ssh.exe' -and $_.CommandLine -like '*18090:127.0.0.1:8090*' })
+    Where-Object { $_.Name -eq 'ssh.exe' -and $_.CommandLine -like '*18090:127.0.0.1:*' })
 $uplink = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
     Where-Object { $_.CommandLine -and $_.CommandLine -like '*camera_uplink.py*' })
 Write-StatusRow -Name 'Camera tunnel' -State $(if ($tunnel.Count) { 'Online' } else { 'Not running' }) -Detail 'optional; the uplink covers the live feed without it'

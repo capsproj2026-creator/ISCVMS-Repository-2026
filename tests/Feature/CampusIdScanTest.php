@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\CampusIdScanTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -9,12 +17,24 @@ use Tests\TestCase;
 
 class CampusIdScanTest extends TestCase
 {
+    /**
+     * Class: Tests\Feature\CampusIdScanTest.
+     *
+     * tearDown — Cleans up after this test.
+     */
     protected function tearDown(): void
     {
         Mockery::close();
         parent::tearDown();
     }
 
+    /**
+     * Class: Tests\Feature\CampusIdScanTest test_register_page_exposes_scan_status_element —
+     * Test register page exposes scan status element.
+     *
+     * test_register_page_exposes_scan_status_element — Test register page exposes scan status
+     * element.
+     */
     public function test_register_page_exposes_scan_status_element(): void
     {
         $this->get(route('register'))
@@ -23,6 +43,13 @@ class CampusIdScanTest extends TestCase
             ->assertDontSee('auto-fill your name and SN', false);
     }
 
+    /**
+     * Class: Tests\Feature\CampusIdScanTest.
+     *
+     * test_scan_endpoint_returns_parsed_fields — Test scan endpoint returns parsed fields.
+     * endpoint returns parsed fields.
+     *
+     */
     public function test_scan_endpoint_returns_parsed_fields(): void
     {
         $mock = Mockery::mock(CampusIdOcrService::class);
@@ -53,6 +80,14 @@ class CampusIdScanTest extends TestCase
             ]);
     }
 
+    /**
+     * Class: Tests\Feature\CampusIdScanTest.
+     *
+     * test_scan_endpoint_rejects_pdf_for_auto_scan — Test scan endpoint rejects pdf for auto
+     * scan endpoint rejects pdf for auto scan.
+     *
+     * scan.
+     */
     public function test_scan_endpoint_rejects_pdf_for_auto_scan(): void
     {
         $file = UploadedFile::fake()->create('campus-id.pdf', 100, 'application/pdf');

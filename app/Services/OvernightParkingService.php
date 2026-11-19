@@ -1,4 +1,26 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/OvernightParkingService.php
+| Class    : App\Services\OvernightParkingService
+| Other project classes used by this file:
+|   App\Models\GateLog  →  app/Models/GateLog.php
+|   App\Models\OvernightParkingRequest  →  app/Models/OvernightParkingRequest.php
+|   App\Models\User  →  app/Models/User.php
+| Other files that mention this class (3 of 3):
+|   app/Http/Controllers/OvernightParkingController.php
+|   app/Http/Controllers/User/OvernightParkingController.php
+|   tests/Feature/ParkingPolicyWorkflowTest.php
+| Public methods on this class: currentNight, isOvernightWindow, hasApprovalFor, approvedFor, vehiclesInsideCampus, overnightCheck, approvalBoard
+|
+|
+| How to follow this file
+| Class: App\Services\OvernightParkingService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
@@ -21,7 +43,14 @@ class OvernightParkingService
     private const LOOKBACK_DAYS = 14;
 
     /**
-     * Y-m-d of the night in progress (or tonight, during the day). Night D runs D 10:00 p.m. → D+1 5:00 a.m.
+     * Class: App\Services\OvernightParkingService.
+     *
+     * currentNight — Y-m-d of the night in progress (or tonight, during the day).
+     * (or tonight, during the day).
+     *
+     * Night D. runs D 10:00 p.m. → D+1 5:00 a.m.
+     *
+     * Used by: OvernightParkingController.php, ParkingPolicyWorkflowTest.php.
      */
     public function currentNight(?CarbonInterface $now = null): string
     {
@@ -32,6 +61,14 @@ class OvernightParkingService
             : $now->toDateString();
     }
 
+    /**
+     * Class: App\Services\OvernightParkingService.
+     *
+     * isOvernightWindow — Answers whether this is a overnight window.
+     * overnight window.
+     *
+     * Used by: ParkingPolicyWorkflowTest.php.
+     */
     public function isOvernightWindow(?CarbonInterface $now = null): bool
     {
         $now ??= ph_now();
@@ -39,13 +76,24 @@ class OvernightParkingService
         return $now->hour >= self::STARTS_AT_HOUR || $now->hour < self::ENDS_AT_HOUR;
     }
 
+    /**
+     * Class: App\Services\OvernightParkingService.
+     *
+     * hasApprovalFor — Answers whether this has
+     * approval for.
+     *
+     */
     public function hasApprovalFor(User $user, string $night): bool
     {
         return $this->approvedFor($night)->has((int) $user->id);
     }
 
     /**
-     * @return Collection<int, OvernightParkingRequest> keyed by user id
+     * Class: App\Services\OvernightParkingService.
+     *
+     * approvedFor — @return Collection<int, OvernightParkingRequest> keyed by user id.
+     * OvernightParkingRequest> keyed by user id.
+     *
      */
     public function approvedFor(string $night): Collection
     {
@@ -58,9 +106,13 @@ class OvernightParkingService
     }
 
     /**
-     * Registered vehicles whose latest granted gate event is an Entry.
+     * Class: App\Services\OvernightParkingService.
      *
-     * @return Collection<int, array{user: User, entered_at: CarbonInterface|null, gate: string}>
+     * vehiclesInsideCampus — Registered vehicles whose latest granted gate event is an.
+     * whose latest granted gate event is an.
+     *
+     * Entry. @return Collection<int, array{user: User, entered_at: CarbonInterface|null, gate:
+     * string}>.
      */
     public function vehiclesInsideCampus(): Collection
     {
@@ -99,9 +151,14 @@ class OvernightParkingService
     }
 
     /**
-     * Vehicles still inside campus for the current night, split by whether the GSU approved them.
+     * Class: App\Services\OvernightParkingService.
      *
-     * @return array{night: string, in_window: bool, approved: Collection, unapproved: Collection}
+     * overnightCheck — Vehicles still inside campus for the current night, split by whether the
+     * for the current night, split by whether the GSU approved them.
+     *
+     * GSU approved them.
+     *
+     * Used by: OvernightParkingController.php, ParkingPolicyWorkflowTest.php.
      */
     public function overnightCheck(): array
     {
@@ -123,13 +180,16 @@ class OvernightParkingService
     }
 
     /**
-     * Approved requests that still cover tonight or a later night, plus a plate lookup.
+     * Class: App\Services\OvernightParkingService.
      *
-     * @return array{
-     *     active: Collection<int, OvernightParkingRequest>,
-     *     plate: string,
-     *     result: ?array{state: string, requests: Collection<int, OvernightParkingRequest>}
-     * }
+     * approvalBoard — Approved requests that still cover tonight or a later night, plus a plate
+     * cover tonight or a later night, plus a plate lookup.
+     *
+     * lookup.
+     *
+     * }.
+     *
+     * Used by: OvernightParkingController.php.
      */
     public function approvalBoard(?string $plate): array
     {
@@ -174,6 +234,11 @@ class OvernightParkingService
         ];
     }
 
+    /**
+     * Class: App\Services\OvernightParkingService.
+     *
+     * compactPlate — Compact Plate.
+     */
     private function compactPlate(string $plate): string
     {
         return strtoupper((string) preg_replace('/[^A-Z0-9]/', '', $plate));

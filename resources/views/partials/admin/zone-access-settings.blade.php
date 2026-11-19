@@ -1,3 +1,16 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/partials/admin/zone-access-settings.blade.php
+Blade view name in PHP: view('partials.admin.zone-access-settings')
+Opened or included by:
+  resources/views/admin/parking-zone-access.blade.php
+
+
+How to follow this screen
+This is the HTML for view('partials.admin.zone-access-settings'). It is not a PHP class.
+Opened by resources/views/admin/parking-zone-access.blade.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @php
     $visibleZoneCount = $zones->filter(fn ($zone) => $zone->isVisibleToUsers())->count();
     $hiddenZoneCount = $zones->count() - $visibleZoneCount;

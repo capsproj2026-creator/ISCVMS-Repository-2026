@@ -1,3 +1,7 @@
+// FILE MAP — where this file lives and which classes it connects to
+// Location : resources/js/bootstrap.js
+// Mentioned or imported by:
+//   resources/js/app.js
 import axios from 'axios';
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
@@ -11,6 +15,9 @@ const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribut
 if (csrfToken) {
     window.axios.defaults.headers.common['X-CSRF-TOKEN'] = csrfToken;
 }
+
+// readXsrfCookie — a function in this file, not a class method.
+// Read Xsrf Cookie.
 
 function readXsrfCookie() {
     const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
@@ -42,6 +49,7 @@ window.whenEchoReady = function whenEchoReady(callback, timeoutMs = 15000) {
     }
 
     const started = Date.now();
+
     const onReady = () => {
         window.removeEventListener('echo:ready', onReady);
         if (window.Echo) {
@@ -66,6 +74,9 @@ window.whenEchoReady = function whenEchoReady(callback, timeoutMs = 15000) {
         }
     }, 50);
 };
+
+// meta — a function in this file, not a class method.
+// Meta.
 
 function meta(name) {
     return document.querySelector(`meta[name="${name}"]`)?.getAttribute('content') || '';

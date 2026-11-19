@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Unit\DarkModeCssTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Unit;
 
@@ -6,6 +14,11 @@ use PHPUnit\Framework\TestCase;
 
 class DarkModeCssTest extends TestCase
 {
+    /**
+     * Class: Tests\Unit\DarkModeCssTest.
+     *
+     * css — Css.
+     */
     private function css(): string
     {
         $path = dirname(__DIR__, 2).DIRECTORY_SEPARATOR.'resources'.DIRECTORY_SEPARATOR.'css'.DIRECTORY_SEPARATOR.'app.css';
@@ -14,6 +27,13 @@ class DarkModeCssTest extends TestCase
         return (string) file_get_contents($path);
     }
 
+    /**
+     * Class: Tests\Unit\DarkModeCssTest test_dark_mode_covers_tinted_surfaces_and_nested_panels
+     * — Test dark mode covers tinted surfaces and nested panels.
+     *
+     * test_dark_mode_covers_tinted_surfaces_and_nested_panels — Test dark mode covers tinted
+     * surfaces and nested panels.
+     */
     public function test_dark_mode_covers_tinted_surfaces_and_nested_panels(): void
     {
         $css = $this->css();

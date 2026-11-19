@@ -1,4 +1,26 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/AiParkingHealthService.php
+| Class    : App\Services\AiParkingHealthService
+| Other files that mention this class (7 of 7):
+|   app/Console/Commands/AiParkingCheckCommand.php
+|   app/Http/Controllers/LiveCameraController.php
+|   app/Services/AiCameraRegistry.php
+|   app/Services/AiParkingOccupancyService.php
+|   app/Services/IncidentClipService.php
+|   app/Services/SystemHealthService.php
+|   tests/Unit/IncidentClipServiceTest.php
+| Public methods on this class: streamBrowserUrl, viewerIsRemote, sameOriginStreamUrl, publicBrowserUrl, upstreamStreamUrl, upstreamStreamUrlLegacy, streamProxyRouteName, streamProxyUrl, serviceHealthUrl, pythonServiceBaseUrl, isStreamReachable, serviceHealthPayload, …
+|
+|
+| How to follow this file
+| Class: App\Services\AiParkingHealthService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
@@ -7,20 +29,20 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Probes the Python AI parking MJPEG service and per-camera online state.
+ * Class: App\Services\AiParkingHealthService.
  *
- * Side effects: short-lived Cache entries for /health and stream reachability.
- * Failure behavior: methods return false/null/degraded arrays — callers must not
- * treat a configured URL as Online without a successful probe.
- *
- * Dependencies: config('services.ai_parking.*'), AiCameraRegistry, HTTP client.
+ * Checks whether a camera stream is online and builds a browser-safe stream address.
+ * A local 127.0.0.1 address is rewritten to the public /cctv path.
+ * Do not download the endless .mjpg file to test it. Use the /health JSON check.
  */
 class AiParkingHealthService
 {
     /**
-     * URL for browser MJPEG tags.
+     * Class: App\Services\AiParkingHealthService.
      *
-     * @param  bool  $withAiOverlay  false = clean live feed; true = YOLO boxes + plates
+     * streamBrowserUrl — Stream Browser Url.
+     *
+     * Used by: LiveCameraController.php.
      */
     public function streamBrowserUrl(?string $cameraId = null, bool $withAiOverlay = true): ?string
     {
@@ -61,8 +83,14 @@ class AiParkingHealthService
     }
 
     /**
-     * True when the person viewing the page is not on this machine.
+     * Class: App\Services\AiParkingHealthService.
+     *
+     * viewerIsRemote — True when the person viewing the page is not on this machine.
+     * the page is not on this machine.
+     *
      * Their browser cannot open 127.0.0.1:8090, so the page must use this site.
+     *
+     * Used by: LiveCameraController.php.
      */
     public function viewerIsRemote(): bool
     {
@@ -75,6 +103,12 @@ class AiParkingHealthService
         return $host !== '' && ! in_array($host, ['127.0.0.1', 'localhost', '::1'], true);
     }
 
+    /**
+     * Class: App\Services\AiParkingHealthService.
+     *
+     * sameOriginStreamUrl — Same Origin Stream Url.
+     * stream url.
+     */
     public function sameOriginStreamUrl(?string $cameraId = null, bool $withAiOverlay = true): ?string
     {
         if ($this->upstreamStreamUrl($cameraId, $withAiOverlay) === null) {
@@ -91,8 +125,12 @@ class AiParkingHealthService
     }
 
     /**
-     * Rewrite a campus-PC stream address onto the public site path (/cctv/...).
-     * Leave local 127.0.0.1 URLs unchanged when no public base is configured.
+     * Class: App\Services\AiParkingHealthService.
+     *
+     * publicBrowserUrl — Rewrite a campus-PC stream address onto the public site path.
+     * address onto the public site path.
+     *
+     * (/cctv/...). Leave local 127.0.0.1 URLs unchanged when no public base is configured.
      */
     public function publicBrowserUrl(?string $upstream): ?string
     {
@@ -120,6 +158,14 @@ class AiParkingHealthService
         return $publicBase.$path.$suffix;
     }
 
+    /**
+     * Class: App\Services\AiParkingHealthService.
+     *
+     * upstreamStreamUrl — Upstream Stream Url.
+     * url.
+     *
+     * Used by: LiveCameraController.php, SystemHealthService.php.
+     */
     public function upstreamStreamUrl(?string $cameraId = null, bool $withAiOverlay = false): ?string
     {
         if ($cameraId) {
@@ -139,17 +185,33 @@ class AiParkingHealthService
         return $url !== '' ? $url : null;
     }
 
-    /** @deprecated use streamBrowserUrl($id, false) */
+    /**
+     * Class: App\Services\AiParkingHealthService.
+     *
+     * upstreamStreamUrlLegacy — Upstream Stream Url Legacy.
+     * stream url legacy.
+     */
     public function upstreamStreamUrlLegacy(?string $cameraId = null): ?string
     {
         return $this->upstreamStreamUrl($cameraId, false);
     }
 
+    /**
+     * Class: App\Services\AiParkingHealthService.
+     *
+     * streamProxyRouteName — Stream Proxy Route Name.
+     * route name.
+     */
     public function streamProxyRouteName(bool $isGuard): string
     {
         return $isGuard ? 'guard.ai-parking.stream' : 'admin.ai-parking.stream';
     }
 
+    /**
+     * Class: App\Services\AiParkingHealthService.
+     *
+     * streamProxyUrl — Stream Proxy Url.
+     */
     public function streamProxyUrl(bool $isGuard = true, ?string $cameraId = null, bool $withAiOverlay = true): ?string
     {
         if ($this->upstreamStreamUrl($cameraId, $withAiOverlay) === null) {
@@ -162,7 +224,14 @@ class AiParkingHealthService
     }
 
     /**
-     * Fast JSON health URL for the Python MJPEG service (never hit endless .mjpg).
+     * Class: App\Services\AiParkingHealthService.
+     *
+     * serviceHealthUrl — Fast JSON health URL for the Python MJPEG service (never hit endless.
+     * Python MJPEG service (never hit endless .
+     *
+     * Mjpg).
+     *
+     * Used by: SystemHealthService.php.
      */
     public function serviceHealthUrl(): ?string
     {
@@ -184,7 +253,14 @@ class AiParkingHealthService
     }
 
     /**
-     * Local Python MJPEG/OCR service origin (127.0.0.1 only).
+     * Class: App\Services\AiParkingHealthService.
+     *
+     * pythonServiceBaseUrl — Local Python MJPEG/OCR service origin (127.
+     * service origin (127.
+     *
+     * 0.0.1 only). IncidentClipService.php.
+     *
+     * Used by: LiveCameraController.php, AiParkingOccupancyService.php, IncidentClipService.php.
      */
     public function pythonServiceBaseUrl(): ?string
     {
@@ -202,6 +278,14 @@ class AiParkingHealthService
         return rtrim(str_replace('/health', '', $health), '/');
     }
 
+    /**
+     * Class: App\Services\AiParkingHealthService.
+     *
+     * isStreamReachable — Answers whether this is a stream reachable.
+     * stream reachable.
+     *
+     * Used by: AiParkingCheckCommand.php, SystemHealthService.php.
+     */
     public function isStreamReachable(?string $url = null): bool
     {
         // Prefer the lightweight /health JSON endpoint. Opening MJPEG with Http::get()
@@ -236,9 +320,14 @@ class AiParkingHealthService
     }
 
     /**
-     * Cached JSON body from the Python MJPEG service /health endpoint.
+     * Class: App\Services\AiParkingHealthService.
      *
-     * @return array<string, mixed>|null
+     * serviceHealthPayload — Cached JSON body from the Python MJPEG servicehealth endpoint.
+     * the Python MJPEG servicehealth endpoint.
+     *
+     * @return array<string, mixed>|null.
+     *
+     * Used by: SystemHealthService.php.
      */
     public function serviceHealthPayload(): ?array
     {
@@ -289,7 +378,9 @@ class AiParkingHealthService
     }
 
     /**
-     * @return list<string>
+     * Class: App\Services\AiParkingHealthService.
+     *
+     * healthProbeUrls — Health Probe Urls.
      */
     private function healthProbeUrls(string $healthUrl): array
     {
@@ -303,8 +394,18 @@ class AiParkingHealthService
     }
 
     /**
-     * True only when the AI service reports this camera's RTSP feed is live.
-     * Configured stream URLs / blank placeholder MJPEG frames do not count.
+     * Class: App\Services\AiParkingHealthService.
+     *
+     * isCameraOnline — True only when Pythonhealth reports this camera's RTSP feed is live
+     * reports this camera's RTSP feed is live has_frame alone is NOT enough (placeholder “RTSP
+     * reconnecting” still has frames).
+     *
+     * has_frame alone is NOT enough (placeholder “RTSP reconnecting” still has frames).
+     *
+     * LIVE badge on Live Cameras depends on this method. Null payload → false (AI down or cache
+     * miss).
+     *
+     * Used by: LiveCameraController.php, SystemHealthService.php.
      */
     public function isCameraOnline(?string $cameraId = null): bool
     {
@@ -337,6 +438,17 @@ class AiParkingHealthService
         return (bool) ($row['online'] ?? false);
     }
 
+    /**
+     * Class: App\Services\AiParkingHealthService.
+     *
+     * isIngestActive — True if Laravel still has a fresh occupancy snapshot for this camera.
+     * fresh occupancy snapshot for this camera.
+     *
+     * Stale window = AI_PARKING_INGEST_STALE_SECONDS (default 45). Stream can be online while
+     * ingest is stale (token/API base wrong).
+     *
+     * Used by: AiParkingCheckCommand.php, LiveCameraController.php.
+     */
     public function isIngestActive(?string $cameraId = null, ?int $maxAgeSeconds = null): bool
     {
         $maxAgeSeconds ??= (int) config('services.ai_parking.ingest_stale_seconds', 45);
@@ -355,9 +467,15 @@ class AiParkingHealthService
     }
 
     /**
-     * Page-load safe status: uses cached /health (no MJPEG probe).
+     * Class: App\Services\AiParkingHealthService.
      *
-     * @return array<string, mixed>
+     * statusFast — Page-load safe health blob for Live Cameras AI monitor (no MJPEG.
+     * Live Cameras AI monitor (no MJPEG.
+     *
+     * Probe). Safe for every request. Keys include live_stream_url (clean) and ai_stream_url
+     * (overlay). connected ≡ isCameraOnline(). @return array<string, mixed>.
+     *
+     * Used by: LiveCameraController.php.
      */
     public function statusFast(bool $isGuard = true, ?string $cameraId = null): array
     {
@@ -386,7 +504,9 @@ class AiParkingHealthService
     }
 
     /**
-     * @return array<string, mixed>
+     * Class: App\Services\AiParkingHealthService.
+     *
+     * status — Status.
      */
     public function status(bool $isGuard = true, ?string $cameraId = null, bool $probeStream = true): array
     {
@@ -418,7 +538,12 @@ class AiParkingHealthService
         ];
     }
     /**
-     * @return array<string, array<string, mixed>>
+     * Class: App\Services\AiParkingHealthService.
+     *
+     * statusAll — @return array<string, array<string,
+     * mixed>>.
+     *
+     * Used by: LiveCameraController.php, AiParkingOccupancyService.php.
      */
     public function statusAll(bool $isGuard = true, bool $probeStream = true): array
     {

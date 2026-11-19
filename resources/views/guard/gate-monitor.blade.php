@@ -1,3 +1,20 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/guard/gate-monitor.blade.php
+Blade view name in PHP: view('guard.gate-monitor')
+Opened or included by:
+  app/Http/Controllers/Guard/GateMonitorController.php
+Layout this view extends (@extends): layouts.guard
+Partials included by this view:
+  partials.shell.page-header  →  resources/views/partials/shell/page-header.blade.php
+  partials.shell.flash  →  resources/views/partials/shell/flash.blade.php
+
+
+How to follow this screen
+This is the HTML for view('guard.gate-monitor'). It is not a PHP class.
+Opened by app/Http/Controllers/Guard/GateMonitorController.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @extends('layouts.guard')
 
 @section('title', 'Live Gate Monitor')
@@ -194,7 +211,7 @@
                     <i data-lucide="scan" class="h-10 w-10"></i>
                 </div>
                 <h2 class="text-2xl font-bold text-gray-900 sm:text-3xl">Waiting for RFID...</h2>
-                <p class="mt-2 max-w-md text-sm text-gray-500 sm:text-base">System ready to scan RFID tags from the ESP32 / RC522 gate readers</p>
+                <p class="mt-2 max-w-md text-sm text-gray-500 sm:text-base">Tap the ID on the gate reader, or on a USB reader plugged into this computer.</p>
             </div>
 
             {{-- Active scan card --}}
@@ -434,7 +451,7 @@
 @push('scripts')
 <script>
     (() => {
-        const IDLE_MS = 5000; // Show scan card briefly, then return to Waiting for RFID…
+        const IDLE_MS = 12000; // Keep the person on screen long enough to read, then return to Waiting for RFID…
 
         const entries = document.getElementById('today-entries');
         const exits = document.getElementById('today-exits');
@@ -874,6 +891,7 @@
 
         const statusUrl = @json($gateStatusUrl ?? null);
         const openUrl = @json($gateOpenUrl ?? null);
+        const tapUrl = @json(route('guard.gate.tap'));
         const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
         const paintGates = (gates) => {
@@ -1002,9 +1020,13 @@
                 if (Array.isArray(data.recent_logs)) {
                     renderRecentLogs(data.recent_logs);
                 }
-                // HTTP fallback when Reverb/Echo drops — profile card still updates.
-                if (data.latest_scan?.id) {
-                    handleScan(data.latest_scan);
+                // Show the newest tap on the big card. Same id is ignored, so an
+                // old scan does not pop again on every poll.
+                const incoming = data.latest_scan?.id
+                    ? data.latest_scan
+                    : (Array.isArray(data.recent_logs) ? data.recent_logs[0] : null);
+                if (incoming?.id) {
+                    handleScan(incoming);
                 }
             } catch (e) {
                 setLaravelOnline(
@@ -1084,6 +1106,60 @@
 
         refreshGateHardware();
         window.setInterval(refreshGateHardware, 3000);
+
+        // USB keyboard-wedge reader: a tap types the card number very fast, then Enter.
+        // A person typing a plate is slower, so that still goes into the plate box.
+        let wedge = '';
+        let wedgeAt = 0;
+        const submitTap = async (uid) => {
+            if (!tapUrl || !uid) return;
+            try {
+                const res = await fetch(tapUrl, {
+                    method: 'POST',
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrf,
+                    },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ uid, direction: 'Entry' }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (data.latest_scan?.id) {
+                    handleScan(data.latest_scan);
+                    return;
+                }
+            } catch (e) {
+                // The next status poll will pick the row up if the server saved it.
+            }
+            refreshGateHardware();
+        };
+        document.addEventListener('keydown', (e) => {
+            const openModal = document.getElementById('gate-open-modal');
+            if (openModal && !openModal.classList.contains('hidden')) return;
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.key === 'Enter') {
+                const uid = wedge.toUpperCase();
+                wedge = '';
+                if (uid.length < 8) return;
+                e.preventDefault();
+                const plate = document.getElementById('manual-plate-number');
+                if (plate && document.activeElement === plate) {
+                    const typed = String(plate.value || '').toUpperCase().replace(/[^A-F0-9]/g, '');
+                    if (typed.endsWith(uid)) plate.value = '';
+                }
+                submitTap(uid);
+                return;
+            }
+            if (e.key.length !== 1 || !/^[0-9a-fA-F]$/.test(e.key)) {
+                wedge = '';
+                return;
+            }
+            const now = Date.now();
+            if (now - wedgeAt > 80) wedge = '';
+            wedgeAt = now;
+            wedge += e.key;
+        }, true);
     })();
 </script>
 @endpush

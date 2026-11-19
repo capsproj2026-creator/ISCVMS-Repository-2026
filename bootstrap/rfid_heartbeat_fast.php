@@ -1,9 +1,21 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 /**
- * Sub-millisecond RFID heartbeat — no Laravel/Mongo boot.
- * Expects POST /api/rfid/heartbeat with JSON {"gate_id":"GATE-IN-1"}
- * and X-RFID-TOKEN / Authorization: Bearer matching RFID_API_TOKEN in .env.
+ * Plain function in this file.
+ *
+ * heartbeat — no Laravel/Mongo boot.
+ *
+ * Sub-millisecond RFID . Expects with JSON {"gate_id":"GATE-IN-1"} and X-RFID-TOKEN /
+ * Authorization: Bearer matching RFID_API_TOKEN in .env.
+ *
+ * Route: POST /api/rfid/heartbeat.
  */
 
 declare(strict_types=1);
@@ -13,6 +25,11 @@ require __DIR__.'/gate_hardware_store.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
+/**
+ * rfid_fast_env — Rfid fast env.
+ *
+ * Plain function in this file . Returns (string) ($map[$key] ?? '').
+ */
 function rfid_fast_env(string $key): string
 {
     static $map = null;
@@ -43,6 +60,11 @@ function rfid_fast_env(string $key): string
     return (string) ($map[$key] ?? '');
 }
 
+/**
+ * rfid_fast_json — Rfid fast json.
+ *
+ * Plain function in this file.
+ */
 function rfid_fast_json(array $payload, int $status = 200): void
 {
     http_response_code($status);

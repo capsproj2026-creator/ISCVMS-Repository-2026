@@ -1,4 +1,27 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/SystemSettingService.php
+| Class    : App\Services\SystemSettingService
+| Other project classes used by this file:
+|   App\Models\SystemSetting  →  app/Models/SystemSetting.php
+| Other files that mention this class (6 of 6):
+|   app/Http/Controllers/Admin/SettingsController.php
+|   app/Http/Controllers/Guard/ViolationController.php
+|   app/Http/Controllers/OvernightParkingController.php
+|   app/Providers/AppServiceProvider.php
+|   app/Services/ViolationEnforcementService.php
+|   app/Services/ViolationPlateLinkService.php
+| Public methods on this class: defaults, all, get, bool, update, timezoneOptions
+|
+|
+| How to follow this file
+| Class: App\Services\SystemSettingService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
@@ -10,16 +33,14 @@ class SystemSettingService
     public const CACHE_KEY = 'system_settings.singleton';
 
     /**
-     * @return array{
-     *     campus_name: string,
-     *     timezone: string,
-     *     contact_email: string,
-     *     contact_phone: string,
-     *     auto_lock_on_3rd_violation: bool,
-     *     send_violation_notifications: bool,
-     *     enable_visitor_time_limits: bool,
-     *     require_photo_evidence: bool
-     * }
+     * Class: App\Services\SystemSettingService.
+     *
+     * defaults — @return array{ campus_name: string, timezone: string, contact_email:.
+     * timezone: string, contact_email:.
+     *
+     * String, contact_phone: string, auto_lock_on_3rd_violation: bool,
+     * send_violation_notifications: bool, enable_visitor_time_limits: bool,
+     * require_photo_evidence: bool }.
      */
     public function defaults(): array
     {
@@ -36,16 +57,13 @@ class SystemSettingService
     }
 
     /**
-     * @return array{
-     *     campus_name: string,
-     *     timezone: string,
-     *     contact_email: string,
-     *     contact_phone: string,
-     *     auto_lock_on_3rd_violation: bool,
-     *     send_violation_notifications: bool,
-     *     enable_visitor_time_limits: bool,
-     *     require_photo_evidence: bool
-     * }
+     * Class: App\Services\SystemSettingService.
+     *
+     * all — @return array{ campus_name: string, timezone: string, contact_email: string,.
+     * timezone: string, contact_email: string,.
+     *
+     * Contact_phone: string, auto_lock_on_3rd_violation: bool, send_violation_notifications:
+     * bool, enable_visitor_time_limits: bool, require_photo_evidence: bool }.
      */
     public function all(): array
     {
@@ -70,6 +88,16 @@ class SystemSettingService
         });
     }
 
+    /**
+     * Class: App\Services\SystemSettingService.
+     *
+     * get — Returns the the value.
+     *
+     * EndorsementController.php and 22 more.
+     *
+     * Used by: RetryPendingVerificationEmailsCommand.php, AccessLogController.php,
+     * EndorsementController.php, and 22 more.
+     */
     public function get(string $key, mixed $default = null): mixed
     {
         $all = $this->all();
@@ -77,13 +105,24 @@ class SystemSettingService
         return $all[$key] ?? $default;
     }
 
+    /**
+     * Class: App\Services\SystemSettingService.
+     *
+     * bool — ViolationEnforcementService.php and 1 more.
+     *
+     * Used by: ViolationController.php, OvernightParkingController.php,
+     * ViolationEnforcementService.php, and 1 more.
+     */
     public function bool(string $key, bool $default = false): bool
     {
         return (bool) $this->get($key, $default);
     }
 
     /**
-     * @param  array<string, mixed>  $attributes
+     * Class: App\Services\SystemSettingService.
+     *
+     * update — Saves edits from the form.
+     *
      */
     public function update(array $attributes): array
     {
@@ -117,7 +156,12 @@ class SystemSettingService
     }
 
     /**
-     * @return list<array{value: string, label: string}>
+     * Class: App\Services\SystemSettingService.
+     *
+     * timezoneOptions — @return list<array{value: string, label: string}>.
+     * string, label: string}>.
+     *
+     * Used by: SettingsController.php.
      */
     public function timezoneOptions(): array
     {

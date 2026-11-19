@@ -1,3 +1,16 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/partials/admin/settings-stalled-vehicles.blade.php
+Blade view name in PHP: view('partials.admin.settings-stalled-vehicles')
+Opened or included by:
+  resources/views/admin/settings.blade.php
+
+
+How to follow this screen
+This is the HTML for view('partials.admin.settings-stalled-vehicles'). It is not a PHP class.
+Opened by resources/views/admin/settings.blade.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 <div class="mb-6 overflow-hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div class="min-w-0">

@@ -1,8 +1,13 @@
-# AI Parking (YOLOv9 pretrained)
+# AI Parking / CCTV (YOLOv9 pretrained)
 
 Zone-level occupancy, slot polygons, violation rules, tracking, optional EasyOCR plates, Laravel ingest.
 
 Uses **Ultralytics pretrained YOLOv9** (COCO) — detects cars, motorcycles, buses, trucks.
+
+**Campus turnover:** see [`../README.md`](../README.md) for the full hardware map (gates + cameras).  
+Key process: `ai_parking_service.py` · uplink: `camera_uplink.py` · calibrate: `calibrate_zones.py`.
+
+**Default MJPEG port:** `AI_STREAM_PORT` in repo `.env` (this campus PC uses **8091** if 8090 is blocked).
 
 ## Pretrained model setup
 
@@ -32,11 +37,12 @@ Configure each camera in `.env` (`AI_CAMERA_1_*` … `AI_CAMERA_3_*`).
 | CAM-AI-2 (Tapo C310) | `/stream1` | 3 Duran Hall |
 | CAM-AI-3 (Tapo C310) | `/stream1` | mapped in `.env` (`AI_CAMERA_3_AREA_ID`) |
 
-Python starts one worker thread pair per camera (preview + YOLO). Shared model lock; RTSP reconnect is isolated. MJPEG paths:
+Python starts one worker thread pair per camera (preview + YOLO). Shared model lock; RTSP reconnect is isolated. MJPEG paths (replace 8091 with your `AI_STREAM_PORT`):
 
-- `http://127.0.0.1:8090/stream.mjpg` (CAM-AI-1)
-- `http://127.0.0.1:8090/CAM-AI-2/stream.mjpg`
-- `http://127.0.0.1:8090/CAM-AI-3/stream.mjpg`
+- `http://127.0.0.1:8091/health`
+- `http://127.0.0.1:8091/stream.mjpg` (CAM-1)
+- `http://127.0.0.1:8091/CAM-2/stream.mjpg`
+- `http://127.0.0.1:8091/CAM-3/stream.mjpg`
 
 Seed campus lots (not the old AI test lots):
 

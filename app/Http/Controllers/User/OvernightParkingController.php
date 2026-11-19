@@ -1,4 +1,32 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/User/OvernightParkingController.php
+| Class    : App\Http\Controllers\User\OvernightParkingController
+| URLs that call this class (open the route file and find the path):
+|   GET /user/overnight-parking → index() | name: user.overnight-parking | role: Student,Staff | routes/web.php
+|   POST /user/overnight-parking → store() | name: user.overnight-parking.store | role: Student,Staff | routes/web.php
+|   POST /user/overnight-parking/{id}/cancel → cancel() | name: user.overnight-parking.cancel | role: Student,Staff | routes/web.php
+| Views or Blade templates this class opens or includes:
+|   user.overnight-parking  →  resources/views/user/overnight-parking.blade.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Models\OvernightParkingRequest  →  app/Models/OvernightParkingRequest.php
+|   App\Models\ParkingArea  →  app/Models/ParkingArea.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Services\NavigationService  →  app/Services/NavigationService.php
+|   App\Services\OvernightParkingService  →  app/Services/OvernightParkingService.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\User\OvernightParkingController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\User;
 
@@ -19,6 +47,13 @@ class OvernightParkingController extends Controller
 {
     private const MAX_NIGHTS = 14;
 
+    /**
+     * Class: App\Http\Controllers\User\OvernightParkingController.
+     *
+     * index — Opens the overnight parking page.
+     *
+     * Route: GET /user/overnight-parking (user.overnight-parking), Student,Staff only.
+     */
     public function index(Request $request, OvernightParkingService $overnight): View
     {
         $user = $this->staffOrAbort($request);
@@ -36,6 +71,13 @@ class OvernightParkingController extends Controller
         ]);
     }
 
+    /**
+     * Class: App\Http\Controllers\User\OvernightParkingController.
+     *
+     * store — Saves what was submitted on the form. submitted on the form.
+     *
+     * Route: POST /user/overnight-parking (user.overnight-parking.store), Student,Staff only.
+     */
     public function store(Request $request, OvernightParkingService $overnight): RedirectResponse
     {
         $user = $this->staffOrAbort($request);
@@ -94,6 +136,16 @@ class OvernightParkingController extends Controller
             ->with('success', 'Request sent to the GSU. You will be notified once it is reviewed.');
     }
 
+    /**
+     * Class: App\Http\Controllers\User\OvernightParkingController.
+     *
+     * cancel — Answers whether this can cancel.
+     *
+     * Used by: web.php.
+     *
+     * Route: POST /user/overnight-parking/{id}/cancel (user.overnight-parking.cancel),
+     * Student,Staff only.
+     */
     public function cancel(Request $request, int $id): RedirectResponse
     {
         $user = $this->staffOrAbort($request);
@@ -112,6 +164,12 @@ class OvernightParkingController extends Controller
         return back()->with('success', 'Overnight parking request cancelled.');
     }
 
+    /**
+     * Class: App\Http\Controllers\User\OvernightParkingController.
+     *
+     * staffOrAbort — Staff Or Abort.
+     * or abort.
+     */
     private function staffOrAbort(Request $request): User
     {
         $user = $request->user();

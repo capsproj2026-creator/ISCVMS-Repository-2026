@@ -1,4 +1,21 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : routes/api.php
+| Hardware API routes are listed here. Laravel adds the /api prefix (wired in bootstrap/app.php).
+|   POST /api/rfid/scan|heartbeat|enroll  → app/Http/Controllers/Api/RfidGateController.php
+|   POST /api/ai-parking/occupancy|events|plate-lookup  → app/Http/Controllers/Api/AiParkingController.php
+|   POST /api/visitor/pre-register/google  → VisitorGoogleFormWebhookController
+| Called by the ESP32 firmware (hardware/arduino, hardware/esp32_rfid_*) and by hardware/ai_parking/*.py. Controller classes: RfidGateController, AiParkingController, VisitorGoogleFormWebhookController.
+|
+|
+| How to follow this file
+| Class: anonymous class in routes/api.php.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 use App\Http\Controllers\Api\AiParkingController;
 use App\Http\Controllers\Api\RfidGateController;

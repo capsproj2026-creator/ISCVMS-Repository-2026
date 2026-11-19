@@ -1,4 +1,18 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Console/Commands/EnsureMongoIndexes.php
+| Class    : App\Console\Commands\EnsureMongoIndexes
+| Public methods on this class: handle
+|
+|
+| How to follow this file
+| Class: App\Console\Commands\EnsureMongoIndexes.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Console\Commands;
 
@@ -12,6 +26,13 @@ class EnsureMongoIndexes extends Command
 
     protected $description = 'Create MongoDB indexes for RFID / gate / violation query performance';
 
+    /**
+     * Class: App\Console\Commands\EnsureMongoIndexes.
+     *
+     * handle — Runs before the page.
+     *
+     * Lets the request through, or stops it.
+     */
     public function handle(): int
     {
         try {

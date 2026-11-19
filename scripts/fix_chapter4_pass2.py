@@ -1,3 +1,7 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : scripts/fix_chapter4_pass2.py
+# Type: script outside the website (run in a terminal, not in the browser).
+# The web app lives in app/ and routes/. Camera and RFID hardware live in hardware/.
 """Second-pass fixes for Chapter 4.docx."""
 
 from pathlib import Path
@@ -10,6 +14,9 @@ from docx.text.paragraph import Paragraph
 CHAPTER4 = Path(r"c:\Users\sabat\OneDrive\Documents\HaverField Capstone\Ongoing chapter\Chapter 4.docx")
 
 
+# insert_paragraph_after — a function in this file, not a class method.
+# Insert paragraph after.
+
 def insert_paragraph_after(paragraph: Paragraph, text: str = "", style: str | None = None) -> Paragraph:
     new_p = OxmlElement("w:p")
     paragraph._p.addnext(new_p)
@@ -21,10 +28,16 @@ def insert_paragraph_after(paragraph: Paragraph, text: str = "", style: str | No
     return new_para
 
 
+# move_element_before — a function in this file, not a class method.
+# Move element before.
+
 def move_element_before(moving: Paragraph, target: Paragraph) -> None:
     moving._element.getparent().remove(moving._element)
     target._element.addprevious(moving._element)
 
+
+# main — a function in this file, not a class method.
+# Starts the program. Follow the lines below from top to bottom.
 
 def main() -> None:
     doc = Document(str(CHAPTER4))

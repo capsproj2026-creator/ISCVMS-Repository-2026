@@ -1,3 +1,9 @@
+// FILE MAP — where this file lives and which classes it connects to
+// Location : hardware/esp32_rfid_enroll/rfid_enroll_config.example.h
+// Mentioned by:
+//   hardware/esp32_rfid_enroll/esp32_rfid_enroll.ino
+//   hardware/esp32_rfid_enroll/rfid_enroll_config.h
+// RFID gate firmware calls POST /api/rfid/* (routes/api.php → class RfidGateController).
 /**
  * Copy to rfid_enroll_config.h and edit before flashing.
  * rfid_enroll_config.h is gitignored — never commit Wi-Fi passwords or tokens.
@@ -10,9 +16,9 @@
 #define WIFI_SSID     "YOUR_WIFI_NAME"
 #define WIFI_PASSWORD "YOUR_WIFI_PASSWORD"
 
-#define API_HOST       "www.iscvms.com"
+#define API_HOST       "iscvms.com"
 #define API_PORT       443
-#define API_BASE       "https://www.iscvms.com"
+#define API_BASE       "https://iscvms.com"
 #define RFID_API_TOKEN "YOUR_RFID_API_TOKEN"
 
 // Ignore the same card while it is still sitting on the reader.

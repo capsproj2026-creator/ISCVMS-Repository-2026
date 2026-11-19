@@ -1,3 +1,16 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/components/portal/nav-item.blade.php
+Blade view name in PHP: view('components.portal.nav-item')
+Blade component. Used as <x-portal.nav-item> by:
+  resources/views/layouts/partials/sidebar-nav.blade.php
+
+
+How to follow this screen
+This is the HTML for view('components.portal.nav-item'). It is not a PHP class.
+A controller returns this view. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @props([
     'href' => '#',
     'icon' => 'circle',

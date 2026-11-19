@@ -1,4 +1,33 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/Auth/EmailVerificationController.php
+| Class    : App\Http\Controllers\Auth\EmailVerificationController
+| URLs that call this class (open the route file and find the path):
+|   GET /email/resend → resendForm() | name: verification.resend | routes/web.php
+|   POST /email/resend → resend() | name: verification.resend.send | routes/web.php
+|   GET /email/verify → notice() | name: verification.notice | routes/web.php
+|   GET /email/verify/{id}/{hash} → verify() | name: verification.verify | routes/web.php
+|   POST /email/verification-notification → send() | name: verification.send | routes/web.php
+| Views or Blade templates this class opens or includes:
+|   auth.verify-email  →  resources/views/auth/verify-email.blade.php
+|   auth.resend-verification  →  resources/views/auth/resend-verification.blade.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Models\Notification  →  app/Models/Notification.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Services\NavigationService  →  app/Services/NavigationService.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\Auth\EmailVerificationController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\Auth;
 
@@ -15,7 +44,13 @@ use Illuminate\View\View;
 class EmailVerificationController extends Controller
 {
     /**
-     * Show the "verify your email" notice after registration or login.
+     * Class: App\Http\Controllers\Auth\EmailVerificationController.
+     *
+     * notice — Show the "verify your email" notice after registration or login.
+     *
+     * Route: GET /email/verify (verification.notice).
+     *
+     * Used by: web.php.
      */
     public function notice(Request $request): View|RedirectResponse
     {
@@ -42,7 +77,13 @@ class EmailVerificationController extends Controller
     }
 
     /**
-     * Handle the signed verification link from the email.
+     * Class: App\Http\Controllers\Auth\EmailVerificationController.
+     *
+     * verify — Handle the signed verification link from the email.
+     *
+     * Route: GET /email/verify/{id}/{hash} (verification.verify).
+     *
+     * Used by: web.php, routes/web.php.
      */
     public function verify(EmailVerificationRequest $request): RedirectResponse
     {
@@ -79,7 +120,17 @@ class EmailVerificationController extends Controller
     }
 
     /**
-     * Resend the Laravel verification email (signed link).
+     * Class: App\Http\Controllers\Auth\EmailVerificationController.
+     *
+     * send — Sends the this.
+     *
+     * Resend the Laravel verification email (signed link). ForgotPasswordController.php and 5
+     * more.
+     *
+     * Route: POST /email/verification-notification (verification.send).
+     *
+     * Used by: TestMailCommand.php, RegistrationController.php, routes/web.php,
+     * ForgotPasswordController.php, and 5 more.
      */
     public function send(Request $request): RedirectResponse
     {
@@ -100,7 +151,14 @@ class EmailVerificationController extends Controller
     }
 
     /**
-     * Signed-out form: request a fresh verification link by email address.
+     * Class: App\Http\Controllers\Auth\EmailVerificationController.
+     *
+     * resendForm — Signed-out form: request a fresh verification link by email address.
+     * form.
+     *
+     * Route: GET /email/resend (verification.resend).
+     *
+     * Used by: web.php, routes/web.php.
      */
     public function resendForm(): View
     {
@@ -108,8 +166,15 @@ class EmailVerificationController extends Controller
     }
 
     /**
-     * Send a new verification link without signing in.
-     * Always answers the same way so the form cannot be used to probe accounts.
+     * Class: App\Http\Controllers\Auth\EmailVerificationController.
+     *
+     * resend — Send a new verification link without signing in. Always answers the same way so
+     *
+     * the form cannot be used to probe accounts.
+     *
+     * Route: POST /email/resend (verification.resend.send).
+     *
+     * Used by: web.php, routes/web.php.
      */
     public function resend(Request $request): RedirectResponse
     {

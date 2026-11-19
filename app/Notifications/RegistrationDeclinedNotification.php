@@ -1,4 +1,18 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Notifications/RegistrationDeclinedNotification.php
+| Class    : App\Notifications\RegistrationDeclinedNotification
+| Public methods on this class: via, toMail
+|
+|
+| How to follow this file
+| Class: App\Notifications\RegistrationDeclinedNotification.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Notifications;
 
@@ -10,16 +24,32 @@ class RegistrationDeclinedNotification extends Notification
 {
     use Queueable;
 
+    /**
+     * Class: App\Notifications\RegistrationDeclinedNotification.
+     *
+     * __construct — Sets up a new RegistrationDeclinedNotification object with the values passed
+     * in.
+     */
     public function __construct(
         private readonly string $roleName,
     ) {
     }
 
+    /**
+     * Class: App\Notifications\RegistrationDeclinedNotification.
+     *
+     * via — Via.
+     */
     public function via(object $notifiable): array
     {
         return ['mail'];
     }
 
+    /**
+     * Class: App\Notifications\RegistrationDeclinedNotification.
+     *
+     * toMail — To Mail.
+     */
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)

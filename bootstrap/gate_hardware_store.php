@@ -1,4 +1,11 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 /**
  * File-backed gate hardware state shared by:
@@ -20,6 +27,13 @@ const GATE_HW_GATES = [
     'GATE-OUT-1' => 'Exit',
 ];
 
+/**
+ * gate_hw_storage_dir — Gate hw storage dir.
+ *
+ * Plain function in this file.
+ *
+ * Used by: RfidGateApiTest.php.
+ */
 function gate_hw_storage_dir(): string
 {
     $root = dirname(__DIR__);
@@ -37,6 +51,13 @@ function gate_hw_storage_dir(): string
     return $dir;
 }
 
+/**
+ * gate_hw_normalize_id — Gate hw normalize id.
+ *
+ * Plain function in this file . Returns the value computed in the code below.
+ *
+ * Used by: GateHardwareService.php.
+ */
 function gate_hw_normalize_id(string $gateId): ?string
 {
     $id = strtoupper(trim($gateId));
@@ -44,13 +65,20 @@ function gate_hw_normalize_id(string $gateId): ?string
     return array_key_exists($id, GATE_HW_GATES) ? $id : null;
 }
 
+/**
+ * gate_hw_path — Gate hw path.
+ *
+ * Plain function in this file . Returns the value computed in the code below.
+ */
 function gate_hw_path(string $gateId): string
 {
     return gate_hw_storage_dir().DIRECTORY_SEPARATOR.$gateId.'.json';
 }
 
 /**
- * @return array{seen_at: int|null, open: array<string, mixed>|null}
+ * gate_hw_read — @return array{seen_at: int|null, open: array<string, mixed>|null} /.
+ *
+ * Plain function in this file /.
  */
 function gate_hw_read(string $gateId): array
 {
@@ -88,7 +116,9 @@ function gate_hw_read(string $gateId): array
 }
 
 /**
- * @param  array{seen_at: int|null, open: array<string, mixed>|null}  $state
+ * gate_hw_write — @param array{seen_at: int|null, open: array<string, mixed>|null}.
+ *
+ * Plain function in this file . $state /.
  */
 function gate_hw_write(string $gateId, array $state): void
 {
@@ -110,7 +140,11 @@ function gate_hw_write(string $gateId, array $state): void
 }
 
 /**
- * @return array{ok: bool, gate_id: string, open: bool, command: string|null, hold_ms: int|null, open_id: string|null, message?: string}
+ * gate_hw_heartbeat — @return array{ok: bool, gate_id: string, open: bool, command:.
+ *
+ * Plain function in this file /.
+ *
+ * Used by: GateHardwareService.php, rfid_heartbeat_fast.php.
  */
 function gate_hw_heartbeat(string $gateId): array
 {
@@ -159,7 +193,11 @@ function gate_hw_heartbeat(string $gateId): array
 }
 
 /**
- * @param  array<string, mixed>  $payload
+ * gate_hw_store_open — @param array<string, mixed> $payload /.
+ *
+ * Plain function in this file.
+ *
+ * Used by: GateHardwareService.php.
  */
 function gate_hw_store_open(string $gateId, array $payload): bool
 {
@@ -181,6 +219,14 @@ function gate_hw_store_open(string $gateId, array $payload): bool
     return true;
 }
 
+/**
+ * gate_hw_is_online — Gate hw is online.
+ *
+ * Plain function in this file . Returns false or the value computed in the code below,
+ * depending on the check in the code below.
+ *
+ * Used by: GateHardwareService.php.
+ */
 function gate_hw_is_online(string $gateId): bool
 {
     $id = gate_hw_normalize_id($gateId);
@@ -193,6 +239,14 @@ function gate_hw_is_online(string $gateId): bool
     return is_int($seen) && (time() - $seen) <= GATE_HW_ONLINE_AFTER_SEC;
 }
 
+/**
+ * gate_hw_has_pending_open — Gate hw has pending open.
+ *
+ * Plain function in this file . Returns false or is_array(gate_hw_read($id)['open']),
+ * depending on the check in the code below.
+ *
+ * Used by: GateHardwareService.php.
+ */
 function gate_hw_has_pending_open(string $gateId): bool
 {
     $id = gate_hw_normalize_id($gateId);
@@ -203,6 +257,14 @@ function gate_hw_has_pending_open(string $gateId): bool
     return is_array(gate_hw_read($id)['open']);
 }
 
+/**
+ * gate_hw_last_seen_at — Gate hw last seen at.
+ *
+ * Plain function in this file . Returns null or gate_hw_read($id)['seen_at'], depending on
+ * the check in the code below.
+ *
+ * Used by: GateHardwareService.php.
+ */
 function gate_hw_last_seen_at(string $gateId): ?int
 {
     $id = gate_hw_normalize_id($gateId);

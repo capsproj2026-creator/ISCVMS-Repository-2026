@@ -1,4 +1,23 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Events/AiParkingRealtime.php
+| Class    : App\Events\AiParkingRealtime
+| Other files that mention this class (4 of 4):
+|   app/Http/Controllers/LiveCameraController.php
+|   app/Services/AiParkingViolationService.php
+|   resources/views/guard/ai-parking-monitor.blade.php
+|   tests/Feature/AiParkingRealtimeTest.php
+| Public methods on this class: broadcastOn, broadcastAs, broadcastWith
+|
+|
+| How to follow this file
+| Class: App\Events\AiParkingRealtime.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Events;
 
@@ -50,7 +69,9 @@ class AiParkingRealtime implements ShouldBroadcastNow
     public const EVENT_VIOLATION_NOTIFICATION_SENT = 'violation_notification_sent';
 
     /**
-     * @param  array<string, mixed>  $data
+     * Class: App\Events\AiParkingRealtime.
+     *
+     * __construct — Fills in a new object with the values it needs.
      */
     public function __construct(
         public string $eventName,
@@ -61,7 +82,11 @@ class AiParkingRealtime implements ShouldBroadcastNow
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * Class: App\Events\AiParkingRealtime.
+     *
+     * Emit — AiParkingRealtimeTest.php.
+     *
+     * Used by: LiveCameraController.php, AiParkingViolationService.php, AiParkingRealtimeTest.php.
      */
     public static function emit(string $eventName, array $data = []): void
     {
@@ -73,7 +98,9 @@ class AiParkingRealtime implements ShouldBroadcastNow
     }
 
     /**
-     * @return array<int, PrivateChannel>
+     * Class: App\Events\AiParkingRealtime.
+     *
+     * broadcastOn — Broadcast on.
      */
     public function broadcastOn(): array
     {
@@ -82,13 +109,24 @@ class AiParkingRealtime implements ShouldBroadcastNow
         ];
     }
 
+    /**
+     * Class: App\Events\AiParkingRealtime.
+     *
+     * broadcastAs — Broadcast As.
+     *
+     * Returns 'AiParkingRealtime'.
+     */
     public function broadcastAs(): string
     {
         return 'AiParkingRealtime';
     }
 
     /**
-     * @return array{event: string, timestamp: string, data: array<string, mixed>}
+     * Class: App\Events\AiParkingRealtime.
+     *
+     * broadcastWith — @return array{event: string, timestamp: string, data: array<string,.
+     *
+     * Mixed>}.
      */
     public function broadcastWith(): array
     {

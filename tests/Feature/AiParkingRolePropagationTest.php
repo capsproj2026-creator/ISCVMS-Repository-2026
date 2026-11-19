@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\AiParkingRolePropagationTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -31,6 +39,12 @@ class AiParkingRolePropagationTest extends TestCase
 
     private ?User $student = null;
 
+    /**
+     * Class: Tests\Feature\AiParkingRolePropagationTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -76,6 +90,11 @@ class AiParkingRolePropagationTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingRolePropagationTest.
+     *
+     * tearDown — Cleans up after this test.
+     */
     protected function tearDown(): void
     {
         try {
@@ -90,6 +109,11 @@ class AiParkingRolePropagationTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingRolePropagationTest.
+     *
+     * seedLots — Fills in the sample lots.
+     */
     private function seedLots(): void
     {
         ParkingArea::query()->updateOrCreate(
@@ -135,6 +159,13 @@ class AiParkingRolePropagationTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingRolePropagationTest
+     * test_cam1_and_cam2_occupancy_updates_admin_guard_and_staff_parking_status — Test cam1 and
+     * cam2 occupancy updates admin guard and staff parking status.
+     *
+     * cam2 occupancy updates admin guard and staff parking status.
+     */
     public function test_cam1_and_cam2_occupancy_updates_admin_guard_and_staff_parking_status(): void
     {
         $this->withHeaders(['X-AI-TOKEN' => self::TOKEN])

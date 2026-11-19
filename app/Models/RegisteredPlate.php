@@ -1,4 +1,22 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Models/RegisteredPlate.php
+| Class    : App\Models\RegisteredPlate
+| Other files that mention this class (3 of 3):
+|   app/Services/GateLogService.php
+|   app/Services/RegisteredPlateService.php
+|   app/Support/PlateLookup.php
+| Public methods on this class: vehicleType
+|
+|
+| How to follow this file
+| Class: App\Models\RegisteredPlate.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Models;
 
@@ -38,6 +56,11 @@ class RegisteredPlate extends MongoModel
         'is_primary',
     ];
 
+    /**
+     * Class: App\Models\RegisteredPlate.
+     *
+     * casts — Tells Laravel how to read these saved fields.
+     */
     protected function casts(): array
     {
         return [
@@ -49,6 +72,13 @@ class RegisteredPlate extends MongoModel
         ];
     }
 
+    /**
+     * Class: App\Models\RegisteredPlate.
+     *
+     * vehicleType — Links this record to its Vehicle.
+     *
+     * Use it when you need that related record.
+     */
     public function vehicleType(): BelongsTo
     {
         return $this->belongsTo(Vehicle::class, 'vehicle_id');

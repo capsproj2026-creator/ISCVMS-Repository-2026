@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Unit\LicenseParserTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Unit;
 
@@ -9,12 +17,25 @@ class LicenseParserTest extends TestCase
 {
     private LicenseParser $parser;
 
+    /**
+     * Class: Tests\Unit\LicenseParserTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
         $this->parser = new LicenseParser;
     }
 
+    /**
+     * Class: Tests\Unit\LicenseParserTest
+     * test_reads_last_first_middle_when_each_part_is_separated_by_a_comma — Test reads last
+     * first middle when each part is separated by a comma.
+     *
+     * first middle when each part is separated by a comma.
+     */
     public function test_reads_last_first_middle_when_each_part_is_separated_by_a_comma(): void
     {
         $result = $this->parser->parse([
@@ -25,6 +46,13 @@ class LicenseParserTest extends TestCase
         $this->assertSame('Joshua Fuertes Sabater', $result['full_name']);
     }
 
+    /**
+     * Class: Tests\Unit\LicenseParserTest
+     * test_reads_compound_surname_with_a_separate_middle_name — Test reads compound surname with
+     * a separate middle name.
+     *
+     * a separate middle name.
+     */
     public function test_reads_compound_surname_with_a_separate_middle_name(): void
     {
         $result = $this->parser->parse([
@@ -35,6 +63,14 @@ class LicenseParserTest extends TestCase
         $this->assertSame('Juan Santos Dela Cruz', $result['full_name']);
     }
 
+    /**
+     * Class: Tests\Unit\LicenseParserTest.
+     *
+     * test_parses_philippine_drivers_license_fields — Test parses philippine drivers license
+     * parses philippine drivers license fields.
+     *
+     * fields.
+     */
     public function test_parses_philippine_drivers_license_fields(): void
     {
         $result = $this->parser->parse([
@@ -55,6 +91,13 @@ class LicenseParserTest extends TestCase
         $this->assertSame([], $result['warnings']);
     }
 
+    /**
+     * Class: Tests\Unit\LicenseParserTest test_extracts_optional_plate_when_printed_on_license —
+     * Test extracts optional plate when printed on license.
+     *
+     * test_extracts_optional_plate_when_printed_on_license — Test extracts optional plate when
+     * printed on license.
+     */
     public function test_extracts_optional_plate_when_printed_on_license(): void
     {
         $result = $this->parser->parse([
@@ -68,6 +111,13 @@ class LicenseParserTest extends TestCase
         $this->assertSame('N01-12-345678', $result['driver_license_number']);
     }
 
+    /**
+     * Class: Tests\Unit\LicenseParserTest.
+     *
+     * test_reads_multiline_address_below_the_name — Test reads multiline address below the name.
+     * reads multiline address below the name.
+     *
+     */
     public function test_reads_multiline_address_below_the_name(): void
     {
         $result = $this->parser->parse([
@@ -86,6 +136,13 @@ class LicenseParserTest extends TestCase
         $this->assertStringContainsString('CAMARINES SUR', $result['address']);
     }
 
+    /**
+     * Class: Tests\Unit\LicenseParserTest test_reads_address_when_label_is_on_its_own_line —
+     * Test reads address when label is on its own line.
+     *
+     * test_reads_address_when_label_is_on_its_own_line — Test reads address when label is on its
+     * own line.
+     */
     public function test_reads_address_when_label_is_on_its_own_line(): void
     {
         $result = $this->parser->parse([
@@ -102,6 +159,14 @@ class LicenseParserTest extends TestCase
         $this->assertStringContainsString('CAMARINES SUR', $result['address']);
     }
 
+    /**
+     * Class: Tests\Unit\LicenseParserTest.
+     *
+     * test_warns_when_contact_and_license_are_missing — Test warns when contact and license are
+     * warns when contact and license are missing.
+     *
+     * missing.
+     */
     public function test_warns_when_contact_and_license_are_missing(): void
     {
         $result = $this->parser->parse([
@@ -114,6 +179,13 @@ class LicenseParserTest extends TestCase
         $this->assertNotEmpty($result['warnings']);
     }
 
+    /**
+     * Class: Tests\Unit\LicenseParserTest test_parses_sample_non_professional_front_layout —
+     * Test parses sample non professional front layout.
+     *
+     * test_parses_sample_non_professional_front_layout — Test parses sample non professional
+     * front layout.
+     */
     public function test_parses_sample_non_professional_front_layout(): void
     {
         $result = $this->parser->parse([
@@ -159,6 +231,14 @@ class LicenseParserTest extends TestCase
         $this->assertStringContainsString('STREET NAME', $result['address']);
     }
 
+    /**
+     * Class: Tests\Unit\LicenseParserTest.
+     *
+     * test_dedupes_overlapping_ocr_address_fragments — Test dedupes overlapping ocr address
+     * dedupes overlapping ocr address fragments.
+     *
+     * fragments.
+     */
     public function test_dedupes_overlapping_ocr_address_fragments(): void
     {
         $result = $this->parser->parse([
@@ -177,6 +257,13 @@ class LicenseParserTest extends TestCase
         $this->assertSame([], $result['warnings']);
     }
 
+    /**
+     * Class: Tests\Unit\LicenseParserTest
+     * test_reads_license_number_when_ocr_glues_it_to_expiration — Test reads license number when
+     * ocr glues it to expiration.
+     *
+     * ocr glues it to expiration.
+     */
     public function test_reads_license_number_when_ocr_glues_it_to_expiration(): void
     {
         $result = $this->parser->parse([
@@ -188,6 +275,13 @@ class LicenseParserTest extends TestCase
         $this->assertSame('N03-12-123456', $result['driver_license_number']);
     }
 
+    /**
+     * Class: Tests\Unit\LicenseParserTest.
+     *
+     * test_reads_licenseno_label_on_its_own_line — Test reads licenseno label on its own line.
+     * reads licenseno label on its own line.
+     *
+     */
     public function test_reads_licenseno_label_on_its_own_line(): void
     {
         $result = $this->parser->parse([
@@ -198,6 +292,13 @@ class LicenseParserTest extends TestCase
         $this->assertSame('N01-12-345678', $result['driver_license_number']);
     }
 
+    /**
+     * Class: Tests\Unit\LicenseParserTest
+     * test_reads_licenseno_same_line_with_spaces_instead_of_hyphens — Test reads licenseno same
+     * line with spaces instead of hyphens.
+     *
+     * line with spaces instead of hyphens.
+     */
     public function test_reads_licenseno_same_line_with_spaces_instead_of_hyphens(): void
     {
         $result = $this->parser->parse([
@@ -207,6 +308,13 @@ class LicenseParserTest extends TestCase
         $this->assertSame('N01-12-345678', $result['driver_license_number']);
     }
 
+    /**
+     * Class: Tests\Unit\LicenseParserTest test_reads_compact_license_number_without_separators —
+     * Test reads compact license number without separators.
+     *
+     * test_reads_compact_license_number_without_separators — Test reads compact license number
+     * without separators.
+     */
     public function test_reads_compact_license_number_without_separators(): void
     {
         $result = $this->parser->parse([
@@ -216,6 +324,13 @@ class LicenseParserTest extends TestCase
         $this->assertSame('N01-12-345678', $result['driver_license_number']);
     }
 
+    /**
+     * Class: Tests\Unit\LicenseParserTest
+     * test_normalizes_ocr_letter_digit_confusion_in_license_number — Test normalizes ocr letter
+     * digit confusion in license number.
+     *
+     * digit confusion in license number.
+     */
     public function test_normalizes_ocr_letter_digit_confusion_in_license_number(): void
     {
         $result = $this->parser->parse([
@@ -226,6 +341,13 @@ class LicenseParserTest extends TestCase
         $this->assertSame('N01-12-345678', $result['driver_license_number']);
     }
 
+    /**
+     * Class: Tests\Unit\LicenseParserTest test_reads_license_number_from_sample_card_ocr_dump —
+     * Test reads license number from sample card ocr dump.
+     *
+     * test_reads_license_number_from_sample_card_ocr_dump — Test reads license number from
+     * sample card ocr dump.
+     */
     public function test_reads_license_number_from_sample_card_ocr_dump(): void
     {
         $result = $this->parser->parse([
@@ -243,6 +365,13 @@ class LicenseParserTest extends TestCase
         $this->assertSame('N03-12-123456', $result['driver_license_number']);
     }
 
+    /**
+     * Class: Tests\Unit\LicenseParserTest test_splits_glued_license_address_street_and_village —
+     * Test splits glued license address street and village.
+     *
+     * test_splits_glued_license_address_street_and_village — Test splits glued license address
+     * street and village.
+     */
     public function test_splits_glued_license_address_street_and_village(): void
     {
         $result = $this->parser->parse([
@@ -256,6 +385,13 @@ class LicenseParserTest extends TestCase
         $this->assertSame('45 MATIPID ST, TEACHERS VILLAGE WEST, QUEZON CITY, 1101', $result['address']);
     }
 
+    /**
+     * Class: Tests\Unit\LicenseParserTest
+     * test_trims_leading_space_and_splits_glued_license_given_names — Test trims leading space
+     * and splits glued license given names.
+     *
+     * and splits glued license given names.
+     */
     public function test_trims_leading_space_and_splits_glued_license_given_names(): void
     {
         $result = $this->parser->parse([
@@ -268,6 +404,13 @@ class LicenseParserTest extends TestCase
         $this->assertSame('Maria Antonia Cruz Reyes', $result['full_name']);
     }
 
+    /**
+     * Class: Tests\Unit\LicenseParserTest
+     * test_duplicate_ocr_passes_do_not_crowd_out_the_city_line — Test duplicate ocr passes do
+     * not crowd out the city line.
+     *
+     * not crowd out the city line.
+     */
     public function test_duplicate_ocr_passes_do_not_crowd_out_the_city_line(): void
     {
         // Full-card pass + zoomed band passes return each printed line several times.

@@ -1,11 +1,46 @@
+// FILE MAP — where this file lives and which classes it connects to
+// Location : hardware/esp32_rfid_gate/rfid_gate_common.h
+// Classes in this file: ScanResult
+// Header files included by this file:
+//   rfid_gate_config.h
+// Mentioned by:
+//   hardware/esp32_rfid_gate/esp32_rfid_gate.ino
+//   hardware/esp32_rfid_gate_exit/esp32_rfid_gate_exit.ino
+//   hardware/esp32_rfid_gate_exit/rfid_gate_common.h
+//   hardware/esp32_rfid_gate_exit/rfid_gate_config.h
+//   hardware/arduino/Entry/Entry.ino
+//   hardware/arduino/Entry/rfid_gate_common.h
+//   hardware/arduino/Entry/rfid_gate_config.h
+//   hardware/arduino/Exit/Exit.ino
+//   … +3 more files (search the project for this class name)
+// RFID gate firmware calls POST /api/rfid/* (routes/api.php → class RfidGateController).
+// DETAILED CONNECTION GUIDE (English). This is gate firmware (Arduino/ESP32), not a PHP class. The
+// sketch reads an RFID card and posts JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or
+// /api/rfid/enroll. Those routes live in routes/api.php and call
+// App\Http\Controllers\Api\RfidGateController, which calls App\Services\RfidAccessService. The
+// shared token is checked by VerifyRfidApiToken. Entry sketches also drive the barrier actuator.
+// Exit sketches only read the card; the entry board opens the barrier when the Laravel heartbeat
+// says so. Each function below names the class it belongs to and walks the lines in its body.
+
 /**
- * Shared RFID gate client logic — entry and exit sketches include this file.
- * Actuator control stays on ESP32; Laravel only returns grant/deny decisions.
+ * Shared RFID gate client logic — included by Entry.ino and Exit.ino.
  *
- * Shared boom: wire the servo to the Entry ESP32 only. Exit uses ACTUATOR_NONE;
- * Laravel queues an open to Entry when Exit RFID is granted.
+ * Architecture:
+ *   Tap RC522 → POST /api/rfid/scan → Laravel grant/deny
+ *   Entry (ACTUATOR_LINEAR): drives BTS7960 boom locally
+ *   Exit (ACTUATOR_NONE): RFID only; Laravel queues open → Entry heartbeat opens boom
  *
- * Network: WIFI_SSID / API_HOST from rfid_gate_config.h (WiFiManager portal off by default).
+ * Maintain / edit:
+ *   Network & timing → rfid_gate_config.h (then re-flash)
+ *   Pins / actuator driver → this file (SS_PIN, RPWM, LPWM) — change carefully
+ *   Role (Entry vs Exit) → GATE_ID / DIRECTION / ACTUATOR_MODE in the .ino
+ *
+ * Debug (Serial 115200):
+ *   Wi-Fi / API / RFID status lines on boot and on each tap
+ *   Boom reverse → ACTUATOR_SWAP_DIR in config; travel time → ACTUATOR_TRAVEL_MS
+ *
+ * Source of truth for sync: hardware/esp32_rfid_gate/rfid_gate_common.h
+ * Campus overview: hardware/README.md · wiring: docs/Entry-Gate-Wiring.docx
  */
 #pragma once
 
@@ -51,13 +86,12 @@
 #define ACTUATOR_LINEAR 3
 #endif
 #ifndef ACTUATOR_MODE
-#define ACTUATOR_MODE ACTUATOR_SERVO
+#define ACTUATOR_MODE ACTUATOR_LINEAR
 #endif
 // BTS7960 on the Entry boom. RPWM = GPIO 33, LPWM = GPIO 32.
-// Full 200 mm stroke at 7 mm/s is about 29000 ms. Raise this if the arm
-// stops short; lower it if the motor buzzes against the end stop.
+// 200 mm at the rated 7 mm/s is 28.6 s. 30 s reaches the built-in end switch.
 #ifndef ACTUATOR_TRAVEL_MS
-#define ACTUATOR_TRAVEL_MS 15000UL
+#define ACTUATOR_TRAVEL_MS 30000UL
 #endif
 // Set to 1 if extend and retract run the wrong way.
 #ifndef ACTUATOR_SWAP_DIR
@@ -134,23 +168,41 @@
 #define FORCE_CONFIG_PIN 0
 #endif
 
-#define SS_PIN    5
-#define RST_PIN   22
+// ========== PIN MAP (match docs/Entry-Gate-Wiring.docx) ==========
+// RC522 must be 3.3V — 5V will damage the reader.
+#define SS_PIN    5    // RC522 SDA / SS
+#define RST_PIN   22   // RC522 RST
 #define SCK_PIN   18
 #define MISO_PIN  19
 #define MOSI_PIN  23
-#define PIN_GREEN 25
-#define PIN_RED   26
+#define PIN_GREEN 25   // grant LED
+#define PIN_RED   26   // deny LED
 #define PIN_BUZZER 27
-#define PIN_GATE  14
-#define PIN_RPWM  33
-#define PIN_LPWM  32
+#define PIN_GATE  14   // legacy servo PWM (unused when ACTUATOR_LINEAR)
+#define PIN_RPWM  33   // BTS7960 open / extend
+#define PIN_LPWM  32   // BTS7960 close / retract
+// E-stop sense: red switch block closes to GND when cap pressed (D13).
+#ifndef PIN_ESTOP
+#define PIN_ESTOP 13
+#endif
 
 // Tight timeouts so a dead API fails fast; healthy LAN replies well under these.
 const uint16_t HTTP_CONNECT_MS = 4000;
 const uint16_t HTTP_READ_MS    = 15000;
 const uint16_t HTTP_HB_CONNECT_MS = 5000;
 const uint16_t HTTP_HB_READ_MS    = 15000;
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: this firmware file (no C++ class).
+// Function declaration: MFRC522 mfrc522(SS_PIN, RST_PIN).
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
 
 MFRC522 mfrc522(SS_PIN, RST_PIN);
 Preferences gatePrefs;
@@ -160,14 +212,59 @@ static const uint8_t SERVO_LEDC_BITS = 14;
 static const uint32_t SERVO_FRAME_US = 20000UL;
 bool gateServoReady = false;
 
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: this firmware file (no C++ class).
+// Function definition: int servoPulseUs(int angle).
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. If this condition is true, the indented block runs: if (angle < 0) {
+// 2. Runs: angle = 0
+// 3. Runs: } else if (angle > 180) {
+// 4. Runs: angle = 180
+// 5. Returns map(angle, 0, 180, 500, 2400).
+
 static int servoPulseUs(int angle) {
   if (angle < 0) {
     angle = 0;
   } else if (angle > 180) {
     angle = 180;
   }
+  // Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+  // Nearest C++ type in this file: this firmware file (no C++ class).
+  // Function declaration: return map(angle, 0, 180, 500, 2400).
+  // This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+  // JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+  // routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+  // App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry
+  // sketches also drive the barrier actuator. Exit sketches only read the card; the entry board
+  // opens the barrier when the Laravel heartbeat says so.
+  // This line only declares the function. The body is later in this file or in the sketch that
+  // includes this header. The declaration must match that body.
+
   return map(angle, 0, 180, 500, 2400);
 }
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: this firmware file (no C++ class).
+// Function definition: void writeGateServoAngle(int angle).
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. If this condition is true, the indented block runs: if (!gateServoReady) {
+// 2. Returns to the caller with no value.
+// 3. Runs: uint32_t us = (uint32_t) servoPulseUs(angle)
+// 4. Runs: uint32_t dutyMax = (1UL << SERVO_LEDC_BITS) - 1UL
+// 5. Runs: uint32_t duty = (us * dutyMax) / SERVO_FRAME_US
+// 6. Runs: ledcWrite(PIN_GATE, duty)
 
 static void writeGateServoAngle(int angle) {
   if (!gateServoReady) {
@@ -217,33 +314,337 @@ bool portalBusy = false;
 int apiFailStreak = 0;
 unsigned long lastLanDiagMs = 0;
 
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: String uidToHex(MFRC522::Uid &uid).
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 String uidToHex(MFRC522::Uid &uid);
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: ScanResult postScan(const String &uid).
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 ScanResult postScan(const String &uid);
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: bool pollHeartbeat().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 bool pollHeartbeat();
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: void logLanDiagnostic().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 void logLanDiagnostic();
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: void handleResult(const ScanResult &result, bool forceOpen = false).
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 void handleResult(const ScanResult &result, bool forceOpen = false);
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: void grantAccess(unsigned long holdOverride = 0).
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 void grantAccess(unsigned long holdOverride = 0);
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: void denyAccess(const ScanResult &result).
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 void denyAccess(const ScanResult &result);
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: void openGateActuator().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 void openGateActuator();
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: void closeGateActuator().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 void closeGateActuator();
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: void updateGateCycle().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 void updateGateCycle();
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: void initGateActuator().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 void initGateActuator();
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: bool ensureWifiConnected().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 bool ensureWifiConnected();
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: void connectWifiStartup().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 void connectWifiStartup();
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: void printWifiFailureHelp().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 void printWifiFailureHelp();
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: bool initRfidReader().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 bool initRfidReader();
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: void recoverRfidIfNeeded().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 void recoverRfidIfNeeded();
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: void loadNetworkPrefs().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 void loadNetworkPrefs();
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: void saveNetworkPrefs().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 void saveNetworkPrefs();
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: String runtimeApiBase().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 String runtimeApiBase();
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: bool wifiManagerEnabled().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 bool wifiManagerEnabled();
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: bool forceConfigRequested().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 bool forceConfigRequested();
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: void startWifiConfigPortal(bool force = false).
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 void startWifiConfigPortal(bool force = false);
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function declaration: void pollForceConfigButton().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// This line only declares the function. The body is later in this file or in the sketch that
+// includes this header. The declaration must match that body.
+
 void pollForceConfigButton();
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: bool apiUsesTls().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Returns runtimeApiPort == 443.
 
 bool apiUsesTls() {
   return runtimeApiPort == 443;
 }
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: unsigned long steadyHeartbeatMs().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: // A full HTTPS handshake is slower than a LAN post. Stay inside the 12s online window.
+// 2. If this condition is true, the indented block runs: if (apiUsesTls() && HEARTBEAT_MS < 5000UL)
+// {
+// 3. Returns 5000UL.
+// 4. Returns (unsigned long) HEARTBEAT_MS.
 
 unsigned long steadyHeartbeatMs() {
   // A full HTTPS handshake is slower than a LAN post. Stay inside the 12s online window.
@@ -253,10 +654,57 @@ unsigned long steadyHeartbeatMs() {
   return (unsigned long) HEARTBEAT_MS;
 }
 
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: String runtimeApiBase().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: const char *scheme = apiUsesTls() ? "https://" : "http://"
+// 2. Returns String(scheme) + runtimeApiHost + ":" + String(runtimeApiPort).
+
 String runtimeApiBase() {
   const char *scheme = apiUsesTls() ? "https://" : "http://";
+  // Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+  // Nearest C++ type in this file: ScanResult.
+  // Function declaration: return String(scheme) + runtimeApiHost + ":" + String(runtimeApiPort).
+  // This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+  // JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+  // routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+  // App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry
+  // sketches also drive the barrier actuator. Exit sketches only read the card; the entry board
+  // opens the barrier when the Laravel heartbeat says so.
+  // This line only declares the function. The body is later in this file or in the sketch that
+  // includes this header. The declaration must match that body.
+
   return String(scheme) + runtimeApiHost + ":" + String(runtimeApiPort);
 }
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: int apiPost(const char *path, const String &payload, String &response,
+// uint16_t connectMs, uint16_t readMs).
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: HTTPClient http
+// 2. Runs: http.setReuse(false)
+// 3. Runs: bool started = false
+// 4. If this condition is true, the indented block runs: if (apiUsesTls()) {
+// 5. Runs: WiFiClientSecure client
+// 6. Runs: // Identity check needs a correct clock. Campus Wi-Fi often blocks NTP, so
+// 7. Runs: // encrypt the token without failing the gate when the clock is still 1970.
+// 8. Runs: client.setInsecure()
+// 9. Runs: client.setHandshakeTimeout(12)
+// 10. Runs: started = http.begin(client, runtimeApiHost.c_str(), runtimeApiPort, path, true)
 
 int apiPost(const char *path, const String &payload, String &response, uint16_t connectMs, uint16_t readMs) {
   HTTPClient http;
@@ -274,6 +722,7 @@ int apiPost(const char *path, const String &payload, String &response, uint16_t 
       Serial.printf("HTTPS begin failed %s\n", path);
       return -1;
     }
+    http.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
     http.addHeader("Content-Type", "application/json");
     http.addHeader("Connection", "close");
     http.addHeader("X-RFID-TOKEN", runtimeApiToken.c_str());
@@ -293,6 +742,7 @@ int apiPost(const char *path, const String &payload, String &response, uint16_t 
     Serial.printf("HTTP begin failed %s\n", path);
     return -1;
   }
+  http.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
   http.addHeader("Content-Type", "application/json");
   http.addHeader("Connection", "close");
   http.addHeader("X-RFID-TOKEN", runtimeApiToken.c_str());
@@ -306,6 +756,22 @@ int apiPost(const char *path, const String &payload, String &response, uint16_t 
   return code;
 }
 
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: bool wifiManagerEnabled().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: #if GATE_HAS_WIFI_MANAGER && USE_WIFI_MANAGER
+// 2. Returns true.
+// 3. Runs: #else
+// 4. Returns false.
+// 5. Runs: #endif
+
 bool wifiManagerEnabled() {
 #if GATE_HAS_WIFI_MANAGER && USE_WIFI_MANAGER
   return true;
@@ -313,6 +779,27 @@ bool wifiManagerEnabled() {
   return false;
 #endif
 }
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: void loadNetworkPrefs().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: // Always start from rfid_gate_config.h.
+// 2. Runs: runtimeApiHost = API_HOST
+// 3. Runs: runtimeApiPort = (uint16_t) API_PORT
+// 4. Runs: runtimeApiToken = RFID_API_TOKEN
+// 5. Runs: // When WiFiManager is off, ignore stale NVS from old portal saves
+// 6. Runs: // (that is why boards kept calling 192.168.1.74 after reflash).
+// 7. If this condition is true, the indented block runs: if (!wifiManagerEnabled()) {
+// 8. Runs: // Clear old portal values so a later enable does not resurrect them.
+// 9. If this condition is true, the indented block runs: if (gatePrefs.begin("gate", false)) {
+// 10. Runs: gatePrefs.clear()
 
 void loadNetworkPrefs() {
   // Always start from rfid_gate_config.h.
@@ -353,6 +840,25 @@ void loadNetworkPrefs() {
   heartbeatIntervalMs = steadyHeartbeatMs();
 }
 
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: void saveNetworkPrefs().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. If this condition is true, the indented block runs: if (!gatePrefs.begin("gate", false)) {
+// 2. Runs: Serial.println("NVS: failed to open gate prefs for write")
+// 3. Returns to the caller with no value.
+// 4. Runs: gatePrefs.putString("api_host", runtimeApiHost)
+// 5. Runs: gatePrefs.putUShort("api_port", runtimeApiPort)
+// 6. Runs: gatePrefs.putString("api_token", runtimeApiToken)
+// 7. Runs: gatePrefs.end()
+// 8. Runs: Serial.printf("NVS saved API %s:%u\n", runtimeApiHost.c_str(), runtimeApiPort)
+
 void saveNetworkPrefs() {
   if (!gatePrefs.begin("gate", false)) {
     Serial.println("NVS: failed to open gate prefs for write");
@@ -364,6 +870,28 @@ void saveNetworkPrefs() {
   gatePrefs.end();
   Serial.printf("NVS saved API %s:%u\n", runtimeApiHost.c_str(), runtimeApiPort);
 }
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: bool forceConfigRequested().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: pinMode(FORCE_CONFIG_PIN, INPUT_PULLUP)
+// 2. Runs: delay(20)
+// 3. If this condition is true, the indented block runs: if (digitalRead(FORCE_CONFIG_PIN) != LOW)
+// {
+// 4. Returns false.
+// 5. Runs: Serial.println("BOOT held — wait 2s to open Wi-Fi / API setup portal...")
+// 6. Runs: unsigned long start = millis()
+// 7. Loops: while (digitalRead(FORCE_CONFIG_PIN) == LOW) {
+// 8. If this condition is true, the indented block runs: if (millis() - start >= 2000UL) {
+// 9. Returns true.
+// 10. Runs: delay(20)
 
 bool forceConfigRequested() {
   pinMode(FORCE_CONFIG_PIN, INPUT_PULLUP);
@@ -383,6 +911,28 @@ bool forceConfigRequested() {
 }
 
 #if GATE_HAS_WIFI_MANAGER && USE_WIFI_MANAGER
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: void startWifiConfigPortal(bool force).
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: portalBusy = true
+// 2. Runs: WiFiManager wm
+// 3. Runs: wm.setConfigPortalTimeout(180)
+// 4. Runs: wm.setConnectTimeout(25)
+// 5. Runs: wm.setTitle("Capstone Gate Setup")
+// 6. Runs: wm.setWiFiAutoReconnect(true)
+// 7. Runs: // Open portal automatically if saved/preloaded Wi-Fi fails to connect.
+// 8. Runs: wm.setEnableConfigPortal(true)
+// 9. Runs: wm.setConfigPortalBlocking(true)
+// 10. Runs: // Seed portal / first connect from rfid_gate_config.h (overridden when user saves in
+// portal).
+
 void startWifiConfigPortal(bool force) {
   portalBusy = true;
   WiFiManager wm;
@@ -406,8 +956,46 @@ void startWifiConfigPortal(bool force) {
   snprintf(portBuf, sizeof(portBuf), "%u", runtimeApiPort);
   snprintf(tokenBuf, sizeof(tokenBuf), "%s", runtimeApiToken.c_str());
 
+  // Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+  // Nearest C++ type in this file: ScanResult.
+  // Function declaration: WiFiManagerParameter pHost("api_host", "Laravel PC IP (ipconfig)",
+  // hostBuf, 47).
+  // This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+  // JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+  // routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+  // App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry
+  // sketches also drive the barrier actuator. Exit sketches only read the card; the entry board
+  // opens the barrier when the Laravel heartbeat says so.
+  // This line only declares the function. The body is later in this file or in the sketch that
+  // includes this header. The declaration must match that body.
+
   WiFiManagerParameter pHost("api_host", "Laravel PC IP (ipconfig)", hostBuf, 47);
+  // Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+  // Nearest C++ type in this file: ScanResult.
+  // Function declaration: WiFiManagerParameter pPort("api_port", "Laravel port", portBuf, 7).
+  // This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+  // JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+  // routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+  // App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry
+  // sketches also drive the barrier actuator. Exit sketches only read the card; the entry board
+  // opens the barrier when the Laravel heartbeat says so.
+  // This line only declares the function. The body is later in this file or in the sketch that
+  // includes this header. The declaration must match that body.
+
   WiFiManagerParameter pPort("api_port", "Laravel port", portBuf, 7);
+  // Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+  // Nearest C++ type in this file: ScanResult.
+  // Function declaration: WiFiManagerParameter pToken("api_token", "RFID API token (same as .env)",
+  // tokenBuf, 79).
+  // This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+  // JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+  // routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+  // App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry
+  // sketches also drive the barrier actuator. Exit sketches only read the card; the entry board
+  // opens the barrier when the Laravel heartbeat says so.
+  // This line only declares the function. The body is later in this file or in the sketch that
+  // includes this header. The declaration must match that body.
+
   WiFiManagerParameter pToken("api_token", "RFID API token (same as .env)", tokenBuf, 79);
   wm.addParameter(&pHost);
   wm.addParameter(&pPort);
@@ -480,11 +1068,47 @@ void startWifiConfigPortal(bool force) {
   }
 }
 #else
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: void startWifiConfigPortal(bool force).
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: (void) force
+// 2. Runs: Serial.println("WiFiManager disabled (USE_WIFI_MANAGER 0). Using WIFI_SSID from
+// rfid_gate_config.h only.")
+
 void startWifiConfigPortal(bool force) {
   (void) force;
   Serial.println("WiFiManager disabled (USE_WIFI_MANAGER 0). Using WIFI_SSID from rfid_gate_config.h only.");
 }
 #endif
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: void pollForceConfigButton().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. If this condition is true, the indented block runs: if (portalBusy || !wifiManagerEnabled()) {
+// 2. Returns to the caller with no value.
+// 3. If this condition is true, the indented block runs: if (digitalRead(FORCE_CONFIG_PIN) == LOW)
+// {
+// 4. If this condition is true, the indented block runs: if (forceConfigHoldStartMs == 0) {
+// 5. Runs: forceConfigHoldStartMs = millis()
+// 6. Runs: } else if (millis() - forceConfigHoldStartMs >= 3000UL) {
+// 7. Runs: Serial.println("BOOT held 3s — opening setup portal...")
+// 8. Runs: forceConfigHoldStartMs = 0
+// 9. Runs: startWifiConfigPortal(true)
+// 10. Runs: } else {
 
 void pollForceConfigButton() {
   if (portalBusy || !wifiManagerEnabled()) {
@@ -503,6 +1127,28 @@ void pollForceConfigButton() {
   }
 }
 
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: void logLanDiagnostic().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. If this condition is true, the indented block runs: if (millis() - lastLanDiagMs < 15000UL) {
+// 2. Returns to the caller with no value.
+// 3. Runs: lastLanDiagMs = millis()
+// 4. Runs: Serial.printf("LAN check: ESP32=%s -> %s:%u\n",
+// 5. Runs: WiFi.localIP().toString().c_str(), runtimeApiHost.c_str(), runtimeApiPort)
+// 6. Runs: WiFiClient probe
+// 7. Runs: bool tcpOk = probe.connect(runtimeApiHost.c_str(), runtimeApiPort, 5000)
+// 8. Runs: Serial.printf("TCP probe %s:%u = %s\n", runtimeApiHost.c_str(), runtimeApiPort, tcpOk ?
+// "OK" : "FAIL")
+// 9. If this condition is true, the indented block runs: if (tcpOk) {
+// 10. Runs: probe.stop()
+
 void logLanDiagnostic() {
   if (millis() - lastLanDiagMs < 15000UL) {
     return;
@@ -518,12 +1164,13 @@ void logLanDiagnostic() {
   if (tcpOk) {
     probe.stop();
     if (apiUsesTls()) {
-      Serial.println("TCP to www.iscvms.com is OK. HTTPS heartbeat will retry.");
+      Serial.printf("TCP to %s is OK. HTTPS heartbeat will retry.\n", runtimeApiHost.c_str());
     } else {
       Serial.println("TCP to PC is OK. Heartbeat HTTP will retry (keep Laravel/start.ps1 open).");
     }
   } else if (apiUsesTls()) {
-    Serial.println("Cannot reach www.iscvms.com:443. ESP32 needs internet, not only the campus LAN.");
+    Serial.printf("Cannot reach %s:%u. ESP32 needs internet, not only the campus LAN.\n",
+                  runtimeApiHost.c_str(), runtimeApiPort);
     Serial.println("Wrong network? Edit WIFI_SSID / API_HOST in rfid_gate_config.h and re-flash.");
   } else {
     Serial.println("PC unreachable from ESP32. On the PC run allow-laravel-firewall.bat (Admin).");
@@ -532,6 +1179,28 @@ void logLanDiagnostic() {
     Serial.println("Wrong network? Edit WIFI_SSID / API_HOST in rfid_gate_config.h and re-flash.");
   }
 }
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: void printWifiFailureHelp().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: wl_status_t st = WiFi.status()
+// 2. Runs: Serial.print("WiFi status code: ")
+// 3. Runs: Serial.println((int)st)
+// 4. Runs: switch (st) {
+// 5. Runs: case WL_NO_SSID_AVAIL:
+// 6. Runs: Serial.println("WiFi: SSID not found — check WIFI_SSID in rfid_gate_config.h (2.4 GHz
+// only).")
+// 7. Runs: break
+// 8. Runs: case WL_CONNECT_FAILED:
+// 9. Runs: Serial.println("WiFi: password rejected — check WIFI_PASSWORD in rfid_gate_config.h.")
+// 10. Runs: break
 
 void printWifiFailureHelp() {
   wl_status_t st = WiFi.status();
@@ -587,6 +1256,27 @@ void printWifiFailureHelp() {
   }
   WiFi.scanDelete();
 }
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: void connectWifiStartup().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: loadNetworkPrefs()
+// 2. Runs: pinMode(FORCE_CONFIG_PIN, INPUT_PULLUP)
+// 3. Runs: WiFi.mode(WIFI_STA)
+// 4. Runs: WiFi.setAutoReconnect(true)
+// 5. Runs: WiFi.persistent(true)
+// 6. Runs: WiFi.setSleep(false)
+// 7. Runs: bool forcePortal = forceConfigRequested()
+// 8. If this condition is true, the indented block runs: if (wifiManagerEnabled()) {
+// 9. If this condition is true, the indented block runs: if (forcePortal) {
+// 10. Runs: Serial.println("Forced setup portal (BOOT held at power-on).")
 
 void connectWifiStartup() {
   loadNetworkPrefs();
@@ -645,6 +1335,28 @@ void connectWifiStartup() {
   }
 }
 
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: bool ensureWifiConnected().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. If this condition is true, the indented block runs: if (portalBusy) {
+// 2. Returns false.
+// 3. If this condition is true, the indented block runs: if (WiFi.status() == WL_CONNECTED) {
+// 4. Runs: wifiRetryDelayMs = 1000UL
+// 5. Returns true.
+// 6. If this condition is true, the indented block runs: if (millis() - lastWifiRetryMs <
+// wifiRetryDelayMs) {
+// 7. Returns false.
+// 8. Runs: lastWifiRetryMs = millis()
+// 9. Runs: Serial.println("WiFi lost — reconnecting...")
+// 10. If this condition is true, the indented block runs: if (wifiManagerEnabled()) {
+
 bool ensureWifiConnected() {
   if (portalBusy) {
     return false;
@@ -688,39 +1400,193 @@ bool ensureWifiConnected() {
 }
 
 #if ACTUATOR_MODE == ACTUATOR_LINEAR
-static void linearCoast() {
-  digitalWrite(PIN_RPWM, LOW);
-  digitalWrite(PIN_LPWM, LOW);
+// 20 kHz, 8-bit, duty 255 is 100% — the motor's rated 7 mm/s at 12 V.
+static const uint32_t LINEAR_PWM_HZ = 20000;
+static const uint8_t LINEAR_PWM_BITS = 8;
+static const uint32_t LINEAR_PWM_FULL = 255;
+static bool estopWasActive = false;
+static unsigned long estopRemainMs = 0;
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: bool estopActive().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Returns digitalRead(PIN_ESTOP) == LOW.
+
+static bool estopActive() {
+  return digitalRead(PIN_ESTOP) == LOW;
 }
 
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: void linearCoast().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: ledcWrite(PIN_RPWM, 0)
+// 2. Runs: ledcWrite(PIN_LPWM, 0)
+
+static void linearCoast() {
+  ledcWrite(PIN_RPWM, 0);
+  ledcWrite(PIN_LPWM, 0);
+}
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: void linearHaltForStop().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: linearCoast()
+// 2. Runs: actuatorPhase = LINEAR_STOP
+// 3. Runs: gateIsOpen = false
+// 4. Runs: gateCloseAtMs = 0
+
+static void linearHaltForStop() {
+  linearCoast();
+  actuatorPhase = LINEAR_STOP;
+  gateIsOpen = false;
+  gateCloseAtMs = 0;
+}
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: void linearDrive(bool extend).
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. If this condition is true, the indented block runs: if (estopActive()) {
+// 2. Runs: linearHaltForStop()
+// 3. Returns to the caller with no value.
+// 4. Runs: #if ACTUATOR_SWAP_DIR
+// 5. Runs: extend = !extend
+// 6. Runs: #endif
+// 7. Runs: // Drop the outgoing direction first so RPWM and LPWM are never both driven.
+// 8. If this condition is true, the indented block runs: if (extend) {
+// 9. Runs: ledcWrite(PIN_LPWM, 0)
+// 10. Runs: ledcWrite(PIN_RPWM, LINEAR_PWM_FULL)
+
 static void linearDrive(bool extend) {
+  if (estopActive()) {
+    linearCoast();
+    return;
+  }
 #if ACTUATOR_SWAP_DIR
   extend = !extend;
 #endif
-  // Drop the outgoing direction first so RPWM and LPWM are never both high.
+  // Drop the outgoing direction first so RPWM and LPWM are never both driven.
   if (extend) {
-    digitalWrite(PIN_LPWM, LOW);
-    digitalWrite(PIN_RPWM, HIGH);
+    ledcWrite(PIN_LPWM, 0);
+    ledcWrite(PIN_RPWM, LINEAR_PWM_FULL);
   } else {
-    digitalWrite(PIN_RPWM, LOW);
-    digitalWrite(PIN_LPWM, HIGH);
+    ledcWrite(PIN_RPWM, 0);
+    ledcWrite(PIN_LPWM, LINEAR_PWM_FULL);
   }
 }
 
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: void serviceLinearActuator().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. If this condition is true, the indented block runs: if (estopActive()) {
+// 2. If this condition is true, the indented block runs: if (!estopWasActive) {
+// 3. Runs: Serial.println("STOP pressed — extend and retract cancelled.")
+// 4. Runs: estopWasActive = true
+// 5. Runs: linearHaltForStop()
+// 6. Returns to the caller with no value.
+// 7. If this condition is true, the indented block runs: if (estopWasActive) {
+// 8. Runs: Serial.println("STOP released — arm stays still until the next open.")
+// 9. Runs: estopWasActive = false
+// 10. Runs: linearCoast()
+
 static void serviceLinearActuator() {
+  if (estopActive()) {
+    if (!estopWasActive) {
+      if (actuatorPhase == LINEAR_EXTEND || actuatorPhase == LINEAR_RETRACT) {
+        estopRemainMs = (actuatorPhaseUntil > millis()) ? (actuatorPhaseUntil - millis()) : 0;
+      } else if (actuatorPhase == LINEAR_HOLD && gateCloseAtMs > millis()) {
+        estopRemainMs = gateCloseAtMs - millis();
+      }
+      estopWasActive = true;
+      Serial.println("STOP pressed — motion paused.");
+    }
+    linearCoast();
+    return;
+  }
+  if (estopWasActive) {
+    estopWasActive = false;
+    if (actuatorPhase == LINEAR_EXTEND || actuatorPhase == LINEAR_RETRACT) {
+      actuatorPhaseUntil = millis() + estopRemainMs;
+      linearDrive(actuatorPhase == LINEAR_EXTEND);
+      Serial.println("STOP released — continuing the same stroke.");
+    } else if (actuatorPhase == LINEAR_HOLD) {
+      gateIsOpen = true;
+      gateCloseAtMs = millis() + estopRemainMs;
+      Serial.println("STOP released — hold continuing.");
+    }
+    return;
+  }
   if (actuatorPhase == LINEAR_EXTEND && millis() >= actuatorPhaseUntil) {
     linearCoast();
     actuatorPhase = LINEAR_HOLD;
     gateIsOpen = true;
     gateCloseAtMs = millis() + linearHoldMs;
-    Serial.printf("Actuator at open end — holding %lu ms\n", linearHoldMs);
+    Serial.printf("Actuator fully open — holding %lu ms\n", linearHoldMs);
   } else if (actuatorPhase == LINEAR_RETRACT && millis() >= actuatorPhaseUntil) {
     linearCoast();
     actuatorPhase = LINEAR_STOP;
-    Serial.println("Actuator stopped — gate closed");
+    Serial.println("Actuator fully closed");
   }
 }
 #endif
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: void initGateActuator().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: #if ACTUATOR_MODE == ACTUATOR_SERVO
+// 2. Runs: pinMode(PIN_GATE, OUTPUT)
+// 3. Runs: gateServoReady = ledcAttach(PIN_GATE, 50, SERVO_LEDC_BITS)
+// 4. Runs: Serial.printf("Actuator: SERVO on GPIO %d (ledc=%d) — shared boom for Entry+Exit\n",
+// PIN_GATE, gateServoReady ? 1 : 0)
+// 5. If this condition is true, the indented block runs: if (!gateServoReady) {
+// 6. Runs: Serial.println("WARNING: Servo PWM failed on GPIO 14. Check signal wire + external 5V +
+// common GND.")
+// 7. Runs: } else {
+// 8. Runs: writeGateServoAngle(SERVO_CLOSE_ANGLE)
+// 9. Runs: Serial.printf("Servo -> close angle %d (%d us)\n", SERVO_CLOSE_ANGLE,
+// servoPulseUs(SERVO_CLOSE_ANGLE))
+// 10. Runs: delay(300)
 
 void initGateActuator() {
 #if ACTUATOR_MODE == ACTUATOR_SERVO
@@ -751,17 +1617,52 @@ void initGateActuator() {
   digitalWrite(PIN_GATE, LOW);
   Serial.println("Actuator: RELAY");
 #elif ACTUATOR_MODE == ACTUATOR_LINEAR
-  pinMode(PIN_RPWM, OUTPUT);
-  pinMode(PIN_LPWM, OUTPUT);
+  pinMode(PIN_ESTOP, INPUT_PULLUP);
+  ledcAttach(PIN_RPWM, LINEAR_PWM_HZ, LINEAR_PWM_BITS);
+  ledcAttach(PIN_LPWM, LINEAR_PWM_HZ, LINEAR_PWM_BITS);
   linearCoast();
   actuatorPhase = LINEAR_STOP;
-  Serial.printf("Actuator: BTS7960 RPWM GPIO %d, LPWM GPIO %d, travel %lu ms\n",
+  Serial.printf("Actuator: BTS7960 full speed, RPWM GPIO %d, LPWM GPIO %d, travel %lu ms (200 mm at 7 mm/s)\n",
                 PIN_RPWM, PIN_LPWM, (unsigned long) ACTUATOR_TRAVEL_MS);
+  Serial.printf("STOP button sense: GPIO %d to the contact that closes when pressed, other side to GND.\n", PIN_ESTOP);
   Serial.println("R_EN and L_EN stay tied to 3.3V. Set ACTUATOR_SWAP_DIR 1 if the arm runs backwards.");
+#if SERVO_TEST_ON_BOOT
+  if (!estopActive()) {
+    Serial.println("Actuator boot test: extend 1.5 s, then retract 1.5 s.");
+    linearDrive(true);
+    delay(1500);
+    linearDrive(false);
+    delay(1500);
+    linearCoast();
+    actuatorPhase = LINEAR_STOP;
+    Serial.println("Actuator boot test done.");
+  }
+#endif
 #else
   Serial.println("Actuator: NONE (RFID only — shared boom is on Entry ESP32)");
 #endif
 }
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: bool initRfidReader().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: // Hard reset pulse on RST — fixes many "online but no UID" boards after bad power-up.
+// 2. Runs: pinMode(RST_PIN, OUTPUT)
+// 3. Runs: pinMode(SS_PIN, OUTPUT)
+// 4. Runs: digitalWrite(SS_PIN, HIGH)
+// 5. Runs: digitalWrite(RST_PIN, LOW)
+// 6. Runs: delay(50)
+// 7. Runs: digitalWrite(RST_PIN, HIGH)
+// 8. Runs: delay(50)
+// 9. Runs: SPI.begin(SCK_PIN, MISO_PIN, MOSI_PIN, SS_PIN)
+// 10. Runs: mfrc522.PCD_Init()
 
 bool initRfidReader() {
   // Hard reset pulse on RST — fixes many "online but no UID" boards after bad power-up.
@@ -790,10 +1691,33 @@ bool initRfidReader() {
   }
 
   Serial.println("- OK (reader found). Hold card ~1-2 cm over the antenna coil.");
+#if ACTUATOR_MODE == ACTUATOR_LINEAR
+  Serial.println("Wiring map: SS=5 RST=22 SCK=18 MOSI=23 MISO=19 | RPWM=33 LPWM=32 | R_EN and L_EN on 3.3V");
+#else
   Serial.println("Wiring map: SS=5 RST=22 SCK=18 MOSI=23 MISO=19 | LED G=25 R=26 Buzzer=27 | Servo=14(Entry only)");
+#endif
   rfidOk = true;
   return true;
 }
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: void recoverRfidIfNeeded().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. If this condition is true, the indented block runs: if (rfidOk) {
+// 2. Returns to the caller with no value.
+// 3. If this condition is true, the indented block runs: if (millis() - lastRfidRecoverMs < 8000UL)
+// {
+// 4. Returns to the caller with no value.
+// 5. Runs: lastRfidRecoverMs = millis()
+// 6. Runs: Serial.println("RC522 retry init...")
+// 7. Runs: initRfidReader()
 
 void recoverRfidIfNeeded() {
   if (rfidOk) {
@@ -806,6 +1730,27 @@ void recoverRfidIfNeeded() {
   Serial.println("RC522 retry init...");
   initRfidReader();
 }
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: void setupGateHardware().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: pinMode(PIN_GREEN, OUTPUT)
+// 2. Runs: pinMode(PIN_RED, OUTPUT)
+// 3. Runs: pinMode(PIN_BUZZER, OUTPUT)
+// 4. Runs: digitalWrite(PIN_GREEN, LOW)
+// 5. Runs: digitalWrite(PIN_RED, LOW)
+// 6. Runs: digitalWrite(PIN_BUZZER, LOW)
+// 7. Runs: initGateActuator()
+// 8. Runs: initRfidReader()
+// 9. Runs: connectWifiStartup()
+// 10. Runs: lastHeartbeatMs = millis()
 
 void setupGateHardware() {
   pinMode(PIN_GREEN, OUTPUT);
@@ -830,6 +1775,38 @@ void setupGateHardware() {
   }
 #endif
   Serial.println("Normal use: power only. Wi-Fi/API come from rfid_gate_config.h.");
+}
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: void loopGateClient().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: pollForceConfigButton()
+// 2. Runs: updateGateCycle()
+// 3. Runs: recoverRfidIfNeeded()
+// 4. Runs: // Keep heartbeats only when Wi-Fi is up — still poll RFID even if Wi-Fi drops
+// 5. Runs: // so Serial shows UID for wiring tests.
+// 6. Runs: bool wifiOk = ensureWifiConnected()
+// 7. If this condition is true, the indented block runs: if (wifiOk && millis() - lastHeartbeatMs
+// >= heartbeatIntervalMs) {
+// 8. Runs: lastHeartbeatMs = millis()
+// 9. If this condition is true, the indented block runs: if (pollHeartbeat()) {
+// 10. Runs: heartbeatIntervalMs = steadyHeartbeatMs()
+
+static void releaseCard() {
+  mfrc522.PICC_HaltA();
+  mfrc522.PCD_StopCrypto1();
+}
+
+static void wakeReader() {
+  mfrc522.PCD_Init();
+  mfrc522.PCD_AntennaOn();
 }
 
 void loopGateClient() {
@@ -865,6 +1842,8 @@ void loopGateClient() {
   if (!mfrc522.PICC_ReadCardSerial()) {
     // Second presence + read attempt (common RC522 quirk).
     if (!mfrc522.PICC_IsNewCardPresent() || !mfrc522.PICC_ReadCardSerial()) {
+      releaseCard();
+      wakeReader();
       return;
     }
   }
@@ -876,8 +1855,8 @@ void loopGateClient() {
   const bool sameCard = (lastUidHex.length() > 0 && uid.equalsIgnoreCase(lastUidHex));
   const unsigned long needMs = sameCard ? SAME_UID_COOLDOWN_MS : GATE_COOLDOWN_MS;
   if (gap < needMs) {
-    mfrc522.PICC_HaltA();
-    mfrc522.PCD_StopCrypto1();
+    releaseCard();
+    wakeReader();
     return;
   }
   lastScanMs = millis();
@@ -893,8 +1872,8 @@ void loopGateClient() {
 
   if (!wifiOk) {
     Serial.println("WiFi down — UID seen but not sent. Check WIFI_SSID in rfid_gate_config.h.");
-    mfrc522.PICC_HaltA();
-    mfrc522.PCD_StopCrypto1();
+    releaseCard();
+    wakeReader();
     return;
   }
 
@@ -908,9 +1887,26 @@ void loopGateClient() {
                 result.granted, result.openSharedBoom, result.status.c_str(), result.code.c_str());
   handleResult(result);
 
-  mfrc522.PICC_HaltA();
-  mfrc522.PCD_StopCrypto1();
+  releaseCard();
+  wakeReader();
 }
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: String uidToHex(MFRC522::Uid &uid).
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: String out = ""
+// 2. Loops: for (byte i = 0; i < uid.size; i++) {
+// 3. If this condition is true, the indented block runs: if (uid.uidByte[i] < 0x10) out += "0"
+// 4. Runs: out += String(uid.uidByte[i], HEX)
+// 5. Runs: out.toUpperCase()
+// 6. Returns out.
 
 String uidToHex(MFRC522::Uid &uid) {
   String out = "";
@@ -921,6 +1917,27 @@ String uidToHex(MFRC522::Uid &uid) {
   out.toUpperCase();
   return out;
 }
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: ScanResult postScan(const String &uid).
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: ScanResult fail = {false, false, "Access Denied", "network_error"}
+// 2. If this condition is true, the indented block runs: if (WiFi.status() != WL_CONNECTED) {
+// 3. Runs: Serial.println("HTTP skipped: WiFi disconnected")
+// 4. Returns fail.
+// 5. Runs: Serial.printf("POST %s/api/rfid/scan\n", runtimeApiBase().c_str())
+// 6. Runs: StaticJsonDocument<256> body
+// 7. Runs: body["uid"] = uid
+// 8. Runs: body["gate_id"] = GATE_ID
+// 9. Runs: body["direction"] = DIRECTION
+// 10. Runs: String payload
 
 ScanResult postScan(const String &uid) {
   ScanResult fail = {false, false, "Access Denied", "network_error"};
@@ -951,7 +1968,7 @@ ScanResult postScan(const String &uid) {
 
   Serial.printf("HTTP %d: %s\n", code, response.c_str());
 
-  StaticJsonDocument<768> doc;
+  StaticJsonDocument<2048> doc;
   if (deserializeJson(doc, response)) {
     Serial.println("JSON parse error");
     return fail;
@@ -965,6 +1982,27 @@ ScanResult postScan(const String &uid) {
   result.holdMs = doc["hold_ms"] | 0;
   return result;
 }
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: bool pollHeartbeat().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: StaticJsonDocument<128> body
+// 2. Runs: body["gate_id"] = GATE_ID
+// 3. Runs: String payload
+// 4. Runs: serializeJson(body, payload)
+// 5. Runs: String response
+// 6. Runs: uint16_t connectMs = apiUsesTls() ? 12000 : HTTP_HB_CONNECT_MS
+// 7. Runs: int code = apiPost("/api/rfid/heartbeat", payload, response, connectMs, HTTP_HB_READ_MS)
+// 8. If this condition is true, the indented block runs: if (code <= 0) {
+// 9. Runs: apiFailStreak++
+// 10. Runs: Serial.printf("Heartbeat: HTTP error %d (%s) — server %s:%d\n",
 
 bool pollHeartbeat() {
   StaticJsonDocument<128> body;
@@ -1037,10 +2075,17 @@ bool pollHeartbeat() {
   Serial.printf("Heartbeat: OPEN command — %s\n", response.c_str());
 #if ACTUATOR_MODE == ACTUATOR_LINEAR
   if (actuatorPhase == LINEAR_EXTEND || actuatorPhase == LINEAR_HOLD) {
-    Serial.println("Actuator already opening or open — keeping this cycle");
+    // Exit grant arrived while the shared boom is already moving. Keep this
+    // stroke, but start the hold again so the arm does not close on that car.
+    linearHoldMs = hold;
+    if (actuatorPhase == LINEAR_HOLD) {
+      gateCloseAtMs = millis() + hold;
+    }
+    Serial.printf("Actuator already moving — hold refreshed to %lu ms\n", hold);
 #else
   if (gateIsOpen && gateCloseAtMs > millis()) {
-    Serial.println("Servo already UP — keeping the current countdown");
+    gateCloseAtMs = millis() + hold;
+    Serial.printf("Servo already UP — hold refreshed to %lu ms\n", hold);
 #endif
     if (openId[0] != '\0') {
       lastHandledOpenId = openId;
@@ -1071,6 +2116,28 @@ bool pollHeartbeat() {
   return true;
 }
 
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: void handleResult(const ScanResult &result, bool forceOpen).
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. If this condition is true, the indented block runs: if (result.granted) {
+// 2. Runs: // RFID debounce only — emergency/shared-boom heartbeat must always move the servo.
+// 3. Runs: bool emergency = result.code == "emergency_open"
+// 4. If this condition is true, the indented block runs: if (!forceOpen && !emergency &&
+// (gateIsOpen || millis() < gateCycleEndsMs)) {
+// 5. Runs: Serial.println("Gate cycle active — ignoring duplicate RFID open")
+// 6. Runs: digitalWrite(PIN_GREEN, HIGH)
+// 7. Runs: delay(80)
+// 8. Runs: digitalWrite(PIN_GREEN, LOW)
+// 9. Returns to the caller with no value.
+// 10. Runs: grantAccess(result.holdMs)
+
 void handleResult(const ScanResult &result, bool forceOpen) {
   if (result.granted) {
     // RFID debounce only — emergency/shared-boom heartbeat must always move the servo.
@@ -1090,6 +2157,28 @@ void handleResult(const ScanResult &result, bool forceOpen) {
   }
   denyAccess(result);
 }
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: void grantAccess(unsigned long holdOverride).
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: digitalWrite(PIN_RED, LOW)
+// 2. Runs: digitalWrite(PIN_GREEN, HIGH)
+// 3. Runs: unsigned long hold = (unsigned long) GATE_ENTRY_OPEN_MS
+// 4. If this condition is true, the indented block runs: if (holdOverride >= 1000UL && holdOverride
+// <= 60000UL) {
+// 5. Runs: hold = holdOverride
+// 6. Runs: #if ACTUATOR_MODE == ACTUATOR_LINEAR
+// 7. Runs: linearHoldMs = hold
+// 8. Runs: #endif
+// 9. Runs: openGateActuator()
+// 10. Runs: #if ACTUATOR_MODE == ACTUATOR_LINEAR
 
 void grantAccess(unsigned long holdOverride) {
   digitalWrite(PIN_RED, LOW);
@@ -1120,6 +2209,28 @@ void grantAccess(unsigned long holdOverride) {
 #endif
 #endif
 }
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: void denyAccess(const ScanResult &result).
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: digitalWrite(PIN_GREEN, LOW)
+// 2. Runs: closeGateActuator()
+// 3. Runs: gateCloseAtMs = 0
+// 4. Runs: digitalWrite(PIN_RED, HIGH)
+// 5. Runs: int pulses = 3
+// 6. If this condition is true, the indented block runs: if (result.code == "already_inside" ||
+// result.code == "already_outside") {
+// 7. Runs: pulses = 2
+// 8. Runs: } else if (result.code == "card_not_registered") {
+// 9. Runs: pulses = 5
+// 10. Loops: for (int i = 0; i < pulses; i++) {
 
 void denyAccess(const ScanResult &result) {
   digitalWrite(PIN_GREEN, LOW);
@@ -1155,6 +2266,28 @@ void denyAccess(const ScanResult &result) {
   }
 }
 
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: void openGateActuator().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: #if ACTUATOR_MODE == ACTUATOR_SERVO
+// 2. If this condition is true, the indented block runs: if (!gateServoReady) {
+// 3. Runs: Serial.println("Servo OPEN skipped — PWM not started (see boot log ledc=0)")
+// 4. Returns to the caller with no value.
+// 5. Runs: Serial.printf("Servo OPEN -> %d deg (%d us)\n", SERVO_OPEN_ANGLE,
+// servoPulseUs(SERVO_OPEN_ANGLE))
+// 6. Runs: writeGateServoAngle(SERVO_OPEN_ANGLE)
+// 7. Runs: #elif ACTUATOR_MODE == ACTUATOR_RELAY
+// 8. Runs: digitalWrite(PIN_GATE, HIGH)
+// 9. Runs: #elif ACTUATOR_MODE == ACTUATOR_LINEAR
+// 10. If this condition is true, the indented block runs: if (estopActive()) {
+
 void openGateActuator() {
 #if ACTUATOR_MODE == ACTUATOR_SERVO
   if (!gateServoReady) {
@@ -1166,14 +2299,43 @@ void openGateActuator() {
 #elif ACTUATOR_MODE == ACTUATOR_RELAY
   digitalWrite(PIN_GATE, HIGH);
 #elif ACTUATOR_MODE == ACTUATOR_LINEAR
-  linearDrive(true);
   actuatorPhase = LINEAR_EXTEND;
   actuatorPhaseUntil = millis() + ACTUATOR_TRAVEL_MS;
-  Serial.printf("Actuator EXTEND — RPWM GPIO %d for %lu ms\n", PIN_RPWM, (unsigned long) ACTUATOR_TRAVEL_MS);
+  estopRemainMs = ACTUATOR_TRAVEL_MS;
+  if (estopActive()) {
+    estopWasActive = true;
+    linearCoast();
+    Serial.println("STOP held — open continues when the button is released.");
+    return;
+  }
+  linearDrive(true);
+  Serial.printf("Actuator EXTEND full stroke — RPWM GPIO %d for %lu ms\n", PIN_RPWM, (unsigned long) ACTUATOR_TRAVEL_MS);
 #else
   Serial.println("No local servo (Exit board). Laravel will open the Entry ESP32 servo.");
 #endif
 }
+
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: void closeGateActuator().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: #if ACTUATOR_MODE == ACTUATOR_SERVO
+// 2. If this condition is true, the indented block runs: if (gateServoReady) {
+// 3. Runs: Serial.printf("Servo CLOSE -> %d deg (%d us)\n", SERVO_CLOSE_ANGLE,
+// servoPulseUs(SERVO_CLOSE_ANGLE))
+// 4. Runs: writeGateServoAngle(SERVO_CLOSE_ANGLE)
+// 5. Runs: #elif ACTUATOR_MODE == ACTUATOR_RELAY
+// 6. Runs: digitalWrite(PIN_GATE, LOW)
+// 7. Runs: #elif ACTUATOR_MODE == ACTUATOR_LINEAR
+// 8. If this condition is true, the indented block runs: if (estopActive()) {
+// 9. Runs: Serial.println("STOP is pressed — retract ignored.")
+// 10. Runs: linearHaltForStop()
 
 void closeGateActuator() {
 #if ACTUATOR_MODE == ACTUATOR_SERVO
@@ -1184,11 +2346,18 @@ void closeGateActuator() {
 #elif ACTUATOR_MODE == ACTUATOR_RELAY
   digitalWrite(PIN_GATE, LOW);
 #elif ACTUATOR_MODE == ACTUATOR_LINEAR
-  if (actuatorPhase == LINEAR_EXTEND || actuatorPhase == LINEAR_HOLD) {
+  if (estopActive()) {
+    actuatorPhase = LINEAR_RETRACT;
+    actuatorPhaseUntil = millis() + ACTUATOR_TRAVEL_MS;
+    estopRemainMs = ACTUATOR_TRAVEL_MS;
+    estopWasActive = true;
+    linearCoast();
+    Serial.println("STOP held — close continues when the button is released.");
+  } else if (actuatorPhase == LINEAR_EXTEND || actuatorPhase == LINEAR_HOLD) {
     linearDrive(false);
     actuatorPhase = LINEAR_RETRACT;
     actuatorPhaseUntil = millis() + ACTUATOR_TRAVEL_MS;
-    Serial.printf("Actuator RETRACT — LPWM GPIO %d for %lu ms\n", PIN_LPWM, (unsigned long) ACTUATOR_TRAVEL_MS);
+    Serial.printf("Actuator RETRACT full stroke — LPWM GPIO %d for %lu ms\n", PIN_LPWM, (unsigned long) ACTUATOR_TRAVEL_MS);
   } else if (actuatorPhase != LINEAR_RETRACT) {
     linearCoast();
     actuatorPhase = LINEAR_STOP;
@@ -1197,9 +2366,33 @@ void closeGateActuator() {
   gateIsOpen = false;
 }
 
+// Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
+// Nearest C++ type in this file: ScanResult.
+// Function definition: void updateGateCycle().
+// This is gate firmware (Arduino/ESP32), not a PHP class. The sketch reads an RFID card and posts
+// JSON to POST /api/rfid/scan, /api/rfid/heartbeat, or /api/rfid/enroll. Those routes live in
+// routes/api.php and call App\Http\Controllers\Api\RfidGateController, which calls
+// App\Services\RfidAccessService. The shared token is checked by VerifyRfidApiToken. Entry sketches
+// also drive the barrier actuator. Exit sketches only read the card; the entry board opens the
+// barrier when the Laravel heartbeat says so.
+// What the following lines do:
+// 1. Runs: #if ACTUATOR_MODE == ACTUATOR_LINEAR
+// 2. Runs: serviceLinearActuator()
+// 3. Runs: #endif
+// 4. If this condition is true, the indented block runs: if (!gateIsOpen || gateCloseAtMs == 0) {
+// 5. Returns to the caller with no value.
+// 6. If this condition is true, the indented block runs: if (millis() >= gateCloseAtMs) {
+// 7. Runs: closeGateActuator()
+// 8. Runs: digitalWrite(PIN_GREEN, LOW)
+// 9. Runs: gateCloseAtMs = 0
+// 10. Runs: Serial.println("Gate close started — actuator retracting")
+
 void updateGateCycle() {
 #if ACTUATOR_MODE == ACTUATOR_LINEAR
   serviceLinearActuator();
+  if (estopActive()) {
+    return;
+  }
 #endif
   if (!gateIsOpen || gateCloseAtMs == 0) {
     return;

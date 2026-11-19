@@ -1,3 +1,34 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/cameras/live.blade.php
+Blade view name in PHP: view('cameras.live')
+Opened or included by:
+  app/Http/Controllers/LiveCameraController.php
+Layout this view extends (@extends): layouts.portal
+Partials included by this view:
+  partials.shell.page-header  →  resources/views/partials/shell/page-header.blade.php
+
+
+How to follow this screen
+This is the HTML for view('cameras.live'). It is not a PHP class.
+Opened by app/Http/Controllers/LiveCameraController.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
+{{--
+  Live Cameras (CCTV) page — clean MJPEG/WebRTC tiles (no YOLO overlay).
+
+  Controller: App\Http\Controllers\LiveCameraController@index
+  Routes:     /guard/live-cameras  |  /admin/live-cameras
+
+  Each tile:
+    data-stream-src = browser MJPEG URL (on iscvms.com usually /cctv/.../stream.mjpg)
+    data-whep-url   = optional WebRTC; if set, video is used instead of <img>
+
+  Debug black tiles:
+    - View page source / DevTools → Network → filter mjpg → expect 200 multipart
+    - Confirm campus AI /health any_online and SSH -R …:8091 (or camera uplink)
+    - stream_url empty → check AI_CAMERA_N_STREAM_URL + AI_PARKING_PUBLIC_STREAM_BASE=/cctv
+--}}
 @extends($layout ?? 'layouts.portal')
 
 @section('title', 'Live Cameras')
@@ -338,6 +369,8 @@
         const modalBody = document.getElementById('camera-expand-body');
         const closeBtn = document.getElementById('camera-expand-close');
 
+        // Attach MJPEG after first paint so the tab is not blocked by endless streams.
+        // data-stream-src holds the real URL; initial src is a 1x1 GIF placeholder.
         const ensureStreamAttached = (img) => {
             if (!img) return false;
             const url = img.getAttribute('data-stream-src') || img.dataset.streamSrc || '';

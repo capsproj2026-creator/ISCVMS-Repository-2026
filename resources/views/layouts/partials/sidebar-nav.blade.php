@@ -1,3 +1,19 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/layouts/partials/sidebar-nav.blade.php
+Blade view name in PHP: view('layouts.partials.sidebar-nav')
+Opened or included by:
+  resources/views/layouts/admin.blade.php
+  resources/views/layouts/guard.blade.php
+  resources/views/layouts/user.blade.php
+  resources/views/layouts/vpaf.blade.php
+
+
+How to follow this screen
+This is the HTML for view('layouts.partials.sidebar-nav'). It is not a PHP class.
+Opened by resources/views/layouts/admin.blade.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @php
     $roleName = auth()->user()?->roleName() ?? 'Member';
     $navItems = \App\Services\NavigationService::routesForRole($roleName);

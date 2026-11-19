@@ -1,4 +1,28 @@
-"""Load multi-camera RTSP configs from environment / Laravel .env."""
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/camera_registry.py
+# Classes in this file: CameraConfig
+# Mentioned by:
+#   hardware/ai_parking/ai_parking_service.py
+#   hardware/ai_parking/calibrate_zones.py
+#   hardware/ai_parking/probe_plate_cam.py
+#   hardware/ai_parking/probe_plate_ocr.py
+#   hardware/ai_parking/test_rtsp.py
+#   scripts/write_mediamtx_config.py
+"""CCTV camera registry for ai_parking_service.py (RTSP + stream knobs).
+
+Reads AI_CAMERA_N_* from the project .env (via load_project_env / os.environ).
+
+Required per camera to go live:
+  AI_CAMERA_N_IP, AI_CAMERA_N_USER, AI_CAMERA_N_PASS, AI_CAMERA_N_ENABLED=true
+Optional:
+  AI_CAMERA_N_RTSP_PATH          main stream (YOLO) — Dahua subtype=0
+  AI_CAMERA_N_PREVIEW_RTSP_PATH  substream (MJPEG preview) — subtype=1
+  AI_CAMERA_N_STREAM_PATH        URL path served on AI_STREAM_PORT
+  AI_CAMERA_N_AREA_ID / _ZONES   parking lot mapping
+
+Debug: if service starts but online=false, ping IP and open RTSP in VLC:
+  rtsp://USER:PASS@IP:554/cam/realmonitor?channel=1&subtype=0
+"""
 
 from __future__ import annotations
 
@@ -9,6 +33,9 @@ from typing import List, Optional
 
 
 @dataclass(frozen=True)
+# Class CameraConfig in camera_registry.py.
+# The methods indented under this class belong to it.
+
 class CameraConfig:
     camera_id: str
     name: str
@@ -36,21 +63,34 @@ class CameraConfig:
     ai_stream_max_width: int = 0
 
     @property
+    # Class: CameraConfig.
+    # slug — Slug.
+
     def slug(self) -> str:
         return self.camera_id.replace(" ", "_")
 
     @property
+    # Class: CameraConfig.
+    # has_credentials — Answers whether this has credentials.
+
     def has_credentials(self) -> bool:
         return bool(self.user.strip() and self.password.strip())
 
     @property
+    # Class: CameraConfig.
+    # preview_path — Preview path.
+
     def preview_path(self) -> str:
         return self.preview_rtsp_path or self.rtsp_path
 
 
+# _env — Env.
+
 def _env(key: str, default: str = "") -> str:
     return (os.getenv(key) or default).strip()
 
+
+# _bool — Bool.
 
 def _bool(key: str, default: bool = True) -> bool:
     raw = os.getenv(key)
@@ -58,6 +98,8 @@ def _bool(key: str, default: bool = True) -> bool:
         return default
     return raw.strip().lower() in ("1", "true", "yes", "on")
 
+
+# _int — Int.
 
 def _int(key: str, default: int) -> int:
     raw = _env(key)
@@ -69,6 +111,8 @@ def _int(key: str, default: int) -> int:
         return default
 
 
+# _float — Float.
+
 def _float(key: str, default: float) -> float:
     raw = _env(key)
     if not raw:
@@ -78,6 +122,8 @@ def _float(key: str, default: float) -> float:
     except ValueError:
         return default
 
+
+# load_cameras — Loads the cameras.
 
 def load_cameras(base_dir: Path | None = None) -> List[CameraConfig]:
     """

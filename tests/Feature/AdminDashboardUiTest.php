@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\AdminDashboardUiTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -9,6 +17,12 @@ class AdminDashboardUiTest extends TestCase
 {
     private ?User $admin = null;
 
+    /**
+     * Class: Tests\Feature\AdminDashboardUiTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -24,6 +38,13 @@ class AdminDashboardUiTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\AdminDashboardUiTest test_admin_dashboard_matches_reference_sections
+     * — Test admin dashboard matches reference sections.
+     *
+     * test_admin_dashboard_matches_reference_sections — Test admin dashboard matches reference
+     * sections.
+     */
     public function test_admin_dashboard_matches_reference_sections(): void
     {
         $this->actingAs($this->admin)

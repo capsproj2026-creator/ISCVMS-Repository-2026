@@ -1,4 +1,25 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/CampusId/RegistrationCredentialVerifier.php
+| Class    : App\Services\CampusId\RegistrationCredentialVerifier
+| Other project classes used by this file:
+|   App\Models\User  →  app/Models/User.php
+|   App\Support\PersonName  →  app/Support/PersonName.php
+|   App\Support\PlateLookup  →  app/Support/PlateLookup.php
+| Other files that mention this class (2 of 2):
+|   app/Http/Controllers/Auth/RegisterController.php
+|   tests/Unit/PersonNameMatchTest.php
+| Public methods on this class: assert, persistFingerprints, namesMatch
+|
+|
+| How to follow this file
+| Class: App\Services\CampusId\RegistrationCredentialVerifier.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services\CampusId;
 
@@ -15,6 +36,12 @@ use Throwable;
  */
 class RegistrationCredentialVerifier
 {
+    /**
+     * Class: App\Services\CampusId\RegistrationCredentialVerifier.
+     *
+     * __construct — Sets up a new RegistrationCredentialVerifier object with the values passed
+     * in.
+     */
     public function __construct(
         private readonly CampusIdOcrService $campusIdOcr,
         private readonly LicenseOcrService $licenseOcr,
@@ -22,7 +49,11 @@ class RegistrationCredentialVerifier
     ) {}
 
     /**
-     * @return array<string, string>
+     * Class: App\Services\CampusId\RegistrationCredentialVerifier.
+     *
+     * assert — Checks the this.
+     *
+     * Used by: RegisterController.php.
      */
     public function assert(Request $request, ?int $ignoreUserId = null): array
     {
@@ -101,8 +132,10 @@ class RegistrationCredentialVerifier
     }
 
     /**
-     * @param  array{plate_number?: ?string, owner_name?: ?string, has_lto?: bool, has_document_keyword?: bool}  $doc
-     * @return array<string, string>
+     * Class: App\Services\CampusId\RegistrationCredentialVerifier.
+     *
+     * orCrErrors — Or Cr Errors.
+     * errors.
      */
     private function orCrErrors(string $kind, array $doc, string $formPlate): array
     {
@@ -135,8 +168,12 @@ class RegistrationCredentialVerifier
     }
 
     /**
-     * @param  list<string>  $sha256
-     * @param  list<string>  $ahashes
+     * Class: App\Services\CampusId\RegistrationCredentialVerifier.
+     *
+     * persistFingerprints — Handles
+     * persist fingerprints.
+     *
+     * Used by: RegisterController.php.
      */
     public function persistFingerprints(User $user, array $sha256, array $ahashes): void
     {
@@ -147,15 +184,28 @@ class RegistrationCredentialVerifier
     }
 
     /**
-     * Same person even when the school ID and driver's license print the name
-     * in different orders or formats (First Middle Last, Last First Middle,
-     * Last, First, Middle, initials, or an omitted middle name).
+     * Class: App\Services\CampusId\RegistrationCredentialVerifier.
+     *
+     * namesMatch — Same person even when the school ID and driver's license print the name in
+     * when the school ID and driver's license print the name in different orders or formats
+     * (First Middle Last, Last First Middle, Last, First, Middle, initials, or an omitted middle
+     * name).
+     *
+     * different orders or formats (First Middle Last, Last First Middle, Last, First, Middle,
+     * initials, or an omitted middle name).
+     *
+     * Used by: PersonNameMatchTest.php.
      */
     public function namesMatch(string $left, string $right): bool
     {
         return PersonName::same($left, $right);
     }
 
+    /**
+     * Class: App\Services\CampusId\RegistrationCredentialVerifier.
+     *
+     * idsMatch — Ids Match.
+     */
     private function idsMatch(string $form, string $scanned): bool
     {
         $a = preg_replace('/\D+/', '', $form) ?? '';
@@ -164,6 +214,12 @@ class RegistrationCredentialVerifier
         return $a !== '' && $a === $b;
     }
 
+    /**
+     * Class: App\Services\CampusId\RegistrationCredentialVerifier.
+     *
+     * licensesMatch — Handles
+     * licenses match.
+     */
     private function licensesMatch(string $form, string $scanned): bool
     {
         $a = strtoupper((string) preg_replace('/[^A-Z0-9]/', '', $form));
@@ -172,6 +228,12 @@ class RegistrationCredentialVerifier
         return $a !== '' && $a === $b;
     }
 
+    /**
+     * Class: App\Services\CampusId\RegistrationCredentialVerifier.
+     *
+     * licenseTaken — License Taken.
+     * taken.
+     */
     private function licenseTaken(string $license, ?int $ignoreUserId): bool
     {
         $normalized = strtoupper((string) preg_replace('/[^A-Z0-9]/', '', $license));
@@ -193,7 +255,12 @@ class RegistrationCredentialVerifier
     }
 
     /**
-     * @return array{full_name: ?string, driver_license_number: ?string, plate_number: ?string}
+     * Class: App\Services\CampusId\RegistrationCredentialVerifier.
+     *
+     * safeLicenseScan — @return array{full_name: ?string, driver_license_number: ?string,.
+     * array{full_name: ?string, driver_license_number: ?string,.
+     *
+     * Plate_number: ?string}.
      */
     private function safeLicenseScan(?UploadedFile $file): array
     {
@@ -212,7 +279,11 @@ class RegistrationCredentialVerifier
     }
 
     /**
-     * @return array{full_name: ?string, id_number: ?string}
+     * Class: App\Services\CampusId\RegistrationCredentialVerifier.
+     *
+     * safeCampusIdScan — @return array{full_name: ?string, id_number: ?string}.
+     * array{full_name: ?string, id_number: ?string}.
+     *
      */
     private function safeCampusIdScan(?UploadedFile $file): array
     {
@@ -230,7 +301,12 @@ class RegistrationCredentialVerifier
     }
 
     /**
-     * @return array{plate_number: ?string, owner_name: ?string, has_lto: bool, has_document_keyword: bool}
+     * Class: App\Services\CampusId\RegistrationCredentialVerifier.
+     *
+     * safeOrCrScan — @return array{plate_number: ?string, owner_name: ?string, has_lto:.
+     * array{plate_number: ?string, owner_name: ?string, has_lto:.
+     *
+     * Bool, has_document_keyword: bool}.
      */
     private function safeOrCrScan(?UploadedFile $file, string $kind, string $plate): array
     {
@@ -254,7 +330,12 @@ class RegistrationCredentialVerifier
     }
 
     /**
-     * @return array{ok: bool, message?: string, hashes?: array<string, array{sha256?: string, ahash?: string}>}
+     * Class: App\Services\CampusId\RegistrationCredentialVerifier.
+     *
+     * compareFaces — @return array{ok: bool, message?: string, hashes?: array<string,.
+     * array{ok: bool, message?: string, hashes?: array<string,.
+     *
+     * Array{sha256?: string, ahash?: string}>}.
      */
     private function compareFaces(?UploadedFile $profile, ?UploadedFile $id, ?UploadedFile $license): array
     {
@@ -298,6 +379,11 @@ class RegistrationCredentialVerifier
         }
     }
 
+    /**
+     * Class: App\Services\CampusId\RegistrationCredentialVerifier.
+     *
+     * copyTemp — Copy Temp.
+     */
     private function copyTemp(UploadedFile $file, string $key): string
     {
         $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
@@ -311,7 +397,10 @@ class RegistrationCredentialVerifier
     }
 
     /**
-     * @param  array<string, array{sha256?: string, ahash?: string}>  $hashes
+     * Class: App\Services\CampusId\RegistrationCredentialVerifier.
+     *
+     * reusedPhotoError — Handles
+     * reused photo error.
      */
     private function reusedPhotoError(array $hashes, ?int $ignoreUserId): ?string
     {
@@ -347,8 +436,10 @@ class RegistrationCredentialVerifier
     }
 
     /**
-     * @param  array<string, array{sha256?: string, ahash?: string}>  $hashes
-     * @return list<string>
+     * Class: App\Services\CampusId\RegistrationCredentialVerifier.
+     *
+     * collectSha256 — Handles
+     * collect sha256.
      */
     private function collectSha256(array $hashes): array
     {
@@ -364,8 +455,10 @@ class RegistrationCredentialVerifier
     }
 
     /**
-     * @param  array<string, array{sha256?: string, ahash?: string}>  $hashes
-     * @return list<string>
+     * Class: App\Services\CampusId\RegistrationCredentialVerifier.
+     *
+     * collectAhashes — Handles
+     * collect ahashes.
      */
     private function collectAhashes(array $hashes): array
     {
@@ -380,6 +473,12 @@ class RegistrationCredentialVerifier
         return array_values(array_unique($out));
     }
 
+    /**
+     * Class: App\Services\CampusId\RegistrationCredentialVerifier.
+     *
+     * ahashDistance — Ahash Distance.
+     * distance.
+     */
     private function ahashDistance(string $left, string $right): int
     {
         if (! ctype_xdigit($left) || ! ctype_xdigit($right) || strlen($left) !== strlen($right)) {

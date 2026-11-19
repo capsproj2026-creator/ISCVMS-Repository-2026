@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\PortalShellNavTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -11,6 +19,11 @@ use Tests\TestCase;
  */
 class PortalShellNavTest extends TestCase
 {
+    /**
+     * Class: Tests\Feature\PortalShellNavTest.
+     *
+     * seedUserOrSkip — Fills in the sample user or skip.
+     */
     private function seedUserOrSkip(string $email): User
     {
         try {
@@ -26,6 +39,13 @@ class PortalShellNavTest extends TestCase
         return $user;
     }
 
+    /**
+     * Class: Tests\Feature\PortalShellNavTest
+     * test_admin_shell_shows_cspc_branding_and_nav_routes — Test admin shell shows cspc branding
+     * and nav routes.
+     *
+     * and nav routes.
+     */
     public function test_admin_shell_shows_cspc_branding_and_nav_routes(): void
     {
         $admin = $this->seedUserOrSkip('admin@my.cspc.edu.ph');
@@ -59,6 +79,13 @@ class PortalShellNavTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\PortalShellNavTest.
+     *
+     * test_guard_shell_shows_nav_routes — Test guard shell shows nav routes.
+     * shell shows nav routes.
+     *
+     */
     public function test_guard_shell_shows_nav_routes(): void
     {
         $guard = $this->seedUserOrSkip('guard@my.cspc.edu.ph');
@@ -77,6 +104,13 @@ class PortalShellNavTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\PortalShellNavTest.
+     *
+     * test_user_shell_shows_nav_routes — Test user shell shows nav routes.
+     * shows nav routes.
+     *
+     */
     public function test_user_shell_shows_nav_routes(): void
     {
         try {

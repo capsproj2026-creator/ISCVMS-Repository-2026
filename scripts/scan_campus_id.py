@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# FILE MAP — where this file lives and which classes it connects to
+# Location : scripts/scan_campus_id.py
+# Type: script outside the website (run in a terminal, not in the browser).
+# The web app lives in app/ and routes/. Camera and RFID hardware live in hardware/.
 """OCR a CSPC campus ID photo and return detected text lines as JSON."""
 
 from __future__ import annotations
@@ -29,9 +33,11 @@ except ImportError as exc:  # pragma: no cover - runtime dependency check
                 "message": f"Missing OCR dependency: {exc}. Run scripts/setup-campus-id-ocr.ps1",
             }
         )
-    )
     sys.exit(1)
 
+
+# _box_metrics — a function in this file, not a class method.
+# Box metrics.
 
 def _box_metrics(box, image_height: float) -> tuple[float, float]:
     ys = [float(point[1]) for point in box]
@@ -40,6 +46,9 @@ def _box_metrics(box, image_height: float) -> tuple[float, float]:
 
     return height, center_y
 
+
+# _rapidocr_lines — a function in this file, not a class method.
+# Rapidocr lines.
 
 def _rapidocr_lines(engine: RapidOCR, image, image_height: float | None = None) -> list[dict]:
     if image is None or getattr(image, "size", 0) == 0:
@@ -68,6 +77,9 @@ def _rapidocr_lines(engine: RapidOCR, image, image_height: float | None = None) 
     return rows
 
 
+# _merge_lines — a function in this file, not a class method.
+# Merge lines.
+
 def _merge_lines(*groups):
     merged = []
     seen = set()
@@ -83,6 +95,9 @@ def _merge_lines(*groups):
     return merged
 
 
+# _preprocess_for_ocr — a function in this file, not a class method.
+# Preprocess for ocr.
+
 def _preprocess_for_ocr(image):
     """Light contrast enhancement for uneven lighting without destroying glyphs."""
     if image is None or getattr(image, "size", 0) == 0:
@@ -96,6 +111,9 @@ def _preprocess_for_ocr(image):
     return cv2.cvtColor(enhanced, cv2.COLOR_LAB2BGR)
 
 
+# _high_contrast — a function in this file, not a class method.
+# High contrast.
+
 def _high_contrast(image):
     if image is None or getattr(image, "size", 0) == 0:
         return image
@@ -107,6 +125,9 @@ def _high_contrast(image):
     sharp = cv2.addWeighted(gray, 1.55, blur, -0.55, 0)
     return cv2.cvtColor(sharp, cv2.COLOR_GRAY2BGR)
 
+
+# _ocr_band — a function in this file, not a class method.
+# Ocr band.
 
 def _ocr_band(engine, image, y0: float, y1: float, x0: float, x1: float, min_width: int = 780) -> list[dict]:
     if image is None or getattr(image, "size", 0) == 0:
@@ -136,6 +157,9 @@ def _ocr_band(engine, image, y0: float, y1: float, x0: float, x1: float, min_wid
 
     return rows
 
+
+# scan_image — a function in this file, not a class method.
+# Scan image.
 
 def scan_image(image_path: Path, full_card: bool = False):
     image = cv2.imread(str(image_path))
@@ -208,6 +232,9 @@ def scan_image(image_path: Path, full_card: bool = False):
         "sn_lines": sn_lines,
     }
 
+
+# main — a function in this file, not a class method.
+# Starts the program. Follow the lines below from top to bottom.
 
 def main(argv: list[str]) -> int:
     if len(argv) < 2:

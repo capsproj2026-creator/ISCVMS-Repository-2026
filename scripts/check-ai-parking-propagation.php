@@ -1,4 +1,18 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : scripts/check-ai-parking-propagation.php
+| Type: script outside the website (run in a terminal, not in the browser).
+| The web app lives in app/ and routes/. Camera and RFID hardware live in hardware/.
+|
+|
+| How to follow this file
+| Class: anonymous class in scripts/check-ai-parking-propagation.php.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 /**
  * One-shot checkup: CAM-1/CAM-2 → areas → admin/guard/user parking status.

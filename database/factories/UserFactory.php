@@ -1,4 +1,20 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : database/factories/UserFactory.php
+| Class    : Database\Factories\UserFactory
+| Other project classes used by this file:
+|   App\Models\User  →  app/Models/User.php
+| Public methods on this class: definition, unverified
+|
+|
+| How to follow this file
+| Class: Database\Factories\UserFactory.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Database\Factories;
 
@@ -18,9 +34,11 @@ class UserFactory extends Factory
     protected static ?string $password;
 
     /**
-     * Define the model's default state.
+     * Class: Database\Factories\UserFactory.
      *
-     * @return array<string, mixed>
+     * definition — Define the model's default state.
+     *
+     * @return array<string, mixed>.
      */
     public function definition(): array
     {
@@ -34,7 +52,11 @@ class UserFactory extends Factory
     }
 
     /**
-     * Indicate that the model's email address should be unverified.
+     * Class: Database\Factories\UserFactory.
+     *
+     * unverified — Indicate that the model's email address should be unverified.
+     * should be unverified.
+     *
      */
     public function unverified(): static
     {

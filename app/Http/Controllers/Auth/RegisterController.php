@@ -1,4 +1,39 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/Auth/RegisterController.php
+| Class    : App\Http\Controllers\Auth\RegisterController
+| URLs that call this class (open the route file and find the path):
+|   GET /register → show() | name: register | routes/web.php
+|   POST /register → store() | routes/web.php
+| Views or Blade templates this class opens or includes:
+|   auth.register  →  resources/views/auth/register.blade.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Models\Department  →  app/Models/Department.php
+|   App\Models\Notification  →  app/Models/Notification.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Models\Vehicle  →  app/Models/Vehicle.php
+|   App\Services\CampusId\RegistrationCredentialVerifier  →  app/Services/CampusId/RegistrationCredentialVerifier.php
+|   App\Services\NavigationService  →  app/Services/NavigationService.php
+|   App\Services\RegistrationAlertService  →  app/Services/RegistrationAlertService.php
+|   App\Services\SequenceService  →  app/Services/SequenceService.php
+|   App\Services\TemporaryRfidService  →  app/Services/TemporaryRfidService.php
+|   App\Support\PasswordRules  →  app/Support/PasswordRules.php
+|   App\Support\RegistrationCooldown  →  app/Support/RegistrationCooldown.php
+|   App\Support\SafeUpload  →  app/Support/SafeUpload.php
+| Other files that mention this class (2 of 2):
+|   app/Console/Commands/RetryPendingVerificationEmailsCommand.php
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\Auth\RegisterController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\Auth;
 
@@ -36,6 +71,12 @@ class RegisterController extends Controller
         'BUHI',
     ];
 
+    /**
+     * Class: App\Http\Controllers\Auth\RegisterController.
+     *
+     * registrationDepartmentLabels — Handles
+     * registration department labels.
+     */
     public static function registrationDepartmentLabels(): array
     {
         return [
@@ -49,6 +90,13 @@ class RegisterController extends Controller
         ];
     }
 
+    /**
+     * Class: App\Http\Controllers\Auth\RegisterController.
+     *
+     * show — Opens the register page.
+     *
+     * Route: GET /register (register).
+     */
     public function show(Request $request): View|RedirectResponse
     {
         $user = Auth::user();
@@ -101,6 +149,13 @@ class RegisterController extends Controller
         ]);
     }
 
+    /**
+     * Class: App\Http\Controllers\Auth\RegisterController.
+     *
+     * store — Saves what was submitted on the form.
+     *
+     * Route: POST /register.
+     */
     public function store(Request $request): RedirectResponse
     {
         try {
@@ -118,6 +173,13 @@ class RegisterController extends Controller
         }
     }
 
+    /**
+     * Class: App\Http\Controllers\Auth\RegisterController.
+     *
+     * completeRegistration — Finishes the
+     * registration.
+     *
+     */
     private function completeRegistration(Request $request): RedirectResponse
     {
         $email = strtolower(trim((string) $request->input('email')));
@@ -370,6 +432,12 @@ class RegisterController extends Controller
             ->with('success', 'Registration successful! Please verify your email to continue.');
     }
 
+    /**
+     * Class: App\Http\Controllers\Auth\RegisterController.
+     *
+     * storeUpload — Saves the upload.
+     *
+     */
     private function storeUpload(Request $request, string $field, string $directory, string $default): string
     {
         if (! $request->hasFile($field)) {

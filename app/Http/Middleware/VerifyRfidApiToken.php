@@ -1,4 +1,20 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Middleware/VerifyRfidApiToken.php
+| Class    : App\Http\Middleware\VerifyRfidApiToken
+| Other files that mention this class (1 of 1):
+|   routes/api.php
+| Public methods on this class: handle
+|
+|
+| How to follow this file
+| Class: App\Http\Middleware\VerifyRfidApiToken.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Middleware;
 
@@ -8,6 +24,14 @@ use Symfony\Component\HttpFoundation\Response;
 
 class VerifyRfidApiToken
 {
+    /**
+     * Class: App\Http\Middleware\VerifyRfidApiToken.
+     *
+     * handle — Laravel runs this before the
+     * controller.
+     *
+     * It either lets the request continue or stops it.
+     */
     public function handle(Request $request, Closure $next): Response
     {
         $expected = (string) config('services.rfid.api_token', '');

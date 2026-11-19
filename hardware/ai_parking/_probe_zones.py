@@ -1,3 +1,9 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/_probe_zones.py
+# Type: test, probe, or helper script. This is not the always-running service.
+# Live AI service: hardware/ai_parking/ai_parking_service.py
+# Local Python modules used by this file:
+#   hardware/ai_parking/geometry.py
 from pathlib import Path
 from geometry import assign_zones_for_box, box_ground_point, load_zones, usable_zones_for_frame
 

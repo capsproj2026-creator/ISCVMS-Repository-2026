@@ -1,3 +1,19 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/components/auth/file-input.blade.php
+Blade view name in PHP: view('components.auth.file-input')
+Blade component. Used as <x-auth.file-input> by:
+  resources/views/auth/register.blade.php
+  resources/views/profile/edit.blade.php
+  resources/views/user/overnight-parking.blade.php
+  resources/views/user/registration-resubmit.blade.php
+
+
+How to follow this screen
+This is the HTML for view('components.auth.file-input'). It is not a PHP class.
+A controller returns this view. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @props([
     'name',
     'id' => null,

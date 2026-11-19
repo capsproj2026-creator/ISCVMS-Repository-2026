@@ -1,3 +1,19 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/admin/violations.blade.php
+Blade view name in PHP: view('admin.violations')
+Opened or included by:
+  app/Http/Controllers/Admin/ViolationController.php
+Layout this view extends (@extends): layouts.admin
+Partials included by this view:
+  partials.shell.page-header  →  resources/views/partials/shell/page-header.blade.php
+
+
+How to follow this screen
+This is the HTML for view('admin.violations'). It is not a PHP class.
+Opened by app/Http/Controllers/Admin/ViolationController.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @extends('layouts.admin')
 
 @section('title', 'Violations')
@@ -86,8 +102,10 @@
 
             @forelse ($logs as $row)
                 @php
-                    $strikes = min(3, (int) ($row->user?->strike_count ?? 0));
-                    $offense = $row->user ? ($offenseStatuses[(int) $row->user->id] ?? null) : null;
+                    // Strike bar = this citation's place on the ladder when it was issued,
+                    // not the owner's current total (so older cards stay at 1/3, 2/3, …).
+                    $strikes = min(3, (int) (($strikeOrdinals[(string) $row->getKey()] ?? null) ?: ($row->user?->strike_count ?? 0)));
+                    $offense = \App\Support\OffenseStatus::forStrikeLevel($strikes);
                     $guardLabel = $guardNames[(string) ($row->guard_id ?? '')] ?? (
                         filled($row->guard_id)
                             ? (str_starts_with((string) $row->guard_id, 'AI-') ? 'AI Camera' : 'Guard #'.$row->guard_id)

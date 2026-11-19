@@ -1,4 +1,20 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Console/Commands/GateStatusCommand.php
+| Class    : App\Console\Commands\GateStatusCommand
+| Other project classes used by this file:
+|   App\Services\GateHardwareService  →  app/Services/GateHardwareService.php
+| Public methods on this class: handle
+|
+|
+| How to follow this file
+| Class: App\Console\Commands\GateStatusCommand.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Console\Commands;
 
@@ -12,6 +28,13 @@ class GateStatusCommand extends Command
 
     protected $description = 'Show whether each ESP32 RFID gate is online (Laravel heartbeat)';
 
+    /**
+     * Class: App\Console\Commands\GateStatusCommand.
+     *
+     * handle — Runs before the page.
+     *
+     * Lets the request through, or stops it.
+     */
     public function handle(GateHardwareService $hardware): int
     {
         if ($this->option('watch')) {
@@ -30,7 +53,10 @@ class GateStatusCommand extends Command
     }
 
     /**
-     * @param  list<array{gate_id: string, direction: string, label: string, online: bool, pending_open: bool, last_seen_at: int|null}>  $gates
+     * Class: App\Console\Commands\GateStatusCommand.
+     *
+     * render — Renders the this.
+     *
      */
     private function render(array $gates): void
     {
@@ -48,6 +74,11 @@ class GateStatusCommand extends Command
         $this->table(['Gate', 'Name', 'Status', 'Last heartbeat', 'Open'], $rows);
     }
 
+    /**
+     * Class: App\Console\Commands\GateStatusCommand.
+     *
+     * lastSeenLabel — Last Seen Label.
+     */
     private function lastSeenLabel(?int $timestamp): string
     {
         if ($timestamp === null || $timestamp <= 0) {

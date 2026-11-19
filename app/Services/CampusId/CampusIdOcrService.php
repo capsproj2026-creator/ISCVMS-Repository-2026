@@ -1,4 +1,26 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/CampusId/CampusIdOcrService.php
+| Class    : App\Services\CampusId\CampusIdOcrService
+| Other files that mention this class (7 of 7):
+|   app/Http/Controllers/Auth/CampusIdScanController.php
+|   app/Services/CampusId/LicenseOcrService.php
+|   app/Services/CampusId/OrCrOcrService.php
+|   app/Services/CampusId/RegistrationCredentialVerifier.php
+|   scripts/test-campus-id-scan.php
+|   tests/Feature/CampusIdScanTest.php
+|   tests/Unit/PersonNameMatchTest.php
+| Public methods on this class: scan, extractLines
+|
+|
+| How to follow this file
+| Class: App\Services\CampusId\CampusIdOcrService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services\CampusId;
 
@@ -8,19 +30,22 @@ use RuntimeException;
 
 class CampusIdOcrService
 {
+    /**
+     * Class: App\Services\CampusId\CampusIdOcrService.
+     *
+     * __construct — Sets up a new CampusIdOcrService object with the values passed in.
+     */
     public function __construct(
         private readonly CampusIdParser $parser,
     ) {}
 
     /**
-     * @return array{
-     *     ok: bool,
-     *     id_number: ?string,
-     *     full_name: ?string,
-     *     name_complete: bool,
-     *     warnings: list<string>,
-     *     message?: string
-     * }
+     * Class: App\Services\CampusId\CampusIdOcrService.
+     *
+     * scan — @return array{ ok: bool, id_number: ?string, full_name: ?string,.
+     * ?string, full_name: ?string,.
+     *
+     * Name_complete: bool, warnings: list<string>, message?: string }.
      */
     public function scan(UploadedFile $file): array
     {
@@ -65,7 +90,14 @@ class CampusIdOcrService
     }
 
     /**
-     * @return list<array{text: string, confidence: float, height: float, center_y: ?float}>
+     * Class: App\Services\CampusId\CampusIdOcrService.
+     *
+     * extractLines — @return list<array{text: string, confidence: float, height: float,.
+     * string, confidence: float, height: float,.
+     *
+     * Center_y: ?float}>.
+     *
+     * Used by: LicenseOcrService.php, OrCrOcrService.php.
      */
     public function extractLines(UploadedFile $file, bool $fullCard = false): array
     {
@@ -73,7 +105,12 @@ class CampusIdOcrService
     }
 
     /**
-     * @return list<array{text: string, confidence: float, height: float, center_y: ?float}>
+     * Class: App\Services\CampusId\CampusIdOcrService.
+     *
+     * runPythonOcr — @return list<array{text: string, confidence: float, height: float,.
+     * string, confidence: float, height: float,.
+     *
+     * Center_y: ?float}>.
      */
     private function runPythonOcr(UploadedFile $file, bool $fullCard = false): array
     {
@@ -145,8 +182,11 @@ class CampusIdOcrService
     }
 
     /**
-     * @param  mixed  $lines
-     * @return list<array{text: string, confidence: float, height: float, center_y: ?float}>
+     * Class: App\Services\CampusId\CampusIdOcrService.
+     *
+     * normalizeLinePayload — Cleans the line
+     * payload.
+     *
      */
     private function normalizeLinePayload(mixed $lines): array
     {
@@ -176,6 +216,12 @@ class CampusIdOcrService
         return $normalized;
     }
 
+    /**
+     * Class: App\Services\CampusId\CampusIdOcrService.
+     *
+     * friendlyScanFailure — Friendly Scan Failure.
+     * scan failure.
+     */
     private static function friendlyScanFailure(string $output): string
     {
         if (str_contains($output, "No module named 'cv2'") || str_contains($output, 'No module named "cv2"')) {

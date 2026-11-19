@@ -1,4 +1,18 @@
-"""Polygon helpers for parking zone assignment."""
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/geometry.py
+# Mentioned by:
+#   hardware/ai_parking/ai_parking_service.py
+#   hardware/ai_parking/calibrate_zones.py
+#   hardware/ai_parking/parking_rules.py
+#   hardware/ai_parking/test_geometry.py
+#   hardware/ai_parking/_probe_zones.py
+"""Polygon helpers for parking zone assignment (slot / no_parking / aisle).
+
+Zone JSON files (e.g. zones_duran1.json) are created by calibrate_zones.py.
+Do not change image_width/height by hand — recalibrate if the camera FOV changes.
+
+Maintain: AI_CAMERA_N_ZONES in .env points each camera at its JSON file.
+"""
 
 from __future__ import annotations
 
@@ -16,6 +30,8 @@ ZONE_COLORS = {
 }
 
 
+# _empty_zones — Empty zones.
+
 def _empty_zones() -> dict[str, Any]:
     return {
         "version": 1,
@@ -25,6 +41,8 @@ def _empty_zones() -> dict[str, Any]:
         "zones": [],
     }
 
+
+# load_zones — Loads the zones.
 
 def load_zones(path: Path) -> dict[str, Any]:
     """Load zone JSON. Empty / half-written files return an empty template (never raise)."""
@@ -48,6 +66,8 @@ def load_zones(path: Path) -> dict[str, Any]:
     return data
 
 
+# save_zones — Saves the zones.
+
 def save_zones(path: Path, data: dict[str, Any]) -> None:
     """Atomic write so live reload never reads a truncated file."""
     path = Path(path)
@@ -58,6 +78,8 @@ def save_zones(path: Path, data: dict[str, Any]) -> None:
     tmp.replace(path)
 
 
+# usable_zones — Usable zones.
+
 def usable_zones(zones_data: dict[str, Any]) -> list[dict[str, Any]]:
     """Zones with at least 3 points."""
     out = []
@@ -67,6 +89,8 @@ def usable_zones(zones_data: dict[str, Any]) -> list[dict[str, Any]]:
             out.append(z)
     return out
 
+
+# calibration_size — Calibration size.
 
 def calibration_size(zones_data: dict[str, Any]) -> tuple[int, int] | None:
     """Snapshot size the polygons were drawn on, if recorded."""
@@ -105,6 +129,8 @@ def scale_points_to_frame(
     return [[int(round(p[0] * scale + ox)), int(round(p[1] * scale + oy))] for p in points]
 
 
+# usable_zones_for_frame — Usable zones for frame.
+
 def usable_zones_for_frame(zones_data: dict[str, Any], frame_shape: tuple[int, int]) -> list[dict[str, Any]]:
     """Calibrated polygons scaled to the current frame (full frame, no zoom-crop)."""
     zones = usable_zones(zones_data)
@@ -122,27 +148,37 @@ def usable_zones_for_frame(zones_data: dict[str, Any], frame_shape: tuple[int, i
     return out
 
 
+# has_calibrated_slots — Answers whether this has calibrated slots.
+
 def has_calibrated_slots(zones_data: dict[str, Any]) -> bool:
     if not zones_data.get("calibrated"):
         return False
     return any(z.get("type") == "slot" and len(z.get("points") or []) >= 3 for z in zones_data.get("zones", []))
 
 
+# point_in_polygon — Answers whether the point sits inside the polygon.
+
 def point_in_polygon(x: float, y: float, points: list[list[float]]) -> bool:
     contour = np.array(points, dtype=np.float32)
     return cv2.pointPolygonTest(contour, (float(x), float(y)), False) >= 0
 
+
+# box_center — Box center.
 
 def box_center(xyxy: tuple[int, int, int, int]) -> tuple[float, float]:
     x1, y1, x2, y2 = xyxy
     return (x1 + x2) / 2.0, (y1 + y2) / 2.0
 
 
+# box_ground_point — Box ground point.
+
 def box_ground_point(xyxy: tuple[int, int, int, int]) -> tuple[float, float]:
     """Bottom-center of the bbox — better proxy for where the vehicle sits on asphalt."""
     x1, y1, x2, y2 = xyxy
     return (x1 + x2) / 2.0, float(y2)
 
+
+# box_iou_with_polygon — Box iou with polygon.
 
 def box_iou_with_polygon(xyxy: tuple[int, int, int, int], points: list[list[float]], frame_shape: tuple[int, int]) -> float:
     """Approximate IoU between axis-aligned box and polygon via ROI masks (not full-frame)."""
@@ -227,6 +263,8 @@ def assign_zones_for_box(
     return matched
 
 
+# _zone_bbox_area — Zone bbox area.
+
 def _zone_bbox_area(zone: dict[str, Any]) -> float:
     pts = zone.get("points") or []
     xs = [float(p[0]) for p in pts]
@@ -235,6 +273,8 @@ def _zone_bbox_area(zone: dict[str, Any]) -> float:
         return 1.0
     return max(1.0, (max(xs) - min(xs)) * (max(ys) - min(ys)))
 
+
+# _bottom_sample_points — Bottom sample points.
 
 def _bottom_sample_points(xyxy: tuple[int, int, int, int]) -> list[tuple[float, float]]:
     """Points used when the bottom-center misses the bay.
@@ -302,6 +342,8 @@ def primary_slot_for_box(
         return {**best, "_by_ground": False, "_iou": 0.5}
     return None
 
+
+# draw_zones — Draws the zones.
 
 def draw_zones(frame, zones_data: dict[str, Any], occupied_slot_ids: set[str] | None = None):
     occupied_slot_ids = occupied_slot_ids or set()

@@ -1,4 +1,32 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/OvernightParkingController.php
+| Class    : App\Http\Controllers\OvernightParkingController
+| URLs that call this class (open the route file and find the path):
+|   GET /admin/overnight-parking → index() | name: admin.overnight-parking | role: Admin | routes/web.php
+|   POST /admin/overnight-parking/{id}/decide → decide() | name: admin.overnight-parking.decide | role: Admin | routes/web.php
+|   GET /admin/overnight-parking/{id}/proof → proof() | name: admin.overnight-parking.proof | role: Admin | routes/web.php
+|   GET /guard/overnight-check → index() | name: guard.overnight-check | role: Guard | routes/web.php
+|   GET /guard/overnight-parking/{id}/proof → proof() | name: guard.overnight-parking.proof | role: Guard | routes/web.php
+| Views or Blade templates this class opens or includes:
+|   overnight.index  →  resources/views/overnight/index.blade.php
+| Other project classes used by this file:
+|   App\Models\Notification  →  app/Models/Notification.php
+|   App\Models\OvernightParkingRequest  →  app/Models/OvernightParkingRequest.php
+|   App\Services\OvernightParkingService  →  app/Services/OvernightParkingService.php
+|   App\Services\SystemSettingService  →  app/Services/SystemSettingService.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\OvernightParkingController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers;
 
@@ -18,6 +46,15 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class OvernightParkingController extends Controller
 {
+    /**
+     * Class: App\Http\Controllers\OvernightParkingController.
+     *
+     * index — Opens the overnight parking page.
+     *
+     * Route: GET /admin/overnight-parking (admin.overnight-parking), Admin only.
+     *
+     * Route: GET /guard/overnight-check (guard.overnight-check), Guard only.
+     */
     public function index(Request $request, OvernightParkingService $overnight): View
     {
         $isAdmin = $request->routeIs('admin.*');
@@ -52,6 +89,14 @@ class OvernightParkingController extends Controller
         ]);
     }
 
+    /**
+     * Class: App\Http\Controllers\OvernightParkingController.
+     *
+     * decide — Saves the overnight parking decide form.
+     *
+     * Route: POST /admin/overnight-parking/{id}/decide (admin.overnight-parking.decide), Admin
+     * only.
+     */
     public function decide(Request $request, int $id): RedirectResponse
     {
         $data = $request->validate([
@@ -97,6 +142,15 @@ class OvernightParkingController extends Controller
         return back()->with('success', $approve ? 'Overnight parking approved.' : 'Overnight parking request denied.');
     }
 
+    /**
+     * Class: App\Http\Controllers\OvernightParkingController.
+     *
+     * proof — Loads the overnight parking proof data.
+     *
+     * Route: GET /admin/overnight-parking/{id}/proof (admin.overnight-parking.proof), Admin only.
+     *
+     * Route: GET /guard/overnight-parking/{id}/proof (guard.overnight-parking.proof), Guard only.
+     */
     public function proof(int $id): Response
     {
         $overnightRequest = OvernightParkingRequest::query()->findOrFail($id);

@@ -1,3 +1,7 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : scripts/write_mediamtx_config.py
+# Type: script outside the website (run in a terminal, not in the browser).
+# The web app lives in app/ and routes/. Camera and RFID hardware live in hardware/.
 """Write a local MediaMTX config from AI_CAMERA_* in .env.
 
 The generated file contains RTSP passwords. It is gitignored.
@@ -20,6 +24,9 @@ from camera_registry import load_cameras  # noqa: E402
 from load_env import load_project_env  # noqa: E402
 
 
+# mediamtx_path — a function in this file, not a class method.
+# Mediamtx path.
+
 def mediamtx_path(camera_id: str) -> str:
     """Must match App\\Services\\WebRtcStream::pathFor."""
     slug = "".join(ch if ch.isalnum() else "-" for ch in camera_id.lower())
@@ -28,6 +35,9 @@ def mediamtx_path(camera_id: str) -> str:
     return slug.strip("-")
 
 
+# rtsp_source — a function in this file, not a class method.
+# Rtsp source.
+
 def rtsp_source(camera) -> str:
     user = quote(camera.user, safe="")
     password = quote(camera.password, safe="")
@@ -35,9 +45,15 @@ def rtsp_source(camera) -> str:
     return f"rtsp://{user}:{password}@{camera.ip}:{camera.port}{path}"
 
 
+# yaml_quote — a function in this file, not a class method.
+# Yaml quote.
+
 def yaml_quote(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
 
+
+# main — a function in this file, not a class method.
+# Starts the program. Follow the lines below from top to bottom.
 
 def main() -> int:
     load_project_env()

@@ -1,3 +1,8 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : scripts/role_post_actions_test.py
+# Classes in this file: NoRedirect
+# Type: script outside the website (run in a terminal, not in the browser).
+# The web app lives in app/ and routes/. Camera and RFID hardware live in hardware/.
 import re
 import sys
 import urllib.parse
@@ -7,10 +12,19 @@ import json
 from pathlib import Path
 
 
+# Class NoRedirect in role_post_actions_test.py.
+# The methods indented under this class belong to it.
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
+    # Class: NoRedirect.
+    # redirect_request — Redirect request.
+
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
 
+
+# fetch — a function in this file, not a class method.
+# Fetch.
 
 def fetch(url: str, opener: urllib.request.OpenerDirector, data: bytes | None = None, headers: dict[str, str] | None = None):
     req = urllib.request.Request(url, data=data, headers=headers or {})
@@ -22,12 +36,18 @@ def fetch(url: str, opener: urllib.request.OpenerDirector, data: bytes | None = 
         return e.code, dict(e.headers), body
 
 
+# extract_csrf — a function in this file, not a class method.
+# Extract csrf.
+
 def extract_csrf(html: str) -> str:
     m = re.search(r'name="_token"\s+value="([^"]+)"', html)
     if not m:
         raise RuntimeError("CSRF token not found in HTML")
     return m.group(1)
 
+
+# login — a function in this file, not a class method.
+# Login.
 
 def login(base: str, email: str, password: str):
     cj = http.cookiejar.CookieJar()
@@ -49,6 +69,9 @@ def login(base: str, email: str, password: str):
     return cj, opener, s2, h2.get("Location")
 
 
+# get_csrf_from_page — a function in this file, not a class method.
+# Get csrf from page.
+
 def get_csrf_from_page(base: str, opener: urllib.request.OpenerDirector, path: str) -> str:
     url = urllib.parse.urljoin(base + "/", path.lstrip("/"))
     s, _, html = fetch(url, opener)
@@ -56,6 +79,9 @@ def get_csrf_from_page(base: str, opener: urllib.request.OpenerDirector, path: s
         raise RuntimeError(f"GET {path} failed with {s}")
     return extract_csrf(html)
 
+
+# post_form — a function in this file, not a class method.
+# Post form.
 
 def post_form(base: str, opener: urllib.request.OpenerDirector, path: str, data: dict[str, str]):
     url = urllib.parse.urljoin(base + "/", path.lstrip("/"))
@@ -73,10 +99,16 @@ def post_form(base: str, opener: urllib.request.OpenerDirector, path: str, data:
     return fetch(url, no_redirect_opener, data=body, headers={"Content-Type": "application/x-www-form-urlencoded"})
 
 
+# get_path — a function in this file, not a class method.
+# Get path.
+
 def get_path(base: str, opener: urllib.request.OpenerDirector, path: str):
     url = urllib.parse.urljoin(base + "/", path.lstrip("/"))
     return fetch(url, opener)
 
+
+# main — a function in this file, not a class method.
+# Starts the program. Follow the lines below from top to bottom.
 
 def main():
     base = sys.argv[1].rstrip("/") if len(sys.argv) > 1 else "http://127.0.0.1:8001"
@@ -192,4 +224,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

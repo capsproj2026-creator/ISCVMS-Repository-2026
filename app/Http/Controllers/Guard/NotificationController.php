@@ -1,4 +1,28 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/Guard/NotificationController.php
+| Class    : App\Http\Controllers\Guard\NotificationController
+| URLs that call this class (open the route file and find the path):
+|   GET /guard/notifications → index() | name: guard.notifications | role: Guard | routes/web.php
+|   POST /guard/notifications/{action} → action() | name: guard.notifications.action | role: Guard | routes/web.php
+| Views or Blade templates this class opens or includes:
+|   guard.notifications  →  resources/views/guard/notifications.blade.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Models\Notification  →  app/Models/Notification.php
+|   App\Support\SearchHelper  →  app/Support/SearchHelper.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\Guard\NotificationController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\Guard;
 
@@ -17,6 +41,13 @@ class NotificationController extends Controller
     /** Notification types shown to guards (campus updates, not user citations). */
     private const GUARD_TYPES = ['System', 'General', 'Parking', 'Update'];
 
+    /**
+     * Class: App\Http\Controllers\Guard\NotificationController.
+     *
+     * index — Opens the notifications page.
+     *
+     * Route: GET /guard/notifications (guard.notifications), Guard only.
+     */
     public function index(Request $request): View
     {
         $guardId = Auth::id();
@@ -83,6 +114,13 @@ class NotificationController extends Controller
         ]);
     }
 
+    /**
+     * Class: App\Http\Controllers\Guard\NotificationController.
+     *
+     * action — Saves the notifications form.
+     *
+     * Route: POST /guard/notifications/{action} (guard.notifications.action), Guard only.
+     */
     public function action(Request $request, string $action): RedirectResponse|JsonResponse
     {
         if (! in_array($action, ['mark_all_read', 'clear_all', 'mark_read'], true)) {
@@ -134,6 +172,12 @@ class NotificationController extends Controller
             ->with('success', $action === 'clear_all' ? 'All updates cleared.' : 'Updates marked as read.');
     }
 
+    /**
+     * Class: App\Http\Controllers\Guard\NotificationController.
+     *
+     * forgetUnreadBadgeCache — Handles
+     * forget unread badge cache.
+     */
     private function forgetUnreadBadgeCache(int $userId): void
     {
         $roleId = (int) (Auth::user()->user_role_id ?? 0);

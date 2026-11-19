@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\ForgotPasswordTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -13,6 +21,11 @@ class ForgotPasswordTest extends TestCase
 {
     private ?string $email = null;
 
+    /**
+     * Class: Tests\Feature\ForgotPasswordTest.
+     *
+     * tearDown — Cleans up after this test.
+     */
     protected function tearDown(): void
     {
         if ($this->email) {
@@ -26,6 +39,13 @@ class ForgotPasswordTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Class: Tests\Feature\ForgotPasswordTest.
+     *
+     * test_login_page_links_to_forgot_password — Test login page links to forgot password.
+     * login page links to forgot password.
+     *
+     */
     public function test_login_page_links_to_forgot_password(): void
     {
         $this->get(route('login'))
@@ -34,6 +54,13 @@ class ForgotPasswordTest extends TestCase
             ->assertSee(route('password.request'), false);
     }
 
+    /**
+     * Class: Tests\Feature\ForgotPasswordTest test_unknown_email_does_not_send_a_reset_message —
+     * Test unknown email does not send a reset message.
+     *
+     * test_unknown_email_does_not_send_a_reset_message — Test unknown email does not send a
+     * reset message.
+     */
     public function test_unknown_email_does_not_send_a_reset_message(): void
     {
         Mail::fake();
@@ -54,6 +81,13 @@ class ForgotPasswordTest extends TestCase
         Mail::assertNothingSent();
     }
 
+    /**
+     * Class: Tests\Feature\ForgotPasswordTest
+     * test_registered_user_can_reset_password_from_emailed_link — Test registered user can reset
+     * password from emailed link.
+     *
+     * password from emailed link.
+     */
     public function test_registered_user_can_reset_password_from_emailed_link(): void
     {
         Mail::fake();

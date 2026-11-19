@@ -1,4 +1,37 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/VisitorService.php
+| Class    : App\Services\VisitorService
+| Other project classes used by this file:
+|   App\Mail\VisitorPreRegisterMail  →  app/Mail/VisitorPreRegisterMail.php
+|   App\Models\GateLog  →  app/Models/GateLog.php
+|   App\Models\Notification  →  app/Models/Notification.php
+|   App\Models\ParkingSlot  →  app/Models/ParkingSlot.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Models\Vehicle  →  app/Models/Vehicle.php
+|   App\Models\Visitor  →  app/Models/Visitor.php
+|   App\Models\VisitorRfidCard  →  app/Models/VisitorRfidCard.php
+| Other files that mention this class (9 of 9):
+|   app/Console/Commands/ExpireVisitorsCommand.php
+|   app/Http/Controllers/Api/VisitorGoogleFormWebhookController.php
+|   app/Http/Controllers/DeliveryRegistrationController.php
+|   app/Http/Controllers/VisitorController.php
+|   app/Http/Controllers/VisitorPreRegistrationController.php
+|   app/Services/GateLogService.php
+|   app/Services/RfidAccessService.php
+|   tests/Feature/VisitorManagementTest.php
+|   tests/Feature/VisitorPreRegistrationTest.php
+| Public methods on this class: register, preRegister, postEntryHours, postEntryFormExpired, findActiveByPlate, update, assignRfid, returnRfid, markInside, registerDelivery, checkInReturningDelivery, previousDeliveryProfile, …
+|
+|
+| How to follow this file
+| Class: App\Services\VisitorService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
@@ -18,12 +51,19 @@ use Illuminate\Validation\ValidationException;
 
 class VisitorService
 {
+    /**
+     * Class: App\Services\VisitorService.
+     *
+     * __construct — Sets up a new VisitorService object with the values passed in.
+     */
     public function __construct(private readonly RfidAccessService $rfid)
     {
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * Class: App\Services\VisitorService.
+     *
+     * register — Register.
      */
     public function register(array $data, ?User $actor = null): Visitor
     {
@@ -60,11 +100,12 @@ class VisitorService
     }
 
     /**
-     * Public self-service pre-registration (no RFID; guard assigns at booth).
-     * The same form may also complete an active visit after the visitor is already inside,
-     * for post_entry_hours (default 5) after campus entry.
+     * Class: App\Services\VisitorService.
      *
-     * @param  array<string, mixed>  $data
+     * preRegister — VisitorPreRegistrationController.php, VisitorPreRegistrationTest.php.
+     *
+     * Used by: VisitorGoogleFormWebhookController.php, VisitorPreRegistrationController.php,
+     * VisitorPreRegistrationTest.php.
      */
     public function preRegister(array $data): Visitor
     {
@@ -107,6 +148,13 @@ class VisitorService
         return $visitor;
     }
 
+    /**
+     * Class: App\Services\VisitorService.
+     *
+     * sendPreRegisterConfirmation — Sends the pre register
+     * confirmation.
+     *
+     */
     private function sendPreRegisterConfirmation(Visitor $visitor): void
     {
         $email = trim((string) $visitor->email);
@@ -125,11 +173,21 @@ class VisitorService
         }
     }
 
+    /**
+     * Class: App\Services\VisitorService.
+     *
+     * postEntryHours — Post Entry Hours.
+     */
     public function postEntryHours(): int
     {
         return max(1, (int) config('services.visitor_pre_register.post_entry_hours', 5));
     }
 
+    /**
+     * Class: App\Services\VisitorService.
+     *
+     * postEntryFormExpired — Post Entry Form Expired.
+     */
     public function postEntryFormExpired(Visitor $visitor): bool
     {
         $started = $visitor->time_in;
@@ -140,6 +198,12 @@ class VisitorService
         return $started->copy()->addHours($this->postEntryHours())->lte(now());
     }
 
+    /**
+     * Class: App\Services\VisitorService.
+     *
+     * findActiveByPlate — Finds the active by plate.
+     *
+     */
     public function findActiveByPlate(string $plate): ?Visitor
     {
         $plate = strtoupper(trim($plate));
@@ -159,8 +223,10 @@ class VisitorService
     }
 
     /**
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
+     * Class: App\Services\VisitorService.
+     *
+     * normalizedVisitorFields — Normalized Visitor Fields.
+     * fields.
      */
     private function normalizedVisitorFields(array $data): array
     {
@@ -179,6 +245,12 @@ class VisitorService
         ];
     }
 
+    /**
+     * Class: App\Services\VisitorService.
+     *
+     * generateConfirmationCode — Generate Confirmation Code.
+     * confirmation code.
+     */
     private function generateConfirmationCode(): string
     {
         do {
@@ -189,7 +261,10 @@ class VisitorService
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * Class: App\Services\VisitorService.
+     *
+     * update — Saves edits from the form.
+     *
      */
     public function update(Visitor $visitor, array $data): Visitor
     {
@@ -226,6 +301,12 @@ class VisitorService
         return $visitor->fresh(['vehicleType', 'rfidCard']) ?? $visitor;
     }
 
+    /**
+     * Class: App\Services\VisitorService.
+     *
+     * assignRfid — Assigns the rfid.
+     *
+     */
     public function assignRfid(Visitor $visitor, string $rawUid, ?User $actor = null): VisitorRfidCard
     {
         if (in_array($visitor->status, [Visitor::STATUS_COMPLETED], true)) {
@@ -294,6 +375,11 @@ class VisitorService
         return $card;
     }
 
+    /**
+     * Class: App\Services\VisitorService.
+     *
+     * returnRfid — Return Rfid.
+     */
     public function returnRfid(Visitor $visitor, bool $markCompleted = false, bool $notify = true): void
     {
         $card = $visitor->rfidCard
@@ -342,6 +428,13 @@ class VisitorService
         }
     }
 
+    /**
+     * Class: App\Services\VisitorService.
+     *
+     * markInside — Marks the inside.
+     *
+     * Used by: GateLogService.php, RfidAccessService.php, VisitorPreRegistrationTest.php.
+     */
     public function markInside(Visitor $visitor): void
     {
         $visitor->update([
@@ -362,9 +455,11 @@ class VisitorService
     }
 
     /**
-     * Short gate entry for a delivery rider. Expected exit is 30 minutes later.
+     * Class: App\Services\VisitorService.
      *
-     * @param  array{full_name: string, contact_number: string, company: string, plate_number: string, recipient: string}  $data
+     * registerDelivery — Register Delivery.
+     *
+     * Used by: DeliveryRegistrationController.php.
      */
     public function registerDelivery(array $data): Visitor
     {
@@ -405,6 +500,14 @@ class VisitorService
         ]);
     }
 
+    /**
+     * Class: App\Services\VisitorService.
+     *
+     * checkInReturningDelivery — Check In Returning Delivery.
+     * delivery.
+     *
+     * Used by: DeliveryRegistrationController.php, VisitorController.php.
+     */
     public function checkInReturningDelivery(string $plate): Visitor
     {
         $plate = strtoupper(trim($plate));
@@ -440,9 +543,14 @@ class VisitorService
     }
 
     /**
-     * Earlier delivery details used to fill the form. The previous destination is never included.
+     * Class: App\Services\VisitorService.
      *
-     * @return array{full_name: string, contact_number: string, company: string, company_other: string, plate_number: string}|null
+     * previousDeliveryProfile — Earlier delivery details used to fill the form.
+     * to fill the form.
+     *
+     * The previous destination is never included. |null.
+     *
+     * Used by: DeliveryRegistrationController.php.
      */
     public function previousDeliveryProfile(string $fullName): ?array
     {
@@ -480,7 +588,11 @@ class VisitorService
     }
 
     /**
-     * @return array{first: string, last: string}
+     * Class: App\Services\VisitorService.
+     *
+     * splitDeliveryName — @return array{first: string, last:
+     * string}.
+     *
      */
     private function splitDeliveryName(string $fullName): array
     {
@@ -492,6 +604,11 @@ class VisitorService
         return ['first' => $first, 'last' => $last];
     }
 
+    /**
+     * Class: App\Services\VisitorService.
+     *
+     * motorcycleVehicleId — Motorcycle Vehicle Id.
+     */
     private function motorcycleVehicleId(): int
     {
         $vehicle = Vehicle::query()->where('vehicle_name', 'Motorcycles')->first();
@@ -505,9 +622,15 @@ class VisitorService
     }
 
     /**
-     * Gate exit while the expected exit time is still ahead.
-     * The visit stays on the active list as Outside until a guard marks it exited,
-     * or until the expected time passes.
+     * Class: App\Services\VisitorService.
+     *
+     * recordCampusExit — Gate exit while the expected exit time is still ahead.
+     * time is still ahead.
+     *
+     * The visit stays on the active list as Outside until a guard marks it exited, or until the
+     * expected time passes.
+     *
+     * Used by: GateLogService.php, RfidAccessService.php.
      */
     public function recordCampusExit(Visitor $visitor): void
     {
@@ -541,6 +664,13 @@ class VisitorService
         );
     }
 
+    /**
+     * Class: App\Services\VisitorService.
+     *
+     * completeOnExit — Finishes the on exit.
+     *
+     * Used by: VisitorController.php.
+     */
     public function completeOnExit(Visitor $visitor): void
     {
         if ($visitor->status === Visitor::STATUS_COMPLETED) {
@@ -585,6 +715,12 @@ class VisitorService
         );
     }
 
+    /**
+     * Class: App\Services\VisitorService.
+     *
+     * ensureExitGateLog — Makes sure the exit gate log.
+     *
+     */
     private function ensureExitGateLog(Visitor $visitor, ?string $uid): void
     {
         $recentExit = GateLog::query()
@@ -609,6 +745,12 @@ class VisitorService
         ]);
     }
 
+    /**
+     * Class: App\Services\VisitorService.
+     *
+     * releaseVisitorParking — Release Visitor Parking.
+     * parking.
+     */
     private function releaseVisitorParking(Visitor $visitor): void
     {
         ParkingSlot::query()
@@ -620,6 +762,13 @@ class VisitorService
             ]);
     }
 
+    /**
+     * Class: App\Services\VisitorService.
+     *
+     * expireOverdue — Expire Overdue.
+     *
+     * Used by: ExpireVisitorsCommand.php, VisitorController.php.
+     */
     public function expireOverdue(): int
     {
         $count = 0;
@@ -642,6 +791,13 @@ class VisitorService
         return $count;
     }
 
+    /**
+     * Class: App\Services\VisitorService.
+     *
+     * expireVisitor — Expire Visitor.
+     *
+     * Used by: RfidAccessService.php.
+     */
     public function expireVisitor(Visitor $visitor, bool $notify = true): void
     {
         if ($visitor->status === Visitor::STATUS_COMPLETED) {
@@ -676,7 +832,11 @@ class VisitorService
     }
 
     /**
-     * @return Collection<int, Visitor>
+     * Class: App\Services\VisitorService.
+     *
+     * activeVisitors — Active Visitors.
+     *
+     * Used by: VisitorController.php.
      */
     public function activeVisitors(?string $search = null, ?string $status = null): Collection
     {
@@ -713,6 +873,12 @@ class VisitorService
         return $visitors;
     }
 
+    /**
+     * Class: App\Services\VisitorService.
+     *
+     * notifyStaff — Notifies the staff.
+     *
+     */
     public function notifyStaff(string $title, string $message, ?Visitor $visitor = null): void
     {
         $staffIds = User::query()

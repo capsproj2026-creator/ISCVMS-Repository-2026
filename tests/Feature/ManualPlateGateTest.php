@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\ManualPlateGateTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -15,6 +23,12 @@ class ManualPlateGateTest extends TestCase
 
     private ?User $guard = null;
 
+    /**
+     * Class: Tests\Feature\ManualPlateGateTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -44,6 +58,11 @@ class ManualPlateGateTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\ManualPlateGateTest.
+     *
+     * tearDown — Cleans up after this test.
+     */
     protected function tearDown(): void
     {
         if ($this->owner) {
@@ -54,6 +73,13 @@ class ManualPlateGateTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Class: Tests\Feature\ManualPlateGateTest
+     * test_manual_plate_entry_is_saved_on_the_access_log — Test manual plate entry is saved on
+     * the access log.
+     *
+     * the access log.
+     */
     public function test_manual_plate_entry_is_saved_on_the_access_log(): void
     {
         $result = app(GateLogService::class)->recordByPlate($this->owner->plate_number, 'Entry');
@@ -69,6 +95,13 @@ class ManualPlateGateTest extends TestCase
         app(GateLogService::class)->recordByPlate($this->owner->plate_number, 'Entry');
     }
 
+    /**
+     * Class: Tests\Feature\ManualPlateGateTest
+     * test_unknown_plate_is_rejected_without_a_granted_log — Test unknown plate is rejected
+     * without a granted log.
+     *
+     * without a granted log.
+     */
     public function test_unknown_plate_is_rejected_without_a_granted_log(): void
     {
         $before = GateLog::query()->where('rfid_uid', 'MANUAL-PLATE')->count();
@@ -83,6 +116,13 @@ class ManualPlateGateTest extends TestCase
         $this->assertSame($before, GateLog::query()->where('rfid_uid', 'MANUAL-PLATE')->count());
     }
 
+    /**
+     * Class: Tests\Feature\ManualPlateGateTest test_guard_gate_page_shows_manual_plate_form —
+     * Test guard gate page shows manual plate form.
+     *
+     * test_guard_gate_page_shows_manual_plate_form — Test guard gate page shows manual plate
+     * form.
+     */
     public function test_guard_gate_page_shows_manual_plate_form(): void
     {
         if (! $this->guard) {

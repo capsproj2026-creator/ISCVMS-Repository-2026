@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\RolePortalWalkthroughTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -18,6 +26,12 @@ class RolePortalWalkthroughTest extends TestCase
 
     private ?User $endUser = null;
 
+    /**
+     * Class: Tests\Feature\RolePortalWalkthroughTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -45,7 +59,11 @@ class RolePortalWalkthroughTest extends TestCase
     }
 
     /**
-     * @return list<array{0: string, 1?: array<string, mixed>}>
+     * Class: Tests\Feature\RolePortalWalkthroughTest.
+     *
+     * adminPages — @return list<array{0: string, 1?: array<string, mixed>}>.
+     * 1?: array<string, mixed>}>.
+     *
      */
     private function adminPages(): array
     {
@@ -75,7 +93,11 @@ class RolePortalWalkthroughTest extends TestCase
     }
 
     /**
-     * @return list<array{0: string, 1?: array<string, mixed>}>
+     * Class: Tests\Feature\RolePortalWalkthroughTest.
+     *
+     * guardPages — @return list<array{0: string, 1?: array<string, mixed>}>.
+     * 1?: array<string, mixed>}>.
+     *
      */
     private function guardPages(): array
     {
@@ -100,7 +122,11 @@ class RolePortalWalkthroughTest extends TestCase
     }
 
     /**
-     * @return list<array{0: string, 1?: array<string, mixed>}>
+     * Class: Tests\Feature\RolePortalWalkthroughTest.
+     *
+     * userPages — @return list<array{0: string, 1?: array<string, mixed>}>.
+     * 1?: array<string, mixed>}>.
+     *
      */
     private function userPages(): array
     {
@@ -115,6 +141,13 @@ class RolePortalWalkthroughTest extends TestCase
         ];
     }
 
+    /**
+     * Class: Tests\Feature\RolePortalWalkthroughTest.
+     *
+     * assertPortalPageOk — Checks the portal page
+     * ok.
+     *
+     */
     private function assertPortalPageOk(User $user, string $routeName, array $params = []): void
     {
         $response = $this->actingAs($user)->get(route($routeName, $params));
@@ -147,6 +180,12 @@ class RolePortalWalkthroughTest extends TestCase
         );
     }
 
+    /**
+     * Class: Tests\Feature\RolePortalWalkthroughTest test_admin_walkthrough_all_primary_pages —
+     * Test admin walkthrough all primary pages.
+     *
+     * test_admin_walkthrough_all_primary_pages — Test admin walkthrough all primary pages.
+     */
     public function test_admin_walkthrough_all_primary_pages(): void
     {
         foreach ($this->adminPages() as $page) {
@@ -158,6 +197,12 @@ class RolePortalWalkthroughTest extends TestCase
             ->assertOk();
     }
 
+    /**
+     * Class: Tests\Feature\RolePortalWalkthroughTest test_guard_walkthrough_all_primary_pages —
+     * Test guard walkthrough all primary pages.
+     *
+     * test_guard_walkthrough_all_primary_pages — Test guard walkthrough all primary pages.
+     */
     public function test_guard_walkthrough_all_primary_pages(): void
     {
         foreach ($this->guardPages() as $page) {
@@ -169,6 +214,12 @@ class RolePortalWalkthroughTest extends TestCase
             ->assertOk();
     }
 
+    /**
+     * Class: Tests\Feature\RolePortalWalkthroughTest test_user_walkthrough_all_primary_pages —
+     * Test user walkthrough all primary pages.
+     *
+     * test_user_walkthrough_all_primary_pages — Test user walkthrough all primary pages.
+     */
     public function test_user_walkthrough_all_primary_pages(): void
     {
         if (! $this->endUser) {
@@ -180,6 +231,13 @@ class RolePortalWalkthroughTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\RolePortalWalkthroughTest
+     * test_navigation_service_routes_match_walkthrough_coverage — Test navigation service routes
+     * match walkthrough coverage.
+     *
+     * match walkthrough coverage.
+     */
     public function test_navigation_service_routes_match_walkthrough_coverage(): void
     {
         $adminRoutes = collect(NavigationService::routesForRole('Admin'))->pluck('route');

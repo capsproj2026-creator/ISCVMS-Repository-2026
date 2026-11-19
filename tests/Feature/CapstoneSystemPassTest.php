@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\CapstoneSystemPassTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -13,6 +21,12 @@ class CapstoneSystemPassTest extends TestCase
 {
     private ?User $admin = null;
 
+    /**
+     * Class: Tests\Feature\CapstoneSystemPassTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -28,6 +42,13 @@ class CapstoneSystemPassTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\CapstoneSystemPassTest
+     * test_register_page_shows_split_name_and_id_upload — Test register page shows split name
+     * and id upload.
+     *
+     * and id upload.
+     */
     public function test_register_page_shows_split_name_and_id_upload(): void
     {
         $this->get(route('register'))
@@ -40,6 +61,13 @@ class CapstoneSystemPassTest extends TestCase
             ->assertSee(PasswordRules::hint(), false);
     }
 
+    /**
+     * Class: Tests\Feature\CapstoneSystemPassTest
+     * test_declined_registration_sets_gate_denied_and_declined_at — Test declined registration
+     * sets gate denied and declined at.
+     *
+     * sets gate denied and declined at.
+     */
     public function test_declined_registration_sets_gate_denied_and_declined_at(): void
     {
         $pending = User::query()->create([
@@ -74,6 +102,13 @@ class CapstoneSystemPassTest extends TestCase
         $pending->delete();
     }
 
+    /**
+     * Class: Tests\Feature\CapstoneSystemPassTest
+     * test_admin_can_approve_pending_registration_without_payment — Test admin can approve
+     * pending registration without payment.
+     *
+     * pending registration without payment.
+     */
     public function test_admin_can_approve_pending_registration_without_payment(): void
     {
         $pending = User::query()->create([
@@ -110,6 +145,13 @@ class CapstoneSystemPassTest extends TestCase
         $pending->delete();
     }
 
+    /**
+     * Class: Tests\Feature\CapstoneSystemPassTest
+     * test_admin_cannot_approve_unverified_email_registration — Test admin cannot approve
+     * unverified email registration.
+     *
+     * unverified email registration.
+     */
     public function test_admin_cannot_approve_unverified_email_registration(): void
     {
         $pending = User::query()->create([
@@ -138,6 +180,12 @@ class CapstoneSystemPassTest extends TestCase
         $pending->delete();
     }
 
+    /**
+     * Class: Tests\Feature\CapstoneSystemPassTest test_declined_registration_requires_remarks —
+     * Test declined registration requires remarks.
+     *
+     * test_declined_registration_requires_remarks — Test declined registration requires remarks.
+     */
     public function test_declined_registration_requires_remarks(): void
     {
         $pending = User::query()->create([
@@ -169,6 +217,12 @@ class CapstoneSystemPassTest extends TestCase
         $pending->delete();
     }
 
+    /**
+     * Class: Tests\Feature\CapstoneSystemPassTest test_registrations_page_uses_decline_modal —
+     * Test registrations page uses decline modal.
+     *
+     * test_registrations_page_uses_decline_modal — Test registrations page uses decline modal.
+     */
     public function test_registrations_page_uses_decline_modal(): void
     {
         $this->actingAs($this->admin)
@@ -181,6 +235,13 @@ class CapstoneSystemPassTest extends TestCase
             ->assertSee('Remedial', false);
     }
 
+    /**
+     * Class: Tests\Feature\CapstoneSystemPassTest.
+     *
+     * test_admin_can_update_slot_status — Test admin can update slot status.
+     * can update slot status.
+     *
+     */
     public function test_admin_can_update_slot_status(): void
     {
         $slot = ParkingSlot::query()->first();
@@ -205,6 +266,13 @@ class CapstoneSystemPassTest extends TestCase
         $slot->update(['status' => $original]);
     }
 
+    /**
+     * Class: Tests\Feature\CapstoneSystemPassTest.
+     *
+     * test_guard_ai_parking_monitor_loads — Test guard ai parking monitor loads.
+     * guard ai parking monitor loads.
+     *
+     */
     public function test_guard_ai_parking_monitor_loads(): void
     {
         $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first()
@@ -220,6 +288,13 @@ class CapstoneSystemPassTest extends TestCase
             ->assertDontSee('id="ai-stream"', false);
     }
 
+    /**
+     * Class: Tests\Feature\CapstoneSystemPassTest
+     * test_register_page_includes_cspc_branding_assets — Test register page includes cspc
+     * branding assets.
+     *
+     * branding assets.
+     */
     public function test_register_page_includes_cspc_branding_assets(): void
     {
         $response = $this->get(route('register'))->assertOk();
@@ -233,6 +308,13 @@ class CapstoneSystemPassTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\CapstoneSystemPassTest test_register_page_shows_privacy_notice_modal
+     * — Test register page shows privacy notice modal.
+     *
+     * test_register_page_shows_privacy_notice_modal — Test register page shows privacy notice
+     * modal.
+     */
     public function test_register_page_shows_privacy_notice_modal(): void
     {
         $this->get(route('register'))
@@ -242,6 +324,13 @@ class CapstoneSystemPassTest extends TestCase
             ->assertSee('Data Privacy Act of 2012', false);
     }
 
+    /**
+     * Class: Tests\Feature\CapstoneSystemPassTest
+     * test_session_mismatch_redirects_to_login_with_friendly_message — Test session mismatch
+     * redirects to login with friendly message.
+     *
+     * redirects to login with friendly message.
+     */
     public function test_session_mismatch_redirects_to_login_with_friendly_message(): void
     {
         $request = \Illuminate\Http\Request::create('/login', 'POST', [
@@ -260,6 +349,13 @@ class CapstoneSystemPassTest extends TestCase
         );
     }
 
+    /**
+     * Class: Tests\Feature\CapstoneSystemPassTest
+     * test_hidden_zone_appears_as_maintenance_for_users — Test hidden zone appears as
+     * maintenance for users.
+     *
+     * maintenance for users.
+     */
     public function test_hidden_zone_appears_as_maintenance_for_users(): void
     {
         $user = User::query()
@@ -307,6 +403,12 @@ class CapstoneSystemPassTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\CapstoneSystemPassTest test_password_change_rejects_same_password —
+     * Test password change rejects same password.
+     *
+     * test_password_change_rejects_same_password — Test password change rejects same password.
+     */
     public function test_password_change_rejects_same_password(): void
     {
         $plain = 'TempPass1!xxAbc';

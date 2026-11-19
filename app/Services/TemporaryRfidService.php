@@ -1,4 +1,30 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/TemporaryRfidService.php
+| Class    : App\Services\TemporaryRfidService
+| Other project classes used by this file:
+|   App\Models\User  →  app/Models/User.php
+| Other files that mention this class (9 of 9):
+|   app/Http/Controllers/Admin/RegistrationController.php
+|   app/Http/Controllers/Admin/RfidController.php
+|   app/Http/Controllers/Admin/UserManagementController.php
+|   app/Http/Controllers/Auth/RegisterController.php
+|   app/Models/User.php
+|   app/Services/RfidAccessService.php
+|   app/Support/GateScanPresenter.php
+|   tests/Feature/TemporaryRfidAccessTest.php
+|   tests/Unit/UserDisplayRoleTest.php
+| Public methods on this class: enabled, hours, maxAccounts, identityKeyForUid, countForIdentity, remainingForIdentity, findByConversionToken, grantReason, registrationUrl, expireAndUnbind, clearPlaceholderEmail, liveUid, …
+|
+|
+| How to follow this file
+| Class: App\Services\TemporaryRfidService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
@@ -7,8 +33,10 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * Legacy helpers for temporary RFID placeholder accounts.
- * New unknown-card scans no longer create users — see RfidAccessService::processUnknownCard().
+ * users — see RfidAccessService::processUnknownCard().
+ *
+ * Legacy helpers for temporary RFID placeholder accounts. New unknown-card scans no longer
+ * create.
  */
 class TemporaryRfidService
 {
@@ -28,26 +56,54 @@ class TemporaryRfidService
 
     public const PLACEHOLDER_NAME = 'Unregistered Student / Faculty';
 
+    /**
+     * Class: App\Services\TemporaryRfidService.
+     *
+     * enabled — Enabled.
+     */
     public function enabled(): bool
     {
         return (bool) config('services.rfid.temp_access_enabled');
     }
 
+    /**
+     * Class: App\Services\TemporaryRfidService.
+     *
+     * hours — Hours.
+     */
     public function hours(): int
     {
         return max(1, (int) config('services.rfid.temp_access_hours', 5));
     }
 
+    /**
+     * Class: App\Services\TemporaryRfidService.
+     *
+     * maxAccounts — Max Accounts.
+     */
     public function maxAccounts(): int
     {
         return max(1, (int) config('services.rfid.temp_access_max', 3));
     }
 
+    /**
+     * Class: App\Services\TemporaryRfidService.
+     *
+     * identityKeyForUid — Identity Key For Uid.
+     *
+     * Used by: TemporaryRfidAccessTest.php.
+     */
     public function identityKeyForUid(string $uid): string
     {
         return hash('sha256', 'rfid:'.$uid);
     }
 
+    /**
+     * Class: App\Services\TemporaryRfidService.
+     *
+     * countForIdentity — Counts the for identity.
+     *
+     */
     public function countForIdentity(string $key): int
     {
         return User::query()
@@ -56,11 +112,25 @@ class TemporaryRfidService
             ->count();
     }
 
+    /**
+     * Class: App\Services\TemporaryRfidService.
+     *
+     * remainingForIdentity — Remaining For Identity.
+     * identity.
+     */
     public function remainingForIdentity(string $key): int
     {
         return max(0, $this->maxAccounts() - $this->countForIdentity($key));
     }
 
+    /**
+     * Class: App\Services\TemporaryRfidService.
+     *
+     * findByConversionToken — Finds the by conversion
+     * token.
+     *
+     * Used by: RegisterController.php.
+     */
     public function findByConversionToken(?string $token): ?User
     {
         $token = trim((string) $token);
@@ -74,11 +144,25 @@ class TemporaryRfidService
             ->first();
     }
 
+    /**
+     * Class: App\Services\TemporaryRfidService.
+     *
+     * grantReason — Grants the reason.
+     *
+     * Used by: RfidAccessService.php, GateScanPresenter.php.
+     */
     public function grantReason(): string
     {
         return sprintf(self::GRANT_REASON, $this->hours());
     }
 
+    /**
+     * Class: App\Services\TemporaryRfidService.
+     *
+     * registrationUrl — Registration Url.
+     *
+     * Used by: RfidAccessService.php, GateScanPresenter.php.
+     */
     public function registrationUrl(?User $user): ?string
     {
         if (! $user) {
@@ -94,7 +178,14 @@ class TemporaryRfidService
     }
 
     /**
-     * Unbind the RFID so the same card can request another temporary account (counts toward the max).
+     * Class: App\Services\TemporaryRfidService.
+     *
+     * expireAndUnbind — Unbind the RFID so the same card can request another temporary account
+     * card can request another temporary account (counts toward the max).
+     *
+     * (counts toward the max).
+     *
+     * Used by: RegistrationController.php, RfidAccessService.php.
      */
     public function expireAndUnbind(User $user): void
     {
@@ -108,6 +199,14 @@ class TemporaryRfidService
         ]);
     }
 
+    /**
+     * Class: App\Services\TemporaryRfidService.
+     *
+     * clearPlaceholderEmail — Clear Placeholder Email.
+     * email.
+     *
+     * Used by: RfidAccessService.php.
+     */
     public function clearPlaceholderEmail(User $user): void
     {
         if (! $user->isTemporaryAccount()) {
@@ -131,6 +230,11 @@ class TemporaryRfidService
         $user->email = null;
     }
 
+    /**
+     * Class: App\Services\TemporaryRfidService.
+     *
+     * liveUid — Live Uid.
+     */
     public function liveUid(User $user): ?string
     {
         $uid = trim((string) ($user->rfid_uid ?: $user->temp_rfid_uid ?: ''));
@@ -138,6 +242,12 @@ class TemporaryRfidService
         return $uid !== '' ? $uid : null;
     }
 
+    /**
+     * Class: App\Services\TemporaryRfidService.
+     *
+     * createForUid — Creates the for uid.
+     *
+     */
     public function createForUid(string $uid): User
     {
         $key = $this->identityKeyForUid($uid);
@@ -172,7 +282,11 @@ class TemporaryRfidService
     }
 
     /**
-     * @param  array<string, mixed>  $payload
+     * Class: App\Services\TemporaryRfidService.
+     *
+     * convertToFull — Convert To Full.
+     *
+     * Used by: RegisterController.php.
      */
     public function convertToFull(User $user, array $payload): User
     {
@@ -200,6 +314,12 @@ class TemporaryRfidService
         return $user->fresh() ?? $user;
     }
 
+    /**
+     * Class: App\Services\TemporaryRfidService.
+     *
+     * claimUidForConversion — Claim Uid For Conversion.
+     * conversion.
+     */
     private function claimUidForConversion(User $user): ?string
     {
         $restoreUid = $this->liveUid($user);

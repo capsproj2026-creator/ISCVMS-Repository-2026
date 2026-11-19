@@ -1,3 +1,19 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/admin/endorsements.blade.php
+Blade view name in PHP: view('admin.endorsements')
+Opened or included by:
+  app/Http/Controllers/Admin/EndorsementController.php
+Layout this view extends (@extends): layouts.admin
+Partials included by this view:
+  partials.shell.page-header  →  resources/views/partials/shell/page-header.blade.php
+
+
+How to follow this screen
+This is the HTML for view('admin.endorsements'). It is not a PHP class.
+Opened by app/Http/Controllers/Admin/EndorsementController.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @extends('layouts.admin')
 
 @section('title', 'Offense Endorsements')

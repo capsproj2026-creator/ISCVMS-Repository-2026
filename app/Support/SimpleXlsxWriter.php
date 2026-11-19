@@ -1,4 +1,20 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Support/SimpleXlsxWriter.php
+| Class    : App\Support\SimpleXlsxWriter
+| Other files that mention this class (1 of 1):
+|   app/Services/ReportExportService.php
+| Public methods on this class: build
+|
+|
+| How to follow this file
+| Class: App\Support\SimpleXlsxWriter.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Support;
 
@@ -8,7 +24,10 @@ namespace App\Support;
 class SimpleXlsxWriter
 {
     /**
-     * @param  list<array{name: string, rows: list<list<scalar|null>>}>  $sheets
+     * Class: App\Support\SimpleXlsxWriter.
+     *
+     * build — Builds the this.
+     *
      */
     public function build(array $sheets): string
     {
@@ -32,7 +51,9 @@ class SimpleXlsxWriter
     }
 
     /**
-     * @param  list<list<scalar|null>>  $rows
+     * Class: App\Support\SimpleXlsxWriter.
+     *
+     * worksheet — Worksheet.
      */
     private function worksheet(array $rows): string
     {
@@ -56,6 +77,11 @@ class SimpleXlsxWriter
         return $xml;
     }
 
+    /**
+     * Class: App\Support\SimpleXlsxWriter.
+     *
+     * cellXml — Cell Xml.
+     */
     private function cellXml(string $ref, mixed $value, bool $isHeader): string
     {
         if ($value === null || $value === '') {
@@ -71,6 +97,11 @@ class SimpleXlsxWriter
         return '<c r="'.$ref.'" t="inlineStr"'.($isHeader ? ' s="1"' : '').'><is><t>'.$text.'</t></is></c>';
     }
 
+    /**
+     * Class: App\Support\SimpleXlsxWriter.
+     *
+     * columnName — Column Name.
+     */
     private function columnName(int $index): string
     {
         $name = '';
@@ -84,7 +115,9 @@ class SimpleXlsxWriter
     }
 
     /**
-     * @param  list<array{name: string, rows: list<list<scalar|null>>}>  $sheets
+     * Class: App\Support\SimpleXlsxWriter.
+     *
+     * workbook — Workbook.
      */
     private function workbook(array $sheets): string
     {
@@ -101,6 +134,11 @@ class SimpleXlsxWriter
             .'<sheets>'.$sheetsXml.'</sheets></workbook>';
     }
 
+    /**
+     * Class: App\Support\SimpleXlsxWriter.
+     *
+     * workbookRels — Workbook Rels.
+     */
     private function workbookRels(int $count): string
     {
         $rels = '';
@@ -119,6 +157,11 @@ class SimpleXlsxWriter
             .'</Relationships>';
     }
 
+    /**
+     * Class: App\Support\SimpleXlsxWriter.
+     *
+     * contentTypes — Content Types.
+     */
     private function contentTypes(int $sheetCount): string
     {
         $overrides = '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
@@ -136,6 +179,11 @@ class SimpleXlsxWriter
             .'</Types>';
     }
 
+    /**
+     * Class: App\Support\SimpleXlsxWriter.
+     *
+     * rootRels — Root Rels.
+     */
     private function rootRels(): string
     {
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -146,6 +194,11 @@ class SimpleXlsxWriter
             .'</Relationships>';
     }
 
+    /**
+     * Class: App\Support\SimpleXlsxWriter.
+     *
+     * styles — Styles.
+     */
     private function styles(): string
     {
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -164,6 +217,11 @@ class SimpleXlsxWriter
             .'</styleSheet>';
     }
 
+    /**
+     * Class: App\Support\SimpleXlsxWriter.
+     *
+     * safeSheetName — Safe Sheet Name.
+     */
     private function safeSheetName(string $name): string
     {
         $name = preg_replace('/[\\\\\\/\\?\\*\\[\\]:]/', '', $name) ?: 'Sheet';
@@ -171,13 +229,20 @@ class SimpleXlsxWriter
         return mb_substr($name, 0, 31);
     }
 
+    /**
+     * Class: App\Support\SimpleXlsxWriter.
+     *
+     * xml — Xml.
+     */
     private function xml(string $value): string
     {
         return htmlspecialchars($value, ENT_QUOTES | ENT_XML1, 'UTF-8');
     }
 
     /**
-     * @param  array<string, string>  $files
+     * Class: App\Support\SimpleXlsxWriter.
+     *
+     * zipStore — Zip Store.
      */
     private function zipStore(array $files): string
     {

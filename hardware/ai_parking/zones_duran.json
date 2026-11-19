@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "calibrated": true,
-  "image_width": 640,
-  "image_height": 360,
+  "calibrated": false,
+  "image_width": 2560,
+  "image_height": 1440,
   "snapshot": "snapshot_duran.jpg",
   "notes": "Duran Hall calibrated on the full snapshot_duran.jpg frame (no crop). DU-1 is nearest the camera; zebra crossing is no-parking between DU-6 and DU-7.",
   "zones": [
@@ -10,70 +10,19 @@
       "id": "DU-1",
       "type": "slot",
       "label": "DU-1",
-      "points": [
-        [
-          186,
-          302
-        ],
-        [
-          159,
-          355
-        ],
-        [
-          234,
-          350
-        ],
-        [
-          239,
-          301
-        ]
-      ]
+      "points": []
     },
     {
       "id": "DU-2",
       "type": "slot",
       "label": "DU-2",
-      "points": [
-        [
-          246,
-          301
-        ],
-        [
-          241,
-          350
-        ],
-        [
-          304,
-          342
-        ],
-        [
-          292,
-          296
-        ]
-      ]
+      "points": []
     },
     {
       "id": "DU-3",
       "type": "slot",
       "label": "DU-3",
-      "points": [
-        [
-          299,
-          295
-        ],
-        [
-          312,
-          338
-        ],
-        [
-          367,
-          328
-        ],
-        [
-          342,
-          290
-        ]
-      ]
+      "points": []
     },
     {
       "id": "DU-4",
@@ -129,5 +78,7 @@
       "label": "Drive Lane / Aisle",
       "points": []
     }
-  ]
+  ],
+  "calibration_source": "live_main_rtsp",
+  "camera_id": "CAM-2"
 }

@@ -1,3 +1,17 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/admin/view-user.blade.php
+Blade view name in PHP: view('admin.view-user')
+Opened or included by:
+  app/Http/Controllers/Admin/UserManagementController.php
+Layout this view extends (@extends): layouts.portal
+
+
+How to follow this screen
+This is the HTML for view('admin.view-user'). It is not a PHP class.
+Opened by app/Http/Controllers/Admin/UserManagementController.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @extends('layouts.portal')
 
 @section('title', 'User Details')

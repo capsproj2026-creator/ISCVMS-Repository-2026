@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\LicenseScanTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -9,12 +17,24 @@ use Tests\TestCase;
 
 class LicenseScanTest extends TestCase
 {
+    /**
+     * Class: Tests\Feature\LicenseScanTest.
+     *
+     * tearDown — Cleans up after this test.
+     */
     protected function tearDown(): void
     {
         Mockery::close();
         parent::tearDown();
     }
 
+    /**
+     * Class: Tests\Feature\LicenseScanTest test_register_page_includes_gsu18_form_and_scanner —
+     * Test register page includes gsu18 form and scanner.
+     *
+     * test_register_page_includes_gsu18_form_and_scanner — Test register page includes gsu18
+     * form and scanner.
+     */
     public function test_register_page_includes_gsu18_form_and_scanner(): void
     {
         $this->get(route('register'))
@@ -42,6 +62,13 @@ class LicenseScanTest extends TestCase
             ->assertDontSee('Step 1 of 4', false);
     }
 
+    /**
+     * Class: Tests\Feature\LicenseScanTest test_scan_license_endpoint_returns_parsed_fields —
+     * Test scan license endpoint returns parsed fields.
+     *
+     * test_scan_license_endpoint_returns_parsed_fields — Test scan license endpoint returns
+     * parsed fields.
+     */
     public function test_scan_license_endpoint_returns_parsed_fields(): void
     {
         $mock = Mockery::mock(LicenseOcrService::class);
@@ -74,6 +101,13 @@ class LicenseScanTest extends TestCase
             ]);
     }
 
+    /**
+     * Class: Tests\Feature\LicenseScanTest.
+     *
+     * test_scan_license_endpoint_rejects_pdf — Test scan license endpoint rejects pdf.
+     * license endpoint rejects pdf.
+     *
+     */
     public function test_scan_license_endpoint_rejects_pdf(): void
     {
         $file = UploadedFile::fake()->create('license.pdf', 100, 'application/pdf');
@@ -86,6 +120,13 @@ class LicenseScanTest extends TestCase
             ->assertJsonValidationErrors(['driver_license']);
     }
 
+    /**
+     * Class: Tests\Feature\LicenseScanTest
+     * test_scan_orcr_endpoint_returns_warnings_without_blocking — Test scan orcr endpoint
+     * returns warnings without blocking.
+     *
+     * returns warnings without blocking.
+     */
     public function test_scan_orcr_endpoint_returns_warnings_without_blocking(): void
     {
         $mock = Mockery::mock(\App\Services\CampusId\OrCrOcrService::class);

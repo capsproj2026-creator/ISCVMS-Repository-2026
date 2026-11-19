@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# FILE MAP — where this file lives and which classes it connects to
+# Location : scripts/match_registration_faces.py
+# Type: script outside the website (run in a terminal, not in the browser).
+# The web app lives in app/ and routes/. Camera and RFID hardware live in hardware/.
 """Compare faces on registration photos and fingerprint the files."""
 
 from __future__ import annotations
@@ -12,6 +16,9 @@ import cv2
 import numpy as np
 
 
+# sha256_file — a function in this file, not a class method.
+# Sha256 file.
+
 def sha256_file(path: str) -> str:
     digest = hashlib.sha256()
     with open(path, "rb") as handle:
@@ -19,6 +26,9 @@ def sha256_file(path: str) -> str:
             digest.update(chunk)
     return digest.hexdigest()
 
+
+# ahash — a function in this file, not a class method.
+# Ahash.
 
 def ahash(image: np.ndarray, size: int = 8) -> str:
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
@@ -29,6 +39,9 @@ def ahash(image: np.ndarray, size: int = 8) -> str:
         value = (value << 1) | int(bool(bit))
     return f"{value:016x}"
 
+
+# detect_face — a function in this file, not a class method.
+# Detect face.
 
 def detect_face(image: np.ndarray):
     gray = cv2.equalizeHist(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY))
@@ -53,6 +66,9 @@ def detect_face(image: np.ndarray):
     return None
 
 
+# face_vector — a function in this file, not a class method.
+# Face vector.
+
 def face_vector(image: np.ndarray, box):
     x, y, w, h = box
     pad = int(0.15 * max(w, h))
@@ -68,6 +84,9 @@ def face_vector(image: np.ndarray, box):
     return crop, hist.flatten()
 
 
+# compare — a function in this file, not a class method.
+# Compare.
+
 def compare(left, right) -> float:
     crop_a, hist_a = left
     crop_b, hist_b = right
@@ -75,6 +94,9 @@ def compare(left, right) -> float:
     distance = cv2.norm(crop_a.astype("float32"), crop_b.astype("float32"), cv2.NORM_L2) / (96 * 96)
     return (corr + max(0.0, 1.0 - distance / 40.0)) / 2.0
 
+
+# main — a function in this file, not a class method.
+# Starts the program. Follow the lines below from top to bottom.
 
 def main() -> int:
     payload = json.loads(sys.stdin.read() or "{}")

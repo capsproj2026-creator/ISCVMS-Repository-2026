@@ -1,4 +1,27 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/ViolationPlateLinkService.php
+| Class    : App\Services\ViolationPlateLinkService
+| Other project classes used by this file:
+|   App\Mail\VehicleViolationMail  →  app/Mail/VehicleViolationMail.php
+|   App\Models\Notification  →  app/Models/Notification.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Models\ViolationLog  →  app/Models/ViolationLog.php
+|   App\Support\PlateLookup  →  app/Support/PlateLookup.php
+| Other files that mention this class (2 of 2):
+|   app/Http/Controllers/Auth/RegisterController.php
+|   app/Services/UserVehicleService.php
+| Public methods on this class: claimPendingForUser
+|
+|
+| How to follow this file
+| Class: App\Services\ViolationPlateLinkService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
@@ -17,9 +40,16 @@ use Throwable;
 class ViolationPlateLinkService
 {
     /**
-     * Claim pending violation logs whose plate matches this user and notify once.
+     * Class: App\Services\ViolationPlateLinkService.
      *
-     * @return int Number of newly linked (and notified) citations
+     * claimPendingForUser — Claim pending violation logs whose plate matches this user and
+     * violation logs whose plate matches this user and notify once.
+     *
+     * notify once.
+     *
+     * @return int Number of newly linked (and notified) citations.
+     *
+     * Used by: RegisterController.php, UserVehicleService.php.
      */
     public function claimPendingForUser(User $user): int
     {
@@ -94,7 +124,9 @@ class ViolationPlateLinkService
     }
 
     /**
-     * @return list<string>
+     * Class: App\Services\ViolationPlateLinkService.
+     *
+     * platesForUser — Plates For User.
      */
     private function platesForUser(User $user): array
     {
@@ -120,6 +152,12 @@ class ViolationPlateLinkService
         return $plates;
     }
 
+    /**
+     * Class: App\Services\ViolationPlateLinkService.
+     *
+     * notifyOwner — Notifies the owner.
+     *
+     */
     private function notifyOwner(User $user, ViolationLog $log): void
     {
         $typeLabel = $log->typeLabel() ?: (string) ($log->violation_type ?? 'Violation');

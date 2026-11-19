@@ -1,4 +1,23 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Support/CampusParkingPolicy.php
+| Class    : App\Support\CampusParkingPolicy
+| Other files that mention this class (5 of 5):
+|   app/Http/Controllers/Admin/SettingsController.php
+|   app/Http/Controllers/LegalPageController.php
+|   app/Http/Controllers/User/PolicyController.php
+|   resources/views/partials/admin/settings-policy.blade.php
+|   tests/Feature/UserPolicyPageTest.php
+|
+|
+| How to follow this file
+| Class: App\Support\CampusParkingPolicy.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Support;
 
@@ -14,7 +33,15 @@ class CampusParkingPolicy
     public const TITLE = 'Internal Policy and Guidelines for the Use of Parking Spaces and Vehicle Stickers';
 
     /**
-     * @return list<array{id: string, title: string, intro?: string, paragraphs?: list<string>, items?: list<string|array{text: string, children?: list<string>}>}>
+     * Class: App\Support\CampusParkingPolicy.
+     *
+     * sections — @return list<array{id: string, title: string, intro?: string,.
+     * string, intro?: string,.
+     *
+     * Paragraphs?: list<string>, items?: list<string|array{text: string, children?:
+     * list<string>}>}>.
+     *
+     * Used by: PolicyController.php.
      */
     public static function sections(): array
     {
@@ -110,9 +137,14 @@ class CampusParkingPolicy
     }
 
     /**
-     * Policy sections managed elsewhere in Admin Settings (official titles only).
+     * Class: App\Support\CampusParkingPolicy.
      *
-     * @return list<string>
+     * managedSectionIds — Policy sections managed elsewhere in Admin Settings (official titles
+     * elsewhere in Admin Settings (official titles only).
+     *
+     * only).
+     *
+     * @return list<string>.
      */
     public static function managedSectionIds(): array
     {
@@ -124,9 +156,15 @@ class CampusParkingPolicy
     }
 
     /**
-     * Static policy text for Admin → Settings → Policy (no CRUD).
+     * Class: App\Support\CampusParkingPolicy.
      *
-     * @return list<array{id: string, title: string, intro?: string, paragraphs?: list<string>, items?: list<string|array{text: string, children?: list<string>}>}>
+     * staticSections — Static policy text for Admin → Settings → Policy (no CRUD).
+     * Settings → Policy (no CRUD).
+     *
+     * @return list<array{id: string, title: string, intro?: string, paragraphs?: list<string>,
+     * items?: list<string|array{text: string, children?: list<string>}>}>.
+     *
+     * Used by: SettingsController.php, settings-policy.blade.php.
      */
     public static function staticSections(): array
     {

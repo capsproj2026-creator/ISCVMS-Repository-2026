@@ -1,4 +1,22 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Models/StalledVehicleReport.php
+| Class    : App\Models\StalledVehicleReport
+| Other files that mention this class (3 of 3):
+|   app/Http/Controllers/StalledVehicleController.php
+|   resources/views/stalled/index.blade.php
+|   tests/Feature/ParkingPolicyWorkflowTest.php
+| Public methods on this class: user, causeLabel, graceEndsAt, towDeadline, isActive, stage
+|
+|
+| How to follow this file
+| Class: App\Models\StalledVehicleReport.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Models;
 
@@ -50,6 +68,11 @@ class StalledVehicleReport extends MongoModel
         'removal_notes',
     ];
 
+    /**
+     * Class: App\Models\StalledVehicleReport.
+     *
+     * casts — Tells Laravel how to read these saved fields.
+     */
     protected function casts(): array
     {
         return [
@@ -62,11 +85,25 @@ class StalledVehicleReport extends MongoModel
         ];
     }
 
+    /**
+     * Class: App\Models\StalledVehicleReport.
+     *
+     * user — Links this record to its User.
+     *
+     * Use it when you need that related record.
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Class: App\Models\StalledVehicleReport.
+     *
+     * CauseLabel — ParkingPolicyWorkflowTest.php.
+     *
+     * Used by: StalledVehicleController.php, index.blade.php, ParkingPolicyWorkflowTest.php.
+     */
     public function causeLabel(): string
     {
         if ($this->cause === self::CAUSE_KEY) {
@@ -82,23 +119,47 @@ class StalledVehicleReport extends MongoModel
         return 'Stalled / will not start';
     }
 
+    /**
+     * Class: App\Models\StalledVehicleReport.
+     *
+     * graceEndsAt — Grace ends at.
+     *
+     * Used by: StalledVehicleController.php, index.blade.php.
+     */
     public function graceEndsAt(): CarbonInterface
     {
         return $this->reported_at->copy()->addHours(self::GRACE_HOURS);
     }
 
+    /**
+     * Class: App\Models\StalledVehicleReport.
+     *
+     * towDeadline — Tow deadline.
+     *
+     * Used by: StalledVehicleController.php, index.blade.php.
+     */
     public function towDeadline(): CarbonInterface
     {
         return $this->graceEndsAt()->copy()->addHours(self::TOW_HOURS);
     }
 
+    /**
+     * Class: App\Models\StalledVehicleReport.
+     *
+     * isActive — Answers whether this is a active.
+     *
+     */
     public function isActive(): bool
     {
         return $this->status === self::STATUS_ACTIVE;
     }
 
     /**
-     * @return 'grace'|'tow'|'overdue'|'removed'
+     * Class: App\Models\StalledVehicleReport.
+     *
+     * Stage — ParkingPolicyWorkflowTest.php.
+     *
+     * Used by: StalledVehicleController.php, index.blade.php, ParkingPolicyWorkflowTest.php.
      */
     public function stage(?CarbonInterface $now = null): string
     {

@@ -1,3 +1,11 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/test_yolo.py
+# Classes in this file: LatestFrameReader
+# Type: test, probe, or helper script. This is not the always-running service.
+# Live AI service: hardware/ai_parking/ai_parking_service.py
+# Local Python modules used by this file:
+#   hardware/ai_parking/load_env.py
+#   hardware/ai_parking/yolo_models.py
 import threading
 import time
 from pathlib import Path
@@ -71,8 +79,14 @@ RTSP_CANDIDATES = [
 # ===========================================
 
 
+# Class LatestFrameReader in test_yolo.py.
+# The methods indented under this class belong to it.
+
 class LatestFrameReader:
     """Always keeps only the newest RTSP frame so YOLO lag does not pile up."""
+
+    # Class: LatestFrameReader.
+    # __init__ — Fills in a new object with the values it needs.
 
     def __init__(self, cap):
         self.cap = cap
@@ -81,6 +95,9 @@ class LatestFrameReader:
         self.running = True
         self.thread = threading.Thread(target=self._loop, daemon=True)
         self.thread.start()
+
+    # Class: LatestFrameReader.
+    # _loop — Loop.
 
     def _loop(self):
         while self.running:
@@ -91,16 +108,24 @@ class LatestFrameReader:
             with self.lock:
                 self.frame = frame
 
+    # Class: LatestFrameReader.
+    # read — Read.
+
     def read(self):
         with self.lock:
             if self.frame is None:
                 return False, None
             return True, self.frame.copy()
 
+    # Class: LatestFrameReader.
+    # stop — Stops the value.
+
     def stop(self):
         self.running = False
         self.thread.join(timeout=1.0)
 
+
+# open_rtsp — Opens the rtsp.
 
 def open_rtsp(ip, user, password, port, path):
     u = quote(user, safe="")
@@ -120,6 +145,8 @@ def open_rtsp(ip, user, password, port, path):
     print(f"OK — connected. Frame size: {frame.shape[1]}x{frame.shape[0]}")
     return cap
 
+
+# draw_detections — Draws the detections.
 
 def draw_detections(frame, result):
     """Draw boxes with exact object names + confidence %."""

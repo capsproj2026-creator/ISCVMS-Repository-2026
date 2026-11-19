@@ -1,3 +1,22 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/components/violation/evidence-panel.blade.php
+Blade view name in PHP: view('components.violation.evidence-panel')
+Blade component. Used as <x-violation.evidence-panel> by:
+  resources/views/admin/dashboard.blade.php
+  resources/views/admin/violations.blade.php
+  resources/views/guard/dashboard.blade.php
+  resources/views/guard/violations.blade.php
+  resources/views/user/dashboard.blade.php
+  resources/views/user/notifications.blade.php
+  resources/views/user/violations.blade.php
+
+
+How to follow this screen
+This is the HTML for view('components.violation.evidence-panel'). It is not a PHP class.
+A controller returns this view. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @props([
     'log',
     'routeName',

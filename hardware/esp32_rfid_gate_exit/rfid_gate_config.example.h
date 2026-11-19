@@ -1,3 +1,16 @@
+// FILE MAP — where this file lives and which classes it connects to
+// Location : hardware/esp32_rfid_gate_exit/rfid_gate_config.example.h
+// Mentioned by:
+//   hardware/esp32_rfid_gate/rfid_gate_common.h
+//   hardware/esp32_rfid_gate_exit/rfid_gate_common.h
+//   hardware/esp32_rfid_gate_exit/rfid_gate_config.h
+//   hardware/arduino/Entry/rfid_gate_common.h
+//   hardware/arduino/Entry/rfid_gate_config.h
+//   hardware/arduino/Exit/rfid_gate_common.h
+//   hardware/arduino/Exit/rfid_gate_config.h
+//   scripts/sync-arduino-sketches.ps1
+//   … +1 more files (search the project for this class name)
+// RFID gate firmware calls POST /api/rfid/* (routes/api.php → class RfidGateController).
 /**
  * Copy to rfid_gate_config.h and edit before flashing.
  * rfid_gate_config.h is gitignored — never commit WiFi passwords or tokens.

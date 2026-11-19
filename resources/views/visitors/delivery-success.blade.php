@@ -1,3 +1,17 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/visitors/delivery-success.blade.php
+Blade view name in PHP: view('visitors.delivery-success')
+Opened or included by:
+  app/Http/Controllers/DeliveryRegistrationController.php
+Layout this view extends (@extends): layouts.guest
+
+
+How to follow this screen
+This is the HTML for view('visitors.delivery-success'). It is not a PHP class.
+Opened by app/Http/Controllers/DeliveryRegistrationController.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @extends('layouts.guest')
 
 @section('title', 'Delivery Checked In - Smart Campus VMS')

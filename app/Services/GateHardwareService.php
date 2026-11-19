@@ -1,4 +1,29 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/GateHardwareService.php
+| Class    : App\Services\GateHardwareService
+| Other project classes used by this file:
+|   App\Events\GateScanProcessed  →  app/Events/GateScanProcessed.php
+|   App\Models\GateLog  →  app/Models/GateLog.php
+|   App\Models\User  →  app/Models/User.php
+| Other files that mention this class (6 of 6):
+|   app/Console/Commands/GateStatusCommand.php
+|   app/Http/Controllers/Api/RfidGateController.php
+|   app/Http/Controllers/Guard/GateMonitorController.php
+|   app/Services/GateLogService.php
+|   app/Services/RfidAccessService.php
+|   tests/Feature/RfidGateApiTest.php
+| Public methods on this class: normalizeGateId, directionFor, isOnline, heartbeat, queueOpenCommand, notifySharedBoomAfterGrant, queueOpen, statuses
+|
+|
+| How to follow this file
+| Class: App\Services\GateHardwareService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
@@ -23,16 +48,33 @@ class GateHardwareService
     /** How many heartbeats keep repeating open:true so a missed ESP32 parse still opens the servo. */
     public const OPEN_DELIVERIES = 8;
 
+    /**
+     * Class: App\Services\GateHardwareService.
+     *
+     * __construct — Sets up a new GateHardwareService object with the values passed in.
+     */
     public function __construct()
     {
         require_once base_path('bootstrap/gate_hardware_store.php');
     }
 
+    /**
+     * Class: App\Services\GateHardwareService.
+     *
+     * normalizeGateId — Cleans the gate id.
+     *
+     * Used by: RfidAccessService.php.
+     */
     public function normalizeGateId(string $gateId): ?string
     {
         return gate_hw_normalize_id($gateId);
     }
 
+    /**
+     * Class: App\Services\GateHardwareService.
+     *
+     * directionFor — Direction For.
+     */
     public function directionFor(string $gateId): string
     {
         $id = $this->normalizeGateId($gateId) ?? strtoupper(trim($gateId));
@@ -40,15 +82,25 @@ class GateHardwareService
         return self::GATES[$id] ?? 'Entry';
     }
 
+    /**
+     * Class: App\Services\GateHardwareService.
+     *
+     * isOnline — Answers whether this is a online.
+     *
+     * Used by: GateLogService.php, RfidGateApiTest.php.
+     */
     public function isOnline(string $gateId): bool
     {
         return gate_hw_is_online($gateId);
     }
 
     /**
-     * ESP32 heartbeat: mark online and deliver a pending open command (retried a few times).
+     * Class: App\Services\GateHardwareService.
      *
-     * @return array{ok: bool, gate_id: string, open: bool, command: string|null, message?: string}
+     * heartbeat — ESP32 heartbeat: mark online and deliver a pending open command (retried a few
+     * deliver a pending open command (retried a few times).
+     *
+     * times).
      */
     public function heartbeat(string $gateId): array
     {
@@ -56,7 +108,14 @@ class GateHardwareService
     }
 
     /**
-     * Queue a boom-open command with no Override log (Exit RFID → Entry servo).
+     * Class: App\Services\GateHardwareService.
+     *
+     * queueOpenCommand — Queue a boom-open command with no Override log (Exit RFID → Entry
+     * no Override log (Exit RFID → Entry servo).
+     *
+     * servo).
+     *
+     * Used by: GateLogService.php, RfidAccessService.php.
      */
     public function queueOpenCommand(string $gateId, string $reason = 'Shared boom open', int $holdMs = 15000): bool
     {
@@ -73,10 +132,18 @@ class GateHardwareService
     }
 
     /**
-     * After a successful Entry/Exit RFID grant, open the shared physical boom if needed.
-     * Servo is wired only to RFID_SHARED_BOOM_GATE_ID (default GATE-IN-1).
-     * - Grant on that board: ESP32 opens locally (no queue needed).
-     * @return bool True when an open was queued on the Entry (shared boom) ESP32.
+     * Class: App\Services\GateHardwareService.
+     *
+     * notifySharedBoomAfterGrant — After a successful Entry/Exit RFID grant, open the shared
+     * Entry/Exit RFID grant, open the shared physical boom if needed.
+     *
+     * physical boom if needed.
+     *
+     * Servo is wired only to RFID_SHARED_BOOM_GATE_ID (default GATE-IN-1). - Grant on that
+     * board: ESP32 opens locally (no queue needed). @return bool True when an open was queued on
+     * the Entry (shared boom) ESP32.
+     *
+     * Used by: RfidAccessService.php.
      */
     public function notifySharedBoomAfterGrant(string $fromGateId, string $direction): bool
     {
@@ -96,9 +163,14 @@ class GateHardwareService
     }
 
     /**
-     * Guard emergency open: Entry boom servo only (GATE-IN-1 / shared boom ESP32).
+     * Class: App\Services\GateHardwareService.
      *
-     * @return array{gate_id: string, online: bool, queued: bool, log: GateLog, actuator_gate_id: string}
+     * queueOpen — Guard emergency open: Entry boom servo only (GATE-IN-1 shared boom.
+     * only (GATE-IN-1 shared boom.
+     *
+     * ESP32).
+     *
+     * Used by: GateMonitorController.php, RfidGateApiTest.php.
      */
     public function queueOpen(string $gateId, User $operator, string $reason): array
     {
@@ -142,7 +214,14 @@ class GateHardwareService
     }
 
     /**
-     * @return list<array{gate_id: string, direction: string, label: string, online: bool, pending_open: bool, last_seen_at: int|null}>
+     * Class: App\Services\GateHardwareService.
+     *
+     * statuses — @return list<array{gate_id: string, direction: string, label: string,.
+     * direction: string, label: string,.
+     *
+     * Online: bool, pending_open: bool, last_seen_at: int|null}>.
+     *
+     * Used by: GateStatusCommand.php, GateMonitorController.php.
      */
     public function statuses(): array
     {

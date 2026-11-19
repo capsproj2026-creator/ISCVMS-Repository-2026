@@ -45,6 +45,7 @@ hardware/esp32_rfid_gate/rfid_gate_config.h
 hardware/esp32_rfid_gate_exit/rfid_gate_config.h
 hardware/esp32_rfid_enroll/rfid_enroll_config.h
 hardware/arduino/**/rfid_gate_config.h
+hardware/arduino/**/rfid_enroll_config.h
 hardware/ai_parking/debug_plates/
 
 # Turnover backups (timestamped mongodump + file copies)

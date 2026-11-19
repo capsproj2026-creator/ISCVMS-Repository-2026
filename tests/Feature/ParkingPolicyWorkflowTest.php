@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\ParkingPolicyWorkflowTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -28,6 +36,12 @@ class ParkingPolicyWorkflowTest extends TestCase
 
     private ?User $guard = null;
 
+    /**
+     * Class: Tests\Feature\ParkingPolicyWorkflowTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -58,7 +72,9 @@ class ParkingPolicyWorkflowTest extends TestCase
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * Class: Tests\Feature\ParkingPolicyWorkflowTest.
+     *
+     * postForm — Post Form.
      */
     private function postForm(User $as, string $url, array $data = []): \Illuminate\Testing\TestResponse
     {
@@ -69,6 +85,11 @@ class ParkingPolicyWorkflowTest extends TestCase
             ->post($url, $data + ['_token' => 'test-token']);
     }
 
+    /**
+     * Class: Tests\Feature\ParkingPolicyWorkflowTest.
+     *
+     * tearDown — Cleans up after this test.
+     */
     protected function tearDown(): void
     {
         Carbon::setTestNow();
@@ -88,6 +109,11 @@ class ParkingPolicyWorkflowTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Class: Tests\Feature\ParkingPolicyWorkflowTest.
+     *
+     * cite — Cite.
+     */
     private function cite(int $times): int
     {
         $service = app(ViolationEnforcementService::class);
@@ -111,6 +137,11 @@ class ParkingPolicyWorkflowTest extends TestCase
         return $strikes;
     }
 
+    /**
+     * Class: Tests\Feature\ParkingPolicyWorkflowTest.
+     *
+     * endorsement — Endorsement.
+     */
     private function endorsement(int $level): ?SanctionEndorsement
     {
         return SanctionEndorsement::query()
@@ -120,6 +151,13 @@ class ParkingPolicyWorkflowTest extends TestCase
             ->first();
     }
 
+    /**
+     * Class: Tests\Feature\ParkingPolicyWorkflowTest.
+     *
+     * test_first_offense_is_warning_only — Test first offense is warning only.
+     * first offense is warning only.
+     *
+     */
     public function test_first_offense_is_warning_only(): void
     {
         $this->assertSame(1, $this->cite(1));
@@ -130,6 +168,13 @@ class ParkingPolicyWorkflowTest extends TestCase
         $this->assertSame('1st Offense — warning ticket', OffenseStatus::for($this->owner)['label']);
     }
 
+    /**
+     * Class: Tests\Feature\ParkingPolicyWorkflowTest
+     * test_second_offense_waits_for_gsu_then_suspends_six_months — Test second offense waits for
+     * gsu then suspends six months.
+     *
+     * gsu then suspends six months.
+     */
     public function test_second_offense_waits_for_gsu_then_suspends_six_months(): void
     {
         $this->cite(2);
@@ -153,6 +198,13 @@ class ParkingPolicyWorkflowTest extends TestCase
         app(ViolationEnforcementService::class)->gsuDecideSecondOffense($endorsement->fresh(), true, 1, null);
     }
 
+    /**
+     * Class: Tests\Feature\ParkingPolicyWorkflowTest
+     * test_suspended_vehicle_is_denied_entry_but_can_exit — Test suspended vehicle is denied
+     * entry but can exit.
+     *
+     * entry but can exit.
+     */
     public function test_suspended_vehicle_is_denied_entry_but_can_exit(): void
     {
         $this->cite(2);
@@ -167,6 +219,13 @@ class ParkingPolicyWorkflowTest extends TestCase
         app(GateLogService::class)->recordByPlate($this->owner->plate_number, 'Entry');
     }
 
+    /**
+     * Class: Tests\Feature\ParkingPolicyWorkflowTest
+     * test_third_offense_goes_gsu_then_vpaf_then_revokes — Test third offense goes gsu then vpaf
+     * then revokes.
+     *
+     * then revokes.
+     */
     public function test_third_offense_goes_gsu_then_vpaf_then_revokes(): void
     {
         $this->cite(3);
@@ -189,6 +248,13 @@ class ParkingPolicyWorkflowTest extends TestCase
         $this->assertSame('Parking privileges revoked', OffenseStatus::for($this->owner)['label']);
     }
 
+    /**
+     * Class: Tests\Feature\ParkingPolicyWorkflowTest
+     * test_removing_citations_withdraws_endorsements_and_lifts_sanction — Test removing
+     * citations withdraws endorsements and lifts sanction.
+     *
+     * citations withdraws endorsements and lifts sanction.
+     */
     public function test_removing_citations_withdraws_endorsements_and_lifts_sanction(): void
     {
         $this->cite(2);
@@ -202,6 +268,12 @@ class ParkingPolicyWorkflowTest extends TestCase
         $this->assertNull($this->owner->activeParkingSanction());
     }
 
+    /**
+     * Class: Tests\Feature\ParkingPolicyWorkflowTest test_admin_endorsement_page_and_decision —
+     * Test admin endorsement page and decision.
+     *
+     * test_admin_endorsement_page_and_decision — Test admin endorsement page and decision.
+     */
     public function test_admin_endorsement_page_and_decision(): void
     {
         if (! $this->admin) {
@@ -225,6 +297,13 @@ class ParkingPolicyWorkflowTest extends TestCase
         $this->assertNull($this->owner->activeParkingSanction());
     }
 
+    /**
+     * Class: Tests\Feature\ParkingPolicyWorkflowTest.
+     *
+     * test_overnight_night_boundaries — Test overnight night boundaries.
+     * overnight night boundaries.
+     *
+     */
     public function test_overnight_night_boundaries(): void
     {
         $service = app(OvernightParkingService::class);
@@ -235,6 +314,13 @@ class ParkingPolicyWorkflowTest extends TestCase
         $this->assertFalse($service->isOvernightWindow(Carbon::parse('2026-10-10 21:59', 'Asia/Manila')));
     }
 
+    /**
+     * Class: Tests\Feature\ParkingPolicyWorkflowTest
+     * test_staff_overnight_request_and_overnight_check — Test staff overnight request and
+     * overnight check.
+     *
+     * overnight check.
+     */
     public function test_staff_overnight_request_and_overnight_check(): void
     {
         $service = app(OvernightParkingService::class);
@@ -283,6 +369,13 @@ class ParkingPolicyWorkflowTest extends TestCase
         $this->assertFalse($check['unapproved']->contains(fn ($row) => (int) $row['user']->id === (int) $this->owner->id));
     }
 
+    /**
+     * Class: Tests\Feature\ParkingPolicyWorkflowTest
+     * test_students_cannot_request_overnight_parking — Test students cannot request overnight
+     * parking.
+     *
+     * parking.
+     */
     public function test_students_cannot_request_overnight_parking(): void
     {
         $this->owner->update(['user_role_id' => 3]);
@@ -292,6 +385,13 @@ class ParkingPolicyWorkflowTest extends TestCase
             ->assertForbidden();
     }
 
+    /**
+     * Class: Tests\Feature\ParkingPolicyWorkflowTest.
+     *
+     * test_new_and_updated_pages_render — Test new and updated pages render.
+     * new and updated pages render.
+     *
+     */
     public function test_new_and_updated_pages_render(): void
     {
         $this->cite(2);
@@ -317,6 +417,12 @@ class ParkingPolicyWorkflowTest extends TestCase
         $this->actingAs($this->owner)->get(route('user.dashboard'))->assertOk()->assertSee('Overnight Parking');
     }
 
+    /**
+     * Class: Tests\Feature\ParkingPolicyWorkflowTest test_stalled_vehicle_stages_and_guard_flow
+     * — Test stalled vehicle stages and guard flow.
+     *
+     * test_stalled_vehicle_stages_and_guard_flow — Test stalled vehicle stages and guard flow.
+     */
     public function test_stalled_vehicle_stages_and_guard_flow(): void
     {
         $report = new StalledVehicleReport(['status' => StalledVehicleReport::STATUS_ACTIVE]);

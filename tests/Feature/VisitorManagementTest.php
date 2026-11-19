@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\VisitorManagementTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -29,6 +37,12 @@ class VisitorManagementTest extends TestCase
     /** @var list<int> */
     private array $cardIds = [];
 
+    /**
+     * Class: Tests\Feature\VisitorManagementTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -64,6 +78,11 @@ class VisitorManagementTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\VisitorManagementTest.
+     *
+     * tearDown — Cleans up after this test.
+     */
     protected function tearDown(): void
     {
         foreach ($this->visitorIds as $id) {
@@ -79,6 +98,12 @@ class VisitorManagementTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Class: Tests\Feature\VisitorManagementTest test_admin_and_guard_can_open_visitor_pages —
+     * Test admin and guard can open visitor pages.
+     *
+     * test_admin_and_guard_can_open_visitor_pages — Test admin and guard can open visitor pages.
+     */
     public function test_admin_and_guard_can_open_visitor_pages(): void
     {
         $this->flushSession();
@@ -109,6 +134,12 @@ class VisitorManagementTest extends TestCase
             ->assertSee('Visitor History', false);
     }
 
+    /**
+     * Class: Tests\Feature\VisitorManagementTest test_student_cannot_access_visitor_routes —
+     * Test student cannot access visitor routes.
+     *
+     * test_student_cannot_access_visitor_routes — Test student cannot access visitor routes.
+     */
     public function test_student_cannot_access_visitor_routes(): void
     {
         if (! $this->student) {
@@ -120,6 +151,13 @@ class VisitorManagementTest extends TestCase
             ->assertRedirect();
     }
 
+    /**
+     * Class: Tests\Feature\VisitorManagementTest test_register_assign_entry_exit_and_reuse_rfid
+     * — Test register assign entry exit and reuse rfid.
+     *
+     * test_register_assign_entry_exit_and_reuse_rfid — Test register assign entry exit and reuse
+     * rfid.
+     */
     public function test_register_assign_entry_exit_and_reuse_rfid(): void
     {
         $exitAt = now()->addHours(4)->format('Y-m-d\TH:i');
@@ -222,6 +260,13 @@ class VisitorManagementTest extends TestCase
         $this->assertSame((int) $visitor2->id, (int) $card->visitor_id);
     }
 
+    /**
+     * Class: Tests\Feature\VisitorManagementTest.
+     *
+     * test_expired_visitor_is_denied_at_gate — Test expired visitor is denied at gate.
+     * expired visitor is denied at gate.
+     *
+     */
     public function test_expired_visitor_is_denied_at_gate(): void
     {
         $visitor = app(VisitorService::class)->register([
@@ -256,6 +301,12 @@ class VisitorManagementTest extends TestCase
         $this->assertSame(Visitor::STATUS_EXPIRED, $visitor->status);
     }
 
+    /**
+     * Class: Tests\Feature\VisitorManagementTest test_plate_lookup_prefers_user_then_visitor —
+     * Test plate lookup prefers user then visitor.
+     *
+     * test_plate_lookup_prefers_user_then_visitor — Test plate lookup prefers user then visitor.
+     */
     public function test_plate_lookup_prefers_user_then_visitor(): void
     {
         $plate = 'PLK'.random_int(100, 999);
@@ -295,6 +346,13 @@ class VisitorManagementTest extends TestCase
         $this->assertSame($visitor->id, $identity['visitor_id']);
     }
 
+    /**
+     * Class: Tests\Feature\VisitorManagementTest.
+     *
+     * test_assign_rejects_user_owned_uid — Test assign rejects user owned uid.
+     * assign rejects user owned uid.
+     *
+     */
     public function test_assign_rejects_user_owned_uid(): void
     {
         $uid = 'USEROWNED1';
@@ -324,6 +382,12 @@ class VisitorManagementTest extends TestCase
             ->assertSessionHasErrors('rfid_uid');
     }
 
+    /**
+     * Class: Tests\Feature\VisitorManagementTest test_expire_command_marks_overdue_visitors —
+     * Test expire command marks overdue visitors.
+     *
+     * test_expire_command_marks_overdue_visitors — Test expire command marks overdue visitors.
+     */
     public function test_expire_command_marks_overdue_visitors(): void
     {
         $visitor = app(VisitorService::class)->register([

@@ -1,12 +1,66 @@
-"""Parking intelligence: slot occupancy, rule events, tracking dwell, debounce."""
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/parking_rules.py
+# Classes in this file: SimpleIoUTracker, TrackMemory, ParkingIntelligence
+# Local Python modules used by this file:
+#   hardware/ai_parking/geometry.py
+# Mentioned by:
+#   app/Models/ParkingRule.php
+#   app/Console/Commands/ImportMysqlToMongo.php
+#   app/Http/Controllers/Admin/SettingsController.php
+#   hardware/ai_parking/ai_parking_service.py
+#   hardware/ai_parking/load_env.py
+#   hardware/ai_parking/plate_ocr.py
+#   hardware/ai_parking/plate_owner_lookup.py
+#   hardware/ai_parking/test_motion_ocr_gate.py
+#   hardware/ai_parking/test_plate_ocr_pipeline.py
+#   hardware/ai_parking/verify_cam2_ebd814.py
+#   … +1 more files (search the project for this class name)
+"""Parking intelligence: slot occupancy, rule events, tracking dwell, debounce.
+
+Tunables (project .env):
+  AI_PARKING_OVERTIME_MINUTES
+  AI_PARKING_VIOLATION_DEBOUNCE_MINUTES
+  AI_PARKING_ZONE_IOU / ZONE_EXIT_GRACE_SEC / OCCUPANCY_HOLD_SEC
+
+Edit zone polygons with calibrate_zones.py — do not hand-edit track IDs here.
+Debug: AI monitor “Latest detections”; occupancy POST errors in ai_parking_service logs.
+"""
 
 from __future__ import annotations
 
+import json
 import os
 import time
 from collections import defaultdict
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
+
+# #region agent log
+_DEBUG_LOG_PATH = Path(__file__).resolve().parents[2].parent / ".cursor" / "debug-ee4c08.log"
+
+
+# _agent_dbg — Agent dbg.
+
+def _agent_dbg(hypothesis_id: str, location: str, message: str, data: dict | None = None) -> None:
+    try:
+        _DEBUG_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "sessionId": "ee4c08",
+            "hypothesisId": hypothesis_id,
+            "location": location,
+            "message": message,
+            "data": data or {},
+            "timestamp": int(time.time() * 1000),
+            "runId": "pre-fix",
+        }
+        with _DEBUG_LOG_PATH.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(payload, ensure_ascii=True) + "\n")
+    except Exception:
+        pass
+
+
+# #endregion
 
 from geometry import (
     assign_zones_for_box,
@@ -50,7 +104,6 @@ OCR_MAX_ATTEMPTS = int(
         "AI_PARKING_OCR_MAX_ATTEMPTS",
         os.getenv("AI_PARKING_MAX_OCR_ATTEMPTS", "10"),
     )
-)
 OCR_PENDING_TIMEOUT_SEC = float(os.getenv("AI_PARKING_OCR_PENDING_TIMEOUT_SEC", "12"))
 # A "PLATE NOT READ" vehicle that is still sitting in frame gets another OCR pass
 # after this cooldown, instead of staying stuck forever. Bounded by MAX_REOPENS so
@@ -58,6 +111,8 @@ OCR_PENDING_TIMEOUT_SEC = float(os.getenv("AI_PARKING_OCR_PENDING_TIMEOUT_SEC", 
 OCR_RETRY_COOLDOWN_SEC = float(os.getenv("AI_PARKING_OCR_RETRY_COOLDOWN_SEC", "15"))
 OCR_MAX_REOPENS = int(os.getenv("AI_PARKING_OCR_MAX_REOPENS", "0"))
 
+
+# unread_retry_cap — Unread retry cap.
 
 def unread_retry_cap() -> int:
     """How many extra reads an unread plate gets. A locked plate never uses this."""
@@ -76,7 +131,6 @@ MOTION_SPEED_THRESH = float(
         "AI_PARKING_MOTION_SPEED_THRESH",
         os.getenv("AI_PARKING_MOVEMENT_THRESHOLD", "0.12"),
     )
-)
 MOTION_PARK_SEC = float(os.getenv("AI_PARKING_MOTION_PARK_SEC", "0.8"))
 MOTION_SMOOTH_ALPHA = float(os.getenv("AI_PARKING_MOTION_SMOOTH_ALPHA", "0.35"))
 # Require N consecutive above-threshold frames before MOVING (rejects single-frame jitter).
@@ -120,12 +174,16 @@ OCR_REQUIRE_PARKED = os.getenv("AI_PARKING_OCR_REQUIRE_PARKED", "1").strip().low
 )
 
 
+# ocr_allowed_for_motion — Ocr allowed for motion.
+
 def ocr_allowed_for_motion(motion_state: str | None) -> bool:
     """Architectural gate: OCR runs only after movement is confirmed."""
     if not OCR_MOVING_ONLY:
         return True
     return (motion_state or "").lower() == "moving"
 
+
+# plate_source_label — Plate source label.
 
 def plate_source_label(raw: str | None, *, manual: bool = False) -> str:
     """Canonical plate_source: OCR | MANUAL (legacy AI_OCR/GUARD accepted)."""
@@ -138,6 +196,8 @@ def plate_source_label(raw: str | None, *, manual: bool = False) -> str:
         return "OCR"
     return "OCR" if not manual else "MANUAL"
 
+
+# _iou_xyxy — Iou xyxy.
 
 def _iou_xyxy(a, b) -> float:
     ax1, ay1, ax2, ay2 = a
@@ -154,17 +214,25 @@ def _iou_xyxy(a, b) -> float:
     return inter / union if union > 0 else 0.0
 
 
+# _center_xyxy — Center xyxy.
+
 def _center_xyxy(a) -> tuple[float, float]:
     return ((a[0] + a[2]) / 2.0, (a[1] + a[3]) / 2.0)
 
+
+# _diag_xyxy — Diag xyxy.
 
 def _diag_xyxy(a) -> float:
     return max(1.0, ((a[2] - a[0]) ** 2 + (a[3] - a[1]) ** 2) ** 0.5)
 
 
+# _area_xyxy — Area xyxy.
+
 def _area_xyxy(a) -> float:
     return max(0.0, float(a[2] - a[0]) * float(a[3] - a[1]))
 
+
+# _size_ratio — Size ratio.
 
 def _size_ratio(a, b) -> float:
     aa, bb = _area_xyxy(a), _area_xyxy(b)
@@ -172,6 +240,8 @@ def _size_ratio(a, b) -> float:
         return 0.0
     return min(aa, bb) / max(aa, bb)
 
+
+# _mem_ref_boxes — Mem ref boxes.
 
 def _mem_ref_boxes(mem: "TrackMemory") -> list[tuple[int, int, int, int]]:
     """Prefer infer-frame last_xyxy; also try OCR-frame box (scale may differ)."""
@@ -220,11 +290,17 @@ def _spatial_match_score(
     return (score, best_iou, best_dist, matched)
 
 
+# Class SimpleIoUTracker in parking_rules.py.
+# The methods indented under this class belong to it.
+
 class SimpleIoUTracker:
     """
     Per-camera IoU tracker. Avoids Ultralytics ByteTrack persist=True state
     being shared across cameras on one YOLO model instance.
     """
+
+    # Class: SimpleIoUTracker.
+    # __init__ — Fills in a new object with the values it needs.
 
     def __init__(self, iou_thresh: float = TRACK_MATCH_IOU, max_age_sec: float = TRACK_HOLD_SEC):
         self.iou_thresh = iou_thresh
@@ -232,6 +308,9 @@ class SimpleIoUTracker:
         self._next_id = 1
         self._boxes: dict[int, tuple] = {}
         self._last_seen: dict[int, float] = {}
+
+    # Class: SimpleIoUTracker.
+    # update — Saves edits from the form.
 
     def update(self, detections: list[dict[str, Any]], now: float | None = None) -> list[dict[str, Any]]:
         now = now if now is not None else time.time()
@@ -264,6 +343,9 @@ class SimpleIoUTracker:
 
 
 @dataclass
+# Class TrackMemory in parking_rules.py.
+# The methods indented under this class belong to it.
+
 class TrackMemory:
     first_seen: float
     last_seen: float = 0.0
@@ -333,18 +415,30 @@ class TrackMemory:
     parking_session_key: str | None = None
     violation_emitted_types: set = field(default_factory=set)
 
+    # Class: TrackMemory.
+    # note_seen — Note seen.
+
     def note_seen(self, now: float) -> None:
         self.last_seen = now
         self.hit_streak += 1
+
+    # Class: TrackMemory.
+    # session_label — Session label.
 
     def session_label(self) -> str:
         sid = int(self.recognition_session_id or 0)
         return f"VehicleSession-{sid:04d}" if sid else "VehicleSession-????"
 
+    # Class: TrackMemory.
+    # vehicle_event_id — Vehicle event id.
+
     def vehicle_event_id(self, camera_id: str | None = None) -> str:
         cam = (camera_id or self.camera_id or "CAM").strip() or "CAM"
         sid = int(self.recognition_session_id or 0)
         return f"{cam}:session:{sid}"
+
+    # Class: TrackMemory.
+    # parking_session_id — Parking session id.
 
     def parking_session_id(self, camera_id: str | None = None) -> str:
         """One identity per camera + recognition session + current slot dwell."""
@@ -354,6 +448,9 @@ class TrackMemory:
         if self.parking_session_key:
             return self.parking_session_key
         return f"{cam}:ps:{sid}:{slot}"
+
+    # Class: TrackMemory.
+    # allows_ocr — Allows ocr.
 
     def allows_ocr(self) -> bool:
         """OCR until success lock or attempt budget exhausted.
@@ -381,6 +478,9 @@ class TrackMemory:
             return False
         return True
 
+    # Class: TrackMemory.
+    # ocr_skip_reason — Ocr skip reason.
+
     def ocr_skip_reason(self) -> str | None:
         """Why OCR must not run right now (for structured logs)."""
         if self.is_plate_locked():
@@ -399,6 +499,9 @@ class TrackMemory:
         if self.zones_calibrated and OCR_REQUIRE_PARKED and (self.motion_state or "") != "parked":
             return "NOT_PARKED_YET"
         return None
+
+    # Class: TrackMemory.
+    # update_motion — Update motion.
 
     def update_motion(self, xyxy: tuple[int, int, int, int], now: float) -> str:
         """Classify vehicle as moving vs parked from bbox center drift.
@@ -469,6 +572,9 @@ class TrackMemory:
         self.last_xyxy = xyxy
         return self.motion_state
 
+    # Class: TrackMemory.
+    # release_ocr_lock_after_move — Release ocr lock after move.
+
     def release_ocr_lock_after_move(self) -> bool:
         """Drop this track's OCR lock so it can be scanned again after it moves.
 
@@ -500,6 +606,9 @@ class TrackMemory:
         )
         return True
 
+    # Class: TrackMemory.
+    # clear_owner — Clear owner.
+
     def clear_owner(self) -> None:
         self.owner_name = None
         self.owner_label = None
@@ -513,6 +622,9 @@ class TrackMemory:
         self.lookup_pending = False
         self.lookup_plate = None
 
+    # Class: TrackMemory.
+    # needs_owner_lookup — Needs owner lookup.
+
     def needs_owner_lookup(self) -> bool:
         if self.plate_status != "ok" or not self.plate:
             return False
@@ -521,6 +633,9 @@ class TrackMemory:
         if self.lookup_plate == self.plate and self.lookup_done_at > 0:
             return False
         return True
+
+    # Class: TrackMemory.
+    # apply_owner_lookup — Apply owner lookup.
 
     def apply_owner_lookup(self, data: dict | None) -> None:
         self.lookup_pending = False
@@ -547,6 +662,9 @@ class TrackMemory:
             if not self.registration_status:
                 self.registration_status = "Plate Not Registered"
 
+    # Class: TrackMemory.
+    # overlay_owner_line — Overlay owner line.
+
     def overlay_owner_line(self) -> str | None:
         if self.plate_status == "unreadable":
             return "Plate Unreadable"
@@ -558,11 +676,20 @@ class TrackMemory:
             return self.owner_label or ("Unknown" if not self.registered else None)
         return None
 
+    # Class: TrackMemory.
+    # is_plate_locked — Answers whether this is a plate locked.
+
     def is_plate_locked(self) -> bool:
         return self.plate_status == "ok" and bool(self.plate)
 
+    # Class: TrackMemory.
+    # is_plate_terminal — Answers whether this is a plate terminal.
+
     def is_plate_terminal(self) -> bool:
         return self.plate_status in ("ok", "unreadable", "not_read")
+
+    # Class: TrackMemory.
+    # mark_ocr_attempt — Mark ocr attempt.
 
     def mark_ocr_attempt(self, now: float | None = None) -> None:
         """Count a real OCR attempt toward the max-attempts budget."""
@@ -585,6 +712,9 @@ class TrackMemory:
             f"[OCR] attempt {self.ocr_attempts}/{OCR_MAX_ATTEMPTS} "
             f"session={self.session_label()} motion={self.motion_state}"
         )
+
+    # Class: TrackMemory.
+    # tick_plate_deadline — Tick plate deadline.
 
     def tick_plate_deadline(self, now: float | None = None) -> bool:
         """
@@ -638,6 +768,9 @@ class TrackMemory:
         )
         return True
 
+    # Class: TrackMemory.
+    # maybe_retry_not_read — Maybe retry not read.
+
     def maybe_retry_not_read(self, now: float | None = None) -> bool:
         """Read again when this vehicle's plate was not read.
 
@@ -666,6 +799,9 @@ class TrackMemory:
             f"reopening PLATE NOT READ"
         )
         return True
+
+    # Class: TrackMemory.
+    # lock_plate — Lock plate.
 
     def lock_plate(self, plate: str, confidence: float, reason: str) -> None:
         """Hard-lock plate; subsequent OCR must be ignored."""
@@ -701,6 +837,9 @@ class TrackMemory:
             f"[OCR] PLATE LOCKED: {plate} conf={confidence:.2f} reason={reason} "
             f"source={self.plate_source} attempts={self.ocr_attempts}"
         )
+
+    # Class: TrackMemory.
+    # absorb_plate_state — Absorb plate state.
 
     def absorb_plate_state(self, donor: "TrackMemory") -> bool:
         """Copy locked / in-progress OCR state from a nearby track (ID churn)."""
@@ -745,6 +884,9 @@ class TrackMemory:
             f"from prior track state"
         )
         return True
+
+    # Class: TrackMemory.
+    # apply_ocr_vote — Apply ocr vote.
 
     def apply_ocr_vote(self, plate: str | None, status: str, confidence: float) -> None:
         """Stabilize plate text across frames; never overwrite a locked plate."""
@@ -916,27 +1058,55 @@ class TrackMemory:
                 and len(leader) >= 4
             )
 
+            lock_path = None
             if high_conf_lock:
+                lock_path = "high_conf"
                 self.lock_plate(leader, conf, f"high_conf>={PLATE_LOCK_CONFIDENCE:.2f}")
-                return
-            if consensus_lock:
+            elif consensus_lock:
+                lock_path = "consensus"
                 self.lock_plate(
                     leader,
                     leader_conf,
                     f"{hit_count} matching hits ({consensus:.0%} consensus)",
                 )
-                return
-            if dual_strong:
+            elif dual_strong:
+                lock_path = "dual_strong"
                 self.lock_plate(leader, leader_conf, "strong matching results")
-                return
-            if single_solid:
+            elif single_solid:
+                lock_path = "single_solid"
                 self.lock_plate(leader, conf, f"known_ph_solid conf>={conf:.2f}")
-                return
-            if loose_consensus:
+            elif loose_consensus:
+                lock_path = "loose_consensus"
                 self.lock_plate(leader, leader_conf, "loose_plate_consensus")
-                return
-            if loose_single:
+            elif loose_single:
+                lock_path = "loose_single"
                 self.lock_plate(leader, conf, f"loose_plate_solid conf>={conf:.2f}")
+
+            # #region agent log
+            _agent_dbg(
+                "D,E",
+                "parking_rules.py:apply_ocr_vote",
+                "OCR vote result",
+                {
+                    "camera_id": self.camera_id,
+                    "track_status": self.plate_status,
+                    "raw_status": status,
+                    "raw_plate": plate,
+                    "raw_conf": round(conf, 3),
+                    "leader": leader,
+                    "leader_conf": round(float(leader_conf), 3),
+                    "hit_count": hit_count,
+                    "consensus": round(float(consensus), 3),
+                    "leader_known": bool(leader_known),
+                    "votes_needed": votes_needed,
+                    "lock_path": lock_path,
+                    "locked": bool(self.is_plate_locked()),
+                    "attempts": self.ocr_attempts,
+                    "vote_keys": list(self.plate_votes.keys())[:6],
+                },
+            )
+            # #endregion
+            if lock_path:
                 return
 
             # A single weak read stays pending so the next frame can confirm or correct it.
@@ -946,6 +1116,20 @@ class TrackMemory:
         if status == "unreadable":
             # Failures never unlock; only advance toward terminal while still pending.
             self.unreadable_votes += 1
+            # #region agent log
+            _agent_dbg(
+                "E",
+                "parking_rules.py:apply_ocr_vote_unreadable",
+                "OCR unreadable status",
+                {
+                    "camera_id": self.camera_id,
+                    "unreadable_votes": self.unreadable_votes,
+                    "has_votes": bool(self.plate_votes),
+                    "attempts": self.ocr_attempts,
+                    "confidence": round(conf, 3),
+                },
+            )
+            # #endregion
             if self.unreadable_votes >= PLATE_VOTE_NEEDED + 2 and not self.plate_votes:
                 self.plate = None
                 self.plate_status = "unreadable"
@@ -958,6 +1142,9 @@ class TrackMemory:
         self.tick_plate_deadline()
 
 
+# Class ParkingIntelligence in parking_rules.py.
+# The methods indented under this class belong to it.
+
 class ParkingIntelligence:
     """Per-camera vehicle sessions, plate votes, zone occupancy, and violation events.
 
@@ -966,6 +1153,9 @@ class ParkingIntelligence:
     Failure behavior: OCR skipped until parked/in-zone rules allow; locked plates
     survive brief YOLO flicker via TRACK_LOST_GRACE_SEC.
     """
+
+    # Class: ParkingIntelligence.
+    # __init__ — Fills in a new object with the values it needs.
 
     def __init__(self, camera_id: str = ""):
         # tracker_id -> recognition session (multiple IDs may alias the same object)
@@ -978,10 +1168,16 @@ class ParkingIntelligence:
         self.active_events: list[dict[str, Any]] = []
         self.zones_calibrated: bool = False
 
+    # Class: ParkingIntelligence.
+    # set_zones_calibrated — Set zones calibrated.
+
     def set_zones_calibrated(self, calibrated: bool) -> None:
         self.zones_calibrated = bool(calibrated)
         for mem in self._unique_sessions():
             mem.zones_calibrated = self.zones_calibrated
+
+    # Class: ParkingIntelligence.
+    # _unique_sessions — Unique sessions.
 
     def _unique_sessions(self) -> list[TrackMemory]:
         seen: set[int] = set()
@@ -999,6 +1195,9 @@ class ParkingIntelligence:
             seen.add(mid)
             out.append(mem)
         return out
+
+    # Class: ParkingIntelligence.
+    # _bind_tracker — Bind tracker.
 
     def _bind_tracker(self, track_id: int, mem: TrackMemory) -> None:
         tid = int(track_id)
@@ -1229,6 +1428,9 @@ class ParkingIntelligence:
                 best_mem = mem
         return best_mem
 
+    # Class: ParkingIntelligence.
+    # prune_stale_sessions — Prune stale sessions.
+
     def prune_stale_sessions(self, seen_tracks: set[int], now: float | None = None) -> None:
         """Drop tracker aliases not seen this frame; expire sessions after grace."""
         now = now if now is not None else time.time()
@@ -1268,10 +1470,16 @@ class ParkingIntelligence:
                 f"(grace={hold:.1f}s, last_plate={mem.plate!r})"
             )
 
+    # Class: ParkingIntelligence.
+    # tick_all_plate_deadlines — Tick all plate deadlines.
+
     def tick_all_plate_deadlines(self, now: float | None = None) -> None:
         now = now if now is not None else time.time()
         for mem in self._unique_sessions():
             mem.tick_plate_deadline(now)
+
+    # Class: ParkingIntelligence.
+    # _should_emit — Should emit.
 
     def _should_emit(self, key: tuple) -> bool:
         now = time.time()

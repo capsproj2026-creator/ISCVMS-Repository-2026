@@ -10,7 +10,6 @@ start = next(i for i, line in enumerate(lines) if "$strikeOverview = User::query
 end = start
 while end < len(lines) and "->get([" not in lines[end]:
     end += 1
-end += 1
 
 new_block = [
     "        $strikeOverviewQuery = User::query()" + nl,
@@ -113,7 +112,6 @@ replacement = """            <div class=\"rounded-xl border border-gray-200 bg-w
                         <p class=\"text-sm text-gray-500\">No users with violations yet.</p>
                     @endforelse
                 </div>
-            </div>
 
 """
 replacement = replacement.replace("\\\\App\\\\Support\\\\", "\\App\\Support\\")

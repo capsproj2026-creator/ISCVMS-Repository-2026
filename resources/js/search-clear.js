@@ -1,3 +1,7 @@
+// FILE MAP — where this file lives and which classes it connects to
+// Location : resources/js/search-clear.js
+// Mentioned or imported by:
+//   resources/js/app.js
 /**
  * Overlay a clear (×) on all textboxes.
  * Password + eye: × sits left of the eye with a gap.
@@ -37,10 +41,16 @@ const BUTTON_INSET = 8;
 /** Space reserved for the password eye so × and eye do not overlap. */
 const EYE_RESERVE = 36;
 
+// isOptedOut — a function in this file, not a class method.
+// Answers whether this is a opted out.
+
 function isOptedOut(input) {
     const noClear = input.dataset.noClear ?? input.dataset.noSearchClear;
     return noClear === '1' || noClear === 'true';
 }
+
+// isSearchLike — a function in this file, not a class method.
+// Answers whether this is a search like.
 
 function isSearchLike(input) {
     if (input.type === 'search') return true;
@@ -48,6 +58,9 @@ function isSearchLike(input) {
     const placeholder = (input.getAttribute('placeholder') || '').toLowerCase();
     return placeholder.includes('search');
 }
+
+// passwordToggleButton — a function in this file, not a class method.
+// Password Toggle Button.
 
 function passwordToggleButton(input) {
     if (!(input instanceof HTMLInputElement)) return null;
@@ -59,9 +72,15 @@ function passwordToggleButton(input) {
     return document.querySelector(`[data-password-toggle="${CSS.escape(id)}"]`);
 }
 
+// hasPasswordToggle — a function in this file, not a class method.
+// Answers whether this has password toggle.
+
 function hasPasswordToggle(input) {
     return Boolean(passwordToggleButton(input));
 }
+
+// isTextbox — a function in this file, not a class method.
+// Answers whether this is a textbox.
 
 function isTextbox(input) {
     if (!(input instanceof HTMLInputElement)) return false;
@@ -71,6 +90,9 @@ function isTextbox(input) {
     return type === '' || type === 'text';
 }
 
+// isClearableInput — a function in this file, not a class method.
+// Answers whether this is a clearable input.
+
 function isClearableInput(input) {
     if (!(input instanceof HTMLInputElement)) return false;
     if (isOptedOut(input)) return false;
@@ -78,11 +100,17 @@ function isClearableInput(input) {
     return isTextbox(input);
 }
 
+// syncClearButton — a function in this file, not a class method.
+// Sync Clear Button.
+
 function syncClearButton(input, button) {
     const hasValue = String(input.value || '').length > 0;
     button.hidden = !hasValue;
     button.setAttribute('aria-hidden', hasValue ? 'false' : 'true');
 }
+
+// placeClearButton — a function in this file, not a class method.
+// Place Clear Button.
 
 function placeClearButton(input, button) {
     if (button.hidden) return;
@@ -96,6 +124,9 @@ function placeClearButton(input, button) {
     button.style.left = `${Math.round(inputBox.right - parentBox.left - BUTTON_SIZE - BUTTON_INSET - eyeOffset)}px`;
     button.style.top = `${Math.round(inputBox.top - parentBox.top + (inputBox.height - BUTTON_SIZE) / 2)}px`;
 }
+
+// clearAnchorFor — a function in this file, not a class method.
+// Clear Anchor For.
 
 function clearAnchorFor(input) {
     const parent = input.parentElement;
@@ -115,6 +146,9 @@ function clearAnchorFor(input) {
     wrap.appendChild(input);
     return wrap;
 }
+
+// enhanceClearableInput — a function in this file, not a class method.
+// Enhance Clearable Input.
 
 function enhanceClearableInput(input) {
     if (!isClearableInput(input) || input.dataset.searchClearBound === '1') return;
@@ -138,6 +172,7 @@ function enhanceClearableInput(input) {
     button.title = searchLike ? 'Clear search' : 'Clear';
     button.hidden = true;
     button.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5" aria-hidden="true"><path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"/></svg>';
+
 
     const refresh = () => {
         input.classList.toggle('sc-has-password-toggle', hasPasswordToggle(input));
@@ -188,6 +223,9 @@ function enhanceClearableInput(input) {
 }
 
 /** Attach / re-attach clear × to one input. */
+// enableInputClear — a function in this file, not a class method.
+// Enable Input Clear.
+
 function enableInputClear(input) {
     if (!(input instanceof HTMLInputElement)) return false;
     delete input.dataset.noClear;
@@ -198,11 +236,17 @@ function enableInputClear(input) {
     return input.dataset.searchClearBound === '1';
 }
 
+// initSearchClear — a function in this file, not a class method.
+// Init Search Clear.
+
 function initSearchClear(root = document) {
     root.querySelectorAll('input').forEach((input) => {
         enhanceClearableInput(input);
     });
 }
+
+// watchForNewInputs — a function in this file, not a class method.
+// Watch For New Inputs.
 
 function watchForNewInputs() {
     if (typeof MutationObserver !== 'function') return;
@@ -224,6 +268,9 @@ function watchForNewInputs() {
 
 window.initSearchClear = initSearchClear;
 window.enableInputClear = enableInputClear;
+
+// boot — a function in this file, not a class method.
+// Boot.
 
 function boot() {
     initSearchClear();

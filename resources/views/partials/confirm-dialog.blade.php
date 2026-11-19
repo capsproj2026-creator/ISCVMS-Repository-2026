@@ -1,3 +1,16 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/partials/confirm-dialog.blade.php
+Blade view name in PHP: view('partials.confirm-dialog')
+Opened or included by:
+  resources/views/layouts/app.blade.php
+
+
+How to follow this screen
+This is the HTML for view('partials.confirm-dialog'). It is not a PHP class.
+Opened by resources/views/layouts/app.blade.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 {{-- Shared confirm + toast UI for every portal layout. Use data-confirm on forms/buttons, or window.appConfirm / window.appToast from scripts. --}}
 <div
     id="app-confirm-modal"

@@ -1,123 +1,122 @@
 {
   "version": 1,
   "calibrated": true,
-  "image_width": 1920,
-  "image_height": 1080,
-  "notes": "CAM-2 Prototype 2. Draw P2-1 through P2-5 on the live CAM-2 view, then save. Same five-bay occupancy pipeline as Prototype (CAM-1).",
-  "camera_id": "CAM-2",
+  "image_width": 2560,
+  "image_height": 1440,
+  "notes": "Acad 1 Front 2 \u2014 5 bays (A2-1\u2026A2-5) on CAM-2. Calibrate with scripts/calibrate-cam2.ps1.",
   "zones": [
     {
-      "id": "P2-1",
+      "id": "A2-1",
       "type": "slot",
-      "label": "P2-1",
+      "label": "A2-1",
       "points": [
         [
-          464,
-          658
+          936,
+          928
         ],
         [
-          570,
-          657
+          1056,
+          862
         ],
         [
-          540,
-          790
+          1080,
+          1076
         ],
         [
-          392,
-          778
+          926,
+          1172
         ]
       ]
     },
     {
-      "id": "P2-2",
+      "id": "A2-2",
       "type": "slot",
-      "label": "P2-2",
+      "label": "A2-2",
       "points": [
         [
-          682,
-          654
+          1210,
+          808
         ],
         [
-          765,
-          652
+          1310,
+          750
         ],
         [
-          765,
-          744
+          1372,
+          930
         ],
         [
-          680,
-          768
+          1256,
+          1002
         ]
       ]
     },
     {
-      "id": "P2-3",
+      "id": "A2-3",
       "type": "slot",
-      "label": "P2-3",
+      "label": "A2-3",
       "points": [
         [
-          879,
-          651
+          1426,
+          694
         ],
         [
-          951,
-          651
+          1490,
+          832
         ],
         [
-          957,
-          734
+          1584,
+          780
         ],
         [
-          897,
-          748
+          1508,
+          670
         ]
       ]
     },
     {
-      "id": "P2-4",
+      "id": "A2-4",
       "type": "slot",
-      "label": "P2-4",
+      "label": "A2-4",
       "points": [
         [
-          1023,
-          639
+          1620,
+          590
         ],
         [
-          1110,
-          639
+          1708,
+          578
         ],
         [
-          1128,
-          724
+          1786,
+          666
         ],
         [
-          1077,
-          742
+          1726,
+          672
         ]
       ]
     },
     {
-      "id": "P2-5",
+      "id": "A2-5",
       "type": "slot",
-      "label": "P2-5",
+      "label": "A2-5",
       "points": [
         [
-          1196,
-          626
+          1782,
+          514
         ],
         [
-          1257,
-          616
+          1864,
+          590
         ],
         [
-          1305,
-          699
+          1912,
+          560
         ],
         [
-          1242,
-          718
+          1846,
+          502
         ]
       ]
     },
@@ -125,14 +124,69 @@
       "id": "no-park-1",
       "type": "no_parking",
       "label": "No Parking",
-      "points": []
+      "points": [
+        [
+          1886,
+          494
+        ],
+        [
+          2048,
+          584
+        ],
+        [
+          2094,
+          548
+        ],
+        [
+          1936,
+          470
+        ]
+      ]
     },
     {
       "id": "aisle-1",
       "type": "aisle",
       "label": "Drive Lane / Aisle",
-      "points": []
+      "points": [
+        [
+          2186,
+          552
+        ],
+        [
+          1136,
+          1414
+        ],
+        [
+          2222,
+          1428
+        ],
+        [
+          2522,
+          618
+        ],
+        [
+          2552,
+          482
+        ],
+        [
+          2316,
+          434
+        ],
+        [
+          2078,
+          414
+        ],
+        [
+          1912,
+          402
+        ],
+        [
+          1914,
+          470
+        ]
+      ]
     }
   ],
-  "calibration_source": "live_main_rtsp"
+  "calibration_source": "live_main_rtsp",
+  "camera_id": "CAM-2"
 }

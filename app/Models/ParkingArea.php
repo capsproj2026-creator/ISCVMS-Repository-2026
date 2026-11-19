@@ -1,4 +1,34 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Models/ParkingArea.php
+| Class    : App\Models\ParkingArea
+| Other files that mention this class (14 of 21):
+|   app/Console/Commands/AiParkingCheckCommand.php
+|   app/Console/Commands/ImportMysqlToMongo.php
+|   app/Http/Controllers/LiveCameraController.php
+|   app/Http/Controllers/ParkingController.php
+|   app/Http/Controllers/User/OvernightParkingController.php
+|   app/Http/Controllers/User/ParkingController.php
+|   app/Models/ParkingSlot.php
+|   app/Services/AiCameraRegistry.php
+|   app/Services/AiParkingOccupancyService.php
+|   app/Services/AiParkingViolationService.php
+|   app/Services/DashboardStatsService.php
+|   app/Services/ParkingLayoutService.php
+|   app/Services/ReportExportService.php
+|   app/Services/RfidAccessService.php
+|   … +7 more files (search the project for this class name)
+| Public methods on this class: slots, isVisibleToUsers, isOpenToEveryone, getAllowedRoles, isVisibleToUser, displayOrder, isAccessibleByRole, getAllowedVehicleClasses, allowsVehicleClass, allowsOccupantRole
+|
+|
+| How to follow this file
+| Class: App\Models\ParkingArea.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Models;
 
@@ -20,6 +50,11 @@ class ParkingArea extends MongoModel
         'slot_prefix',
     ];
 
+    /**
+     * Class: App\Models\ParkingArea.
+     *
+     * casts — Tells Laravel how to read these saved fields.
+     */
     protected function casts(): array
     {
         return [
@@ -29,19 +64,42 @@ class ParkingArea extends MongoModel
         ];
     }
 
+    /**
+     * Class: App\Models\ParkingArea.
+     *
+     * slots — Links this record to its ParkingSlot rows.
+     *
+     * Use it when you need that list.
+     */
     public function slots(): HasMany
     {
         return $this->hasMany(ParkingSlot::class, 'area_id');
     }
 
+    /**
+     * Class: App\Models\ParkingArea.
+     *
+     * isVisibleToUsers — Answers whether this is a visible to users check-ai-parking-propagation.
+     *
+     * Php.
+     *
+     * Used by: ParkingController.php, zone-access-settings.blade.php,
+     * check-ai-parking-propagation.php.
+     */
     public function isVisibleToUsers(): bool
     {
         return ($this->is_visible ?? true) === true;
     }
 
     /**
-     * True when Student, Staff, and Visitor may all use this lot (campus-open bays).
-     * Unknown / unregistered plates are not treated as Wrong Parking in open lots.
+     * Class: App\Models\ParkingArea.
+     *
+     * isOpenToEveryone — True when Student, Staff, and Visitor may all use this lot.
+     *
+     * (campus-open bays). Unknown unregistered plates are not treated as Wrong Parking in open
+     * lots.
+     *
+     * Used by: AiParkingViolationService.php.
      */
     public function isOpenToEveryone(): bool
     {
@@ -57,10 +115,14 @@ class ParkingArea extends MongoModel
     }
 
     /**
-     * Resolved role list for this zone.
-     * Uses the stored allowed_roles when present; otherwise infers from legacy designation notes.
+     * Class: App\Models\ParkingArea.
      *
-     * @return list<string>
+     * GetAllowedRoles — Uses the stored allowed_roles when present; otherwise infers from legacy
+     *
+     * designation notes. @return list<string> and 3 more.
+     *
+     * Used by: ParkingController.php, AiParkingViolationService.php, RfidAccessService.php, and 3
+     * more.
      */
     public function getAllowedRoles(): array
     {
@@ -72,7 +134,13 @@ class ParkingArea extends MongoModel
     }
 
     /**
-     * Portal rule: zone.isVisible && allowedRoles.includes(userRole)
+     * Class: App\Models\ParkingArea.
+     *
+     * isVisibleToUser — Portal rule: zone.
+     *
+     * IsVisible && allowedRoles.includes(userRole).
+     *
+     * Used by: check-ai-parking-propagation.php.
      */
     public function isVisibleToUser(string $roleName): bool
     {
@@ -81,17 +149,61 @@ class ParkingArea extends MongoModel
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, self>
+     * Class: App\Models\ParkingArea.
+     *
+     * displayOrder — Stable UI order: keep campus ids, but pin Acad 1 Front 1/2.
+     *
+     * Immediately after Duran Front 1/2 (ids 3–4).
      */
-    public static function visibleToRole(string $roleName): \Illuminate\Support\Collection
+    public function displayOrder(): int
+    {
+        $id = (int) $this->id;
+
+        return match ($id) {
+            19 => 45, // Acad 1 Front 1 — after Duran Front 2 (40)
+            20 => 50, // Acad 1 Front 2
+            default => $id <= 4 ? $id * 10 : ($id * 10) + 20,
+        };
+    }
+
+    /**
+     * Class: App\Models\ParkingArea.
+     *
+     * inDisplayOrder — In display order.
+     *
+     * Used by: ParkingController.php, AiParkingOccupancyService.php, RfidAccessService.php, and 1
+     * more.
+     */
+    public static function inDisplayOrder(): \Illuminate\Support\Collection
     {
         return static::query()
             ->orderBy('id')
             ->get()
+            ->sortBy(fn (self $area) => [$area->displayOrder(), (int) $area->id])
+            ->values();
+    }
+
+    /**
+     * Class: App\Models\ParkingArea.
+     *
+     * visibleToRole — Visible to role.
+     *
+     * Used by: OvernightParkingController.php.
+     */
+    public static function visibleToRole(string $roleName): \Illuminate\Support\Collection
+    {
+        return static::inDisplayOrder()
             ->filter(fn (self $area) => $area->isVisibleToUser($roleName))
             ->values();
     }
 
+    /**
+     * Class: App\Models\ParkingArea.
+     *
+     * inferRolesFromDesignation — Infer roles from designation.
+     *
+     * Used by: CapstoneSeeder.php.
+     */
     public static function inferRolesFromDesignation(string $notes): array
     {
         $normalized = strtolower($notes);
@@ -123,6 +235,12 @@ class ParkingArea extends MongoModel
         return array_values(array_unique($roles));
     }
 
+    /**
+     * Class: App\Models\ParkingArea.
+     *
+     * isAccessibleByRole — Answers whether this is a accessible by role.
+     *
+     */
     public function isAccessibleByRole(string $roleName): bool
     {
         if (! $this->isVisibleToUsers()) {
@@ -133,10 +251,16 @@ class ParkingArea extends MongoModel
     }
 
     /**
-     * Vehicle classes allowed in this lot, or null when any vehicle is OK.
-     * Inferred from designation notes (Car / Motorcycle / mixed).
+     * Class: App\Models\ParkingArea.
      *
-     * @return list<string>|null
+     * getAllowedVehicleClasses — Vehicle classes allowed in this lot, or null when any vehicle is
+     * OK.
+     *
+     * OK.
+     *
+     * Inferred from designation notes (Car Motorcycle mixed). @return list<string>|null.
+     *
+     * Used by: AiParkingViolationService.php.
      */
     public function getAllowedVehicleClasses(): ?array
     {
@@ -167,7 +291,11 @@ class ParkingArea extends MongoModel
     }
 
     /**
-     * Normalize a YOLO / registry vehicle label into a class family.
+     * Class: App\Models\ParkingArea.
+     *
+     * normalizeVehicleClass — Normalize a YOLO registry vehicle label into a class family.
+     *
+     * Used by: AiParkingViolationService.php.
      */
     public static function normalizeVehicleClass(?string $raw): ?string
     {
@@ -198,6 +326,13 @@ class ParkingArea extends MongoModel
         return $key;
     }
 
+    /**
+     * Class: App\Models\ParkingArea.
+     *
+     * allowsVehicleClass — Allows vehicle class.
+     *
+     * Used by: AiParkingViolationService.php.
+     */
     public function allowsVehicleClass(?string $vehicleClass): bool
     {
         $allowed = $this->getAllowedVehicleClasses();
@@ -221,7 +356,11 @@ class ParkingArea extends MongoModel
     }
 
     /**
-     * Map display roles (Faculty) onto stored allowed_roles (Staff).
+     * Class: App\Models\ParkingArea.
+     *
+     * allowsOccupantRole — Map display roles (Faculty) onto stored allowed_roles (Staff).
+     *
+     * Used by: AiParkingViolationService.php.
      */
     public function allowsOccupantRole(?string $roleName): bool
     {

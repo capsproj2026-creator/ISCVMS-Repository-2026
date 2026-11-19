@@ -1,4 +1,30 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Events/GateScanProcessed.php
+| Class    : App\Events\GateScanProcessed
+| Other project classes used by this file:
+|   App\Models\GateLog  →  app/Models/GateLog.php
+|   App\Support\GateScanPresenter  →  app/Support/GateScanPresenter.php
+| Other files that mention this class (8 of 8):
+|   app/Services/GateHardwareService.php
+|   app/Services/GateLogService.php
+|   app/Services/RfidAccessService.php
+|   resources/views/guard/gate-monitor.blade.php
+|   resources/views/partials/access-logs-page.blade.php
+|   tests/Feature/AccessLogsUiTest.php
+|   tests/Feature/GateMonitorRealtimeTest.php
+|   tests/Feature/RfidGateApiTest.php
+| Public methods on this class: broadcastOn, broadcastAs, broadcastWith
+|
+|
+| How to follow this file
+| Class: App\Events\GateScanProcessed.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Events;
 
@@ -17,13 +43,21 @@ class GateScanProcessed implements ShouldBroadcastNow
     use SerializesModels;
 
     /**
-     * @param  array<string, mixed>  $scan
+     * Class: App\Events\GateScanProcessed.
+     *
+     * __construct — Fills in a new object with the values it needs.
      */
     public function __construct(public array $scan) {}
 
     /**
-     * Broadcast after the HTTP response is sent so ESP32 gate clients
-     * are not blocked by Reverb / presenter work (avoids read timeouts).
+     * Class: App\Events\GateScanProcessed.
+     *
+     * dispatchFromLog — Broadcast after the HTTP response is sent so ESP32 gate clients are not
+     * blocked by Reverb presenter work (avoids read timeouts).
+     *
+     * blocked by Reverb presenter work (avoids read timeouts).
+     *
+     * Used by: GateHardwareService.php, GateLogService.php, RfidAccessService.php.
      */
     public static function dispatchFromLog(GateLog $log): void
     {
@@ -44,7 +78,9 @@ class GateScanProcessed implements ShouldBroadcastNow
     }
 
     /**
-     * @return array<int, \Illuminate\Broadcasting\PrivateChannel>
+     * Class: App\Events\GateScanProcessed.
+     *
+     * broadcastOn — Broadcast on.
      */
     public function broadcastOn(): array
     {
@@ -53,13 +89,22 @@ class GateScanProcessed implements ShouldBroadcastNow
         ];
     }
 
+    /**
+     * Class: App\Events\GateScanProcessed.
+     *
+     * broadcastAs — Broadcast As.
+     *
+     * Returns 'GateScanProcessed'.
+     */
     public function broadcastAs(): string
     {
         return 'GateScanProcessed';
     }
 
     /**
-     * @return array<string, mixed>
+     * Class: App\Events\GateScanProcessed.
+     *
+     * broadcastWith — Broadcast with.
      */
     public function broadcastWith(): array
     {

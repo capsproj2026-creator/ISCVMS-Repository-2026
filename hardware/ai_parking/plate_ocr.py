@@ -1,4 +1,28 @@
-"""Optional plate OCR (EasyOCR). Async queue keeps YOLO inference non-blocking."""
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/plate_ocr.py
+# Classes in this file: PlateRead, PlateOCR, AsyncPlateQueue
+# Local Python modules used by this file:
+#   hardware/ai_parking/parking_rules.py
+#   hardware/ai_parking/plate_text.py
+# Mentioned by:
+#   hardware/ai_parking/ai_parking_service.py
+#   hardware/ai_parking/diagnose_cam2_plate.py
+#   hardware/ai_parking/load_env.py
+#   hardware/ai_parking/monitor_scan.py
+#   hardware/ai_parking/plate_text.py
+#   hardware/ai_parking/probe_plate_cam.py
+#   hardware/ai_parking/probe_plate_ocr.py
+#   hardware/ai_parking/test_motion_ocr_gate.py
+#   hardware/ai_parking/test_plate_ocr_pipeline.py
+#   hardware/ai_parking/verify_cam2_ebd814.py
+"""Optional plate OCR (EasyOCR). Async queue keeps YOLO inference non-blocking.
+
+Enable: AI_PARKING_OCR_ENABLED=1 in .env (CPU-heavy — keep off on weak PCs if needed).
+Key knobs: AI_PARKING_OCR_EVERY_SEC, _MIN_CONF, _GPU, _DEBUG (saves crops when 1).
+
+Maintain: plate format helpers live in plate_text.py; owner match in Laravel after ingest.
+Debug: set AI_PARKING_OCR_DEBUG=1 and inspect AI_PARKING_OCR_DEBUG_DIR crops.
+"""
 
 from __future__ import annotations
 
@@ -50,7 +74,6 @@ OCR_DEBUG_DIR = Path(
         "AI_PARKING_OCR_DEBUG_DIR",
         str(Path(__file__).resolve().parent / "debug_plates"),
     )
-)
 # Fast mode (default on CPU): fewer crops/variants so EasyOCR finishes and YOLO stays live.
 _fast_env = os.getenv("AI_PARKING_OCR_FAST", "").strip().lower()
 if _fast_env in ("1", "true", "yes", "on"):
@@ -77,6 +100,9 @@ _OCR_ALLOWLIST = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-"
 
 
 @dataclass
+# Class PlateRead in plate_ocr.py.
+# The methods indented under this class belong to it.
+
 class PlateRead:
     """OCR outcome for one vehicle crop."""
 
@@ -86,12 +112,21 @@ class PlateRead:
     status: str = "empty"
 
 
+# Class PlateOCR in plate_ocr.py.
+# The methods indented under this class belong to it.
+
 class PlateOCR:
+    # Class: PlateOCR.
+    # __init__ — Sets up a new plate_ocr object with the values passed in.
+
     def __init__(self):
         self._reader = None
         self._lock = threading.Lock()
         self._init_attempted = False
         self.enabled = OCR_ENABLED
+
+    # Class: PlateOCR.
+    # _ensure_reader — Makes sure the reader.
 
     def _ensure_reader(self):
         if not self.enabled or self._init_attempted:
@@ -151,6 +186,9 @@ class PlateOCR:
         return crop.copy()
 
     @staticmethod
+    # Class: PlateOCR.
+    # _upscale_crop — Upscale crop.
+
     def _upscale_crop(crop, *, fast: bool = False):
         _ch, cw = crop.shape[:2]
         factor = OCR_UPSCALE_FACTOR
@@ -184,11 +222,17 @@ class PlateOCR:
         return cv2.resize(crop, None, fx=scale, fy=scale, interpolation=interp)
 
     @staticmethod
+    # Class: PlateOCR.
+    # _sharpen — Sharpen.
+
     def _sharpen(gray):
         kernel = np.array([[0, -1, 0], [-1, 5, -1], [0, -1, 0]], dtype=np.float32)
         return cv2.filter2D(gray, -1, kernel)
 
     @staticmethod
+    # Class: PlateOCR.
+    # _gamma_correct — Gamma correct.
+
     def _gamma_correct(img, gamma: float = 1.25):
         if gamma <= 0:
             return img
@@ -197,11 +241,17 @@ class PlateOCR:
         return cv2.LUT(img, table)
 
     @staticmethod
+    # Class: PlateOCR.
+    # _unsharp_mask — Unsharp mask.
+
     def _unsharp_mask(gray, amount: float = 1.2):
         blurred = cv2.GaussianBlur(gray, (0, 0), 1.2)
         return cv2.addWeighted(gray, 1.0 + amount, blurred, -amount, 0)
 
     @staticmethod
+    # Class: PlateOCR.
+    # _rotate_image — Rotate image.
+
     def _rotate_image(img, angle: float):
         if abs(angle) < 0.01:
             return img
@@ -217,6 +267,9 @@ class PlateOCR:
         )
 
     @staticmethod
+    # Class: PlateOCR.
+    # _ocr_variants — Ocr variants.
+
     def _ocr_variants(crop, quick: bool = False, *, fast: bool = False):
         crop = PlateOCR._upscale_crop(crop, fast=fast or quick)
         gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
@@ -338,6 +391,9 @@ class PlateOCR:
                 best_score = max(best_score, 0.55)
         return best, best_score, best_any_score
 
+    # Class: PlateOCR.
+    # _readtext — Readtext.
+
     def _readtext(self, img, *, fast: bool = False, deadline: float | None = None):
         # Model load can take longer than one read. Do it before the timeout
         # so the first vehicle is not marked unread while EasyOCR is starting.
@@ -375,6 +431,9 @@ class PlateOCR:
         # so tracks are not stuck on "Scanning... 1/10" forever.
         box: list = []
         err: list = []
+
+        # Class: PlateOCR.
+        # _call — Call.
 
         def _call() -> None:
             acquired = False
@@ -418,6 +477,9 @@ class PlateOCR:
         return self.read_crop(crop, cls_id=cls_id, fast=fast)
 
     @staticmethod
+    # Class: PlateOCR.
+    # _targeted_plate_rois — Targeted plate rois.
+
     def _targeted_plate_rois(crop, cls_id: int | None = None) -> list:
         """Bounded lower-front / rear plate bands — never the full vehicle."""
         ch, cw = crop.shape[:2]
@@ -480,6 +542,9 @@ class PlateOCR:
             print(f"[OCR debug] save failed: {e}")
 
     @staticmethod
+    # Class: PlateOCR.
+    # _sub_crops — Sub crops.
+
     def _sub_crops(crop, cls_id: int | None = None, *, fast: bool = False, plate_only: bool | None = None):
         """Plate YOLO (expanded) first; targeted lower bands if miss — never full bumper OCR when plate_only."""
         ch, cw = crop.shape[:2]
@@ -618,6 +683,9 @@ class PlateOCR:
                     label="read_crop",
                 )
 
+            # Class: PlateOCR.
+            # _note — Note.
+
             def _note(b: Optional[str], s: float, any_s: float) -> None:
                 nonlocal best, best_score, best_any_score
                 best_any_score = max(best_any_score, any_s)
@@ -726,8 +794,14 @@ class PlateOCR:
             )
         return PlateRead(status="unreadable", confidence=round(best_any_score, 3))
 
+# Class AsyncPlateQueue in plate_ocr.py.
+# The methods indented under this class belong to it.
+
 class AsyncPlateQueue:
     """Background OCR so YOLO / preview keep running in real time."""
+
+    # Class: AsyncPlateQueue.
+    # __init__ — Fills in a new object with the values it needs.
 
     def __init__(self, ocr: PlateOCR, maxsize: int = OCR_QUEUE_SIZE):
         self.ocr = ocr
@@ -836,6 +910,9 @@ class AsyncPlateQueue:
             with self._lock:
                 self._inflight.discard(key)
                 self._inflight_since.pop(key, None)
+
+    # Class: AsyncPlateQueue.
+    # _loop — Loop.
 
     def _loop(self):
         while True:

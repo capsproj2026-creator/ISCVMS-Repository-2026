@@ -1,4 +1,28 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Models/SanctionEndorsement.php
+| Class    : App\Models\SanctionEndorsement
+| Other files that mention this class (9 of 9):
+|   app/Http/Controllers/Admin/EndorsementController.php
+|   app/Http/Controllers/Admin/ViolationController.php
+|   app/Http/Controllers/Vpaf/DashboardController.php
+|   app/Http/Controllers/Vpaf/EndorsementController.php
+|   app/Services/SanctionEndorsementService.php
+|   app/Services/ViolationEnforcementService.php
+|   app/Support/OffenseStatus.php
+|   resources/views/admin/endorsements.blade.php
+|   tests/Feature/ParkingPolicyWorkflowTest.php
+| Public methods on this class: user, isOpen, offenseLabel, sanctionLabel, statusLabel
+|
+|
+| How to follow this file
+| Class: App\Models\SanctionEndorsement.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Models;
 
@@ -46,6 +70,11 @@ class SanctionEndorsement extends MongoModel
         'closed_at',
     ];
 
+    /**
+     * Class: App\Models\SanctionEndorsement.
+     *
+     * casts — Tells Laravel how to read these saved fields.
+     */
     protected function casts(): array
     {
         return [
@@ -62,21 +91,49 @@ class SanctionEndorsement extends MongoModel
         ];
     }
 
+    /**
+     * Class: App\Models\SanctionEndorsement.
+     *
+     * user — Links this record to its User.
+     *
+     * Use it when you need that related record.
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Class: App\Models\SanctionEndorsement.
+     *
+     * isOpen — Answers whether this is a open.
+     *
+     * Used by: OffenseStatus.php, endorsements.blade.php.
+     */
     public function isOpen(): bool
     {
         return in_array($this->status, self::OPEN_STATUSES, true);
     }
 
+    /**
+     * Class: App\Models\SanctionEndorsement.
+     *
+     * offenseLabel — Offense label.
+     *
+     * Used by: OffenseStatus.php, endorsements.blade.php.
+     */
     public function offenseLabel(): string
     {
         return $this->offense_level >= 3 ? '3rd Offense' : '2nd Offense';
     }
 
+    /**
+     * Class: App\Models\SanctionEndorsement.
+     *
+     * sanctionLabel — Sanction label.
+     *
+     * Used by: OffenseStatus.php, endorsements.blade.php, dashboard.blade.php, and 1 more.
+     */
     public function sanctionLabel(): string
     {
         return $this->offense_level >= 3
@@ -84,6 +141,13 @@ class SanctionEndorsement extends MongoModel
             : 'Six-month parking permit suspension';
     }
 
+    /**
+     * Class: App\Models\SanctionEndorsement.
+     *
+     * statusLabel — Status label.
+     *
+     * Used by: OffenseStatus.php, endorsements.blade.php.
+     */
     public function statusLabel(): string
     {
         return match ($this->status) {

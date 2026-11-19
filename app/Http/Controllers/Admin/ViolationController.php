@@ -1,4 +1,34 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/Admin/ViolationController.php
+| Class    : App\Http\Controllers\Admin\ViolationController
+| URLs that call this class (open the route file and find the path):
+|   GET /admin/violations → index() | name: admin.violations | role: Admin | routes/web.php
+|   GET /admin/violations/{id}/evidence/{index?} → evidence() | name: admin.violations.evidence | role: Admin | routes/web.php
+| Views or Blade templates this class opens or includes:
+|   admin.violations  →  resources/views/admin/violations.blade.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Models\SanctionEndorsement  →  app/Models/SanctionEndorsement.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Models\ViolationLog  →  app/Models/ViolationLog.php
+|   App\Models\ViolationType  →  app/Models/ViolationType.php
+|   App\Support\OffenseStatus  →  app/Support/OffenseStatus.php
+|   App\Support\ParkingSanctions  →  app/Support/ParkingSanctions.php
+|   App\Support\SearchHelper  →  app/Support/SearchHelper.php
+|   App\Support\ViolationStrikeOrdinals  →  app/Support/ViolationStrikeOrdinals.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\Admin\ViolationController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\Admin;
 
@@ -10,12 +40,20 @@ use App\Models\ViolationType;
 use App\Support\OffenseStatus;
 use App\Support\ParkingSanctions;
 use App\Support\SearchHelper;
+use App\Support\ViolationStrikeOrdinals;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class ViolationController extends Controller
 {
+    /**
+     * Class: App\Http\Controllers\Admin\ViolationController.
+     *
+     * index — Opens the violations page.
+     *
+     * Route: GET /admin/violations (admin.violations), Admin only.
+     */
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('q', ''));
@@ -116,9 +154,11 @@ class ViolationController extends Controller
         $offenseStatuses = OffenseStatus::forUsers(
             $logs->getCollection()->pluck('user')->filter()->concat($strikeOverview)
         );
+        $strikeOrdinals = ViolationStrikeOrdinals::forPage($logs->getCollection());
 
         return view('admin.violations', [
             'offenseStatuses' => $offenseStatuses,
+            'strikeOrdinals' => $strikeOrdinals,
             'logs' => $logs,
             'search' => $search,
             'statusFilter' => $statusFilter,
@@ -143,8 +183,11 @@ class ViolationController extends Controller
     }
 
     /**
-     * @param  Collection<int, ViolationLog>  $logs
-     * @return array<string, string>
+     * Class: App\Http\Controllers\Admin\ViolationController.
+     *
+     * resolveGuardNames — Finds the guard
+     * names.
+     *
      */
     private function resolveGuardNames(Collection $logs): array
     {
@@ -167,6 +210,13 @@ class ViolationController extends Controller
             ->all();
     }
 
+    /**
+     * Class: App\Http\Controllers\Admin\ViolationController.
+     *
+     * evidence — Loads the violations evidence data.
+     *
+     * Route: GET /admin/violations/{id}/evidence/{index?} (admin.violations.evidence), Admin only.
+     */
     public function evidence(string $id, int $index = 0): \Symfony\Component\HttpFoundation\Response
     {
         $log = \App\Support\ViolationEvidence::findAuthorized($id);

@@ -1,3 +1,17 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/auth/verify-email.blade.php
+Blade view name in PHP: view('auth.verify-email')
+Opened or included by:
+  app/Http/Controllers/Auth/EmailVerificationController.php
+Layout this view extends (@extends): layouts.guest
+
+
+How to follow this screen
+This is the HTML for view('auth.verify-email'). It is not a PHP class.
+Opened by app/Http/Controllers/Auth/EmailVerificationController.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @extends('layouts.guest')
 
 @section('title', 'Verify Email - Smart Campus VMS')

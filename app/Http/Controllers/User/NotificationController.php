@@ -1,4 +1,29 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/User/NotificationController.php
+| Class    : App\Http\Controllers\User\NotificationController
+| URLs that call this class (open the route file and find the path):
+|   GET /user/notifications → index() | name: user.notifications | role: Student,Staff | routes/web.php
+|   POST /user/notifications/{action} → action() | name: user.notifications.action | role: Student,Staff | routes/web.php
+| Views or Blade templates this class opens or includes:
+|   user.notifications  →  resources/views/user/notifications.blade.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Models\Notification  →  app/Models/Notification.php
+|   App\Models\ViolationLog  →  app/Models/ViolationLog.php
+|   App\Support\SearchHelper  →  app/Support/SearchHelper.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\User\NotificationController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\User;
 
@@ -15,6 +40,13 @@ use Illuminate\View\View;
 
 class NotificationController extends Controller
 {
+    /**
+     * Class: App\Http\Controllers\User\NotificationController.
+     *
+     * index — Opens the notifications page.
+     *
+     * Route: GET /user/notifications (user.notifications), Student,Staff only.
+     */
     public function index(Request $request): View
     {
         $user = Auth::user();
@@ -83,6 +115,13 @@ class NotificationController extends Controller
         ]);
     }
 
+    /**
+     * Class: App\Http\Controllers\User\NotificationController.
+     *
+     * action — Saves the notifications form.
+     *
+     * Route: POST /user/notifications/{action} (user.notifications.action), Student,Staff only.
+     */
     public function action(Request $request, string $action): RedirectResponse|JsonResponse
     {
         if (! in_array($action, ['mark_all_read', 'clear_all', 'mark_read'], true)) {
@@ -125,6 +164,12 @@ class NotificationController extends Controller
             ->with('success', $action === 'clear_all' ? 'All notifications cleared.' : 'Notifications marked as read.');
     }
 
+    /**
+     * Class: App\Http\Controllers\User\NotificationController.
+     *
+     * forgetUnreadBadgeCache — Handles
+     * forget unread badge cache.
+     */
     private function forgetUnreadBadgeCache(int $userId): void
     {
         $roleId = (int) (Auth::user()->user_role_id ?? 0);

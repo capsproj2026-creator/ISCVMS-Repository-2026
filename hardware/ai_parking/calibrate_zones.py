@@ -1,18 +1,34 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/calibrate_zones.py
+# Classes in this file: Calibrator
+# Local Python modules used by this file:
+#   hardware/ai_parking/load_env.py
+#   hardware/ai_parking/camera_registry.py
+#   hardware/ai_parking/geometry.py
+# Mentioned by:
+#   hardware/ai_parking/ai_parking_service.py
+#   hardware/ai_parking/geometry.py
+#   hardware/ai_parking/parking_rules.py
+#   hardware/ai_parking/select_lot.py
+#   scripts/calibrate-cam1.ps1
+#   scripts/calibrate-cam2.ps1
+#   scripts/calibrate-cam3.ps1
 """
 Click-to-calibrate parking zone polygons on the LIVE YOLO frame.
 
-CAM-1 (Prototype) — individual slots PT-1 … PT-5:
+Campus maintenance — run when a camera moves or bays are repainted:
 
   cd hardware/ai_parking
-  python calibrate_zones.py --zones zones_prototype.json --live --camera 1 --fresh
+  python calibrate_zones.py --zones zones_duran1.json --live --camera 1 --fresh
+  # camera 1/2/3 maps to AI_CAMERA_1/2/3; zones file must match AI_CAMERA_N_ZONES
 
 IMPORTANT:
   Uses the MAIN RTSP path (same FOV as YOLOv9 infer), NOT the preview substream.
-  Click coordinates are mapped from the display window back to the full frame
-  before save. Saved image_width/image_height match that frame.
+  Click coordinates map from the display window back to the full frame before save.
+  Restart ai_parking_service.py after saving so workers reload polygons.
 
 Controls:
-  Left-click  — add polygon point (yellow-line corners)
+  Left-click  — add polygon point
   U           — undo last point
   C           — commit current zone points
   N / P       — next / previous zone
@@ -21,6 +37,8 @@ Controls:
   F           — refresh live frame (keep drawn polygons)
   S           — save (calibrated=true when any slot has 3+ points)
   Q / Esc     — quit without forcing save
+
+See also: CALIBRATION_ROLLOUT.md · hardware/README.md
 """
 
 from __future__ import annotations
@@ -49,6 +67,8 @@ DEFAULT_CAMERA = 1
 DISPLAY_MAX_WIDTH = int(os.getenv("AI_PARKING_CALIBRATE_DISPLAY_MAX", "1280"))
 
 
+# resolve_camera — Finds camera 1, 2, or 3 from the AI_CAMERA settings in .env. Stops and tells you what to check if that camera is missing.
+
 def resolve_camera(index: int) -> CameraConfig:
     cameras = load_cameras()
     for cam in cameras:
@@ -62,6 +82,8 @@ def resolve_camera(index: int) -> CameraConfig:
         f"Camera {index} is not in .env (check AI_CAMERA_{index}_IP and ENABLED)."
     )
 
+
+# companion_snapshot — Finds the snapshot photo that belongs with this zones file, if one was saved.
 
 def companion_snapshot(zones_path: Path) -> str | None:
     data = load_zones(zones_path)
@@ -80,12 +102,16 @@ def companion_snapshot(zones_path: Path) -> str | None:
     return None
 
 
+# clear_zone_points — Erases every saved point so the bays can be drawn again.
+
 def clear_zone_points(zones_data: dict) -> dict:
     for zone in zones_data.get("zones") or []:
         zone["points"] = []
     zones_data["calibrated"] = False
     return zones_data
 
+
+# ensure_slot_template — Makes sure the zones file has the numbered bays (AC-1, AC-2, and so on).
 
 def ensure_slot_template(zones_data: dict, prefix: str = "AC", count: int = 10) -> dict:
     """Guarantee individual slot stubs AC-1..AC-N exist (never one mega-row)."""
@@ -105,7 +131,13 @@ def ensure_slot_template(zones_data: dict, prefix: str = "AC", count: int = 10) 
     return zones_data
 
 
+# Class Calibrator in calibrate_zones.py.
+# The methods indented under this class belong to it.
+
 class Calibrator:
+    # Class: Calibrator.
+    # __init__ — Stores the camera frame, the zones file, and starts on the first bay.
+
     def __init__(self, frame, zones_data, zones_path: Path, camera: CameraConfig | None = None):
         self.camera = camera
         self.base = frame.copy()
@@ -128,8 +160,14 @@ class Calibrator:
             f"(clicks converted display->frame before save)."
         )
 
+    # Class: Calibrator.
+    # current — Returns the bay you are drawing right now.
+
     def current(self):
         return self.zones[self.idx]
+
+    # Class: Calibrator.
+    # _to_display — Converts full-frame points into positions on the smaller window.
 
     def _to_display(self, pts: list[list[int]]) -> np.ndarray:
         if self.disp_scale == 1.0:
@@ -137,10 +175,16 @@ class Calibrator:
         s = self.disp_scale
         return np.array([[int(round(p[0] * s)), int(round(p[1] * s))] for p in pts], dtype=np.int32)
 
+    # Class: Calibrator.
+    # _from_display — Converts a click on the window back to full-frame coordinates before it is saved.
+
     def _from_display(self, x: int, y: int) -> list[int]:
         if self.disp_scale == 1.0:
             return [int(x), int(y)]
         return [int(round(x / self.disp_scale)), int(round(y / self.disp_scale))]
+
+    # Class: Calibrator.
+    # redraw — Draws the bays, the points in progress, and the shortcut help on the frame.
 
     def redraw(self):
         img = self.base.copy()
@@ -185,12 +229,21 @@ class Calibrator:
         cv2.putText(img, tip, (8, img.shape[0] - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (180, 255, 180), 1, cv2.LINE_AA)
         return img
 
+    # Class: Calibrator.
+    # on_mouse — Adds a corner point where you left-click.
+
     def on_mouse(self, event, x, y, flags, param):
         if event == cv2.EVENT_LBUTTONDOWN:
             self.drawing.append(self._from_display(x, y))
 
+    # Class: Calibrator.
+    # commit_drawing — Copies the points you just drew onto the current bay.
+
     def commit_drawing(self):
         self.current()["points"] = [list(p) for p in self.drawing]
+
+    # Class: Calibrator.
+    # refresh_frame — Grabs a new camera picture and keeps the polygons you already drew.
 
     def refresh_frame(self):
         if self.camera is None:
@@ -205,6 +258,9 @@ class Calibrator:
         self.frame_w, self.frame_h = w, h
         self.disp_scale = DISPLAY_MAX_WIDTH / float(w) if w > DISPLAY_MAX_WIDTH else 1.0
         print(f"Refreshed live frame {w}x{h}")
+
+    # Class: Calibrator.
+    # save — Writes the zones file. Marks it calibrated when any bay has at least 3 points.
 
     def save(self):
         self.commit_drawing()
@@ -226,6 +282,9 @@ class Calibrator:
             # Keep active zones.json in sync for tools that still read it.
             save_zones(DEFAULT_ZONES_PATH, self.zones_data)
             print(f"Also updated {DEFAULT_ZONES_PATH.name}")
+
+    # Class: Calibrator.
+    # run — Opens the window and listens for clicks and the keyboard shortcuts until you quit.
 
     def run(self):
         cv2.namedWindow(self.window, cv2.WINDOW_NORMAL)
@@ -261,6 +320,8 @@ class Calibrator:
                 self.save()
         cv2.destroyAllWindows()
 
+
+# grab_main_rtsp_frame — Reads one picture from the main camera stream, the same view the detector uses.
 
 def grab_main_rtsp_frame(camera: CameraConfig):
     """Grab one frame from the MAIN RTSP path (YOLO FOV), never the preview substream."""
@@ -311,6 +372,8 @@ def grab_main_rtsp_frame(camera: CameraConfig):
     return None
 
 
+# grab_frame — Uses a still image when you pass one. Otherwise reads a live frame.
+
 def grab_frame(image_path: str | None, camera: CameraConfig | None):
     if image_path:
         frame = cv2.imread(image_path)
@@ -332,6 +395,8 @@ def grab_frame(image_path: str | None, camera: CameraConfig | None):
         )
     return frame
 
+
+# main — Reads the command you typed, opens the camera, and starts the click-to-draw window.
 
 def main():
     parser = argparse.ArgumentParser(description="Calibrate AI parking zone polygons on live YOLO frame")
@@ -369,8 +434,16 @@ def main():
         prefix = "P2"
     elif "prototype" in name or "proto" in name:
         prefix = "PT"
+    elif "duran1" in name or "duran_1" in name:
+        prefix = "D1"
+    elif "duran2" in name or "duran_2" in name:
+        prefix = "D2"
     elif "duran" in name:
         prefix = "DU"
+    elif "acad1_front2" in name or "acad1b" in name:
+        prefix = "A2"
+    elif "acad1_front1" in name or "acad1a" in name:
+        prefix = "A1"
     elif "auditorium" in name:
         prefix = "AU"
     ensure_slot_template(zones, prefix=prefix, count=max(1, args.slots))

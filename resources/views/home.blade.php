@@ -1,3 +1,19 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/home.blade.php
+Blade view name in PHP: view('home')
+Opened or included by:
+  routes/web.php
+Partials included by this view:
+  partials.favicon  →  resources/views/partials/favicon.blade.php
+  partials.public-footer  →  resources/views/partials/public-footer.blade.php
+
+
+How to follow this screen
+This is the HTML for view('home'). It is not a PHP class.
+Opened by routes/web.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @php
     $campusBg = is_file(public_path('images/cspc-campus-bg.png'))
         ? asset('images/cspc-campus-bg.png')

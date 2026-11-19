@@ -1,4 +1,26 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Mail/VehicleViolationMail.php
+| Class    : App\Mail\VehicleViolationMail
+| Other project classes used by this file:
+|   App\Support\ViolationEvidence  →  app/Support/ViolationEvidence.php
+| Other files that mention this class (5 of 5):
+|   app/Console/Commands/TestMailCommand.php
+|   app/Http/Controllers/Guard/ViolationController.php
+|   app/Services/AiParkingViolationService.php
+|   app/Services/ViolationPlateLinkService.php
+|   tests/Feature/ViolationEvidenceTest.php
+| Public methods on this class: envelope, content, attachments
+|
+|
+| How to follow this file
+| Class: App\Mail\VehicleViolationMail.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Mail;
 
@@ -19,7 +41,9 @@ class VehicleViolationMail extends Mailable
     use Queueable, SerializesModels;
 
     /**
-     * @param  list<string>  $evidencePaths
+     * Class: App\Mail\VehicleViolationMail.
+     *
+     * __construct — Fills in a new object with the values it needs.
      */
     public function __construct(
         public string $plateNumber,
@@ -34,6 +58,11 @@ class VehicleViolationMail extends Mailable
     ) {
     }
 
+    /**
+     * Class: App\Mail\VehicleViolationMail.
+     *
+     * envelope — Envelope.
+     */
     public function envelope(): Envelope
     {
         return new Envelope(
@@ -41,6 +70,11 @@ class VehicleViolationMail extends Mailable
         );
     }
 
+    /**
+     * Class: App\Mail\VehicleViolationMail.
+     *
+     * content — Content.
+     */
     public function content(): Content
     {
         $occurred = $this->occurredAt
@@ -74,7 +108,9 @@ class VehicleViolationMail extends Mailable
     }
 
     /**
-     * @return array<int, Attachment>
+     * Class: App\Mail\VehicleViolationMail.
+     *
+     * attachments — Attachments.
      */
     public function attachments(): array
     {

@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\AiParkingOccupancyTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -59,6 +67,12 @@ class AiParkingOccupancyTest extends TestCase
         ],
     ];
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -83,6 +97,11 @@ class AiParkingOccupancyTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest.
+     *
+     * tearDown — Cleans up after this test.
+     */
     protected function tearDown(): void
     {
         try {
@@ -94,6 +113,11 @@ class AiParkingOccupancyTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest.
+     *
+     * seedFixtures — Fills in the sample fixtures.
+     */
     private function seedFixtures(): void
     {
         $this->forgetFixtureSnapshots();
@@ -124,6 +148,12 @@ class AiParkingOccupancyTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest.
+     *
+     * destroyFixtures — Deletes the fixtures.
+     *
+     */
     private function destroyFixtures(): void
     {
         $ids = array_column(self::FIXTURES, 'id');
@@ -132,7 +162,14 @@ class AiParkingOccupancyTest extends TestCase
         $this->forgetFixtureSnapshots();
     }
 
-    /** Snapshots are shared through MongoDB, so they outlive the per-test array cache. */
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest.
+     *
+     * forgetFixtureSnapshots — Snapshots are shared through MongoDB, so they outlive the
+     * through MongoDB, so they outlive the per-test array cache.
+     *
+     * per-test array cache.
+     */
     private function forgetFixtureSnapshots(): void
     {
         \App\Models\AiParkingSnapshot::query()
@@ -140,6 +177,13 @@ class AiParkingOccupancyTest extends TestCase
             ->delete();
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest.
+     *
+     * test_rejects_missing_ai_token — Test rejects missing ai token.
+     * missing ai token.
+     *
+     */
     public function test_rejects_missing_ai_token(): void
     {
         $this->postJson('/api/ai-parking/occupancy', [
@@ -149,6 +193,13 @@ class AiParkingOccupancyTest extends TestCase
             ->assertJsonPath('code', 'unauthorized');
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest
+     * test_occupancy_updates_ai_test_lot_slots_by_vehicle_count — Test occupancy updates ai test
+     * lot slots by vehicle count.
+     *
+     * lot slots by vehicle count.
+     */
     public function test_occupancy_updates_ai_test_lot_slots_by_vehicle_count(): void
     {
         $this->withHeaders(['X-AI-TOKEN' => self::TOKEN])
@@ -176,6 +227,12 @@ class AiParkingOccupancyTest extends TestCase
         );
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest test_occupancy_treats_tricycle_as_a_vehicle —
+     * Test occupancy treats tricycle as a vehicle.
+     *
+     * test_occupancy_treats_tricycle_as_a_vehicle — Test occupancy treats tricycle as a vehicle.
+     */
     public function test_occupancy_treats_tricycle_as_a_vehicle(): void
     {
         $this->withHeaders(['X-AI-TOKEN' => self::TOKEN])
@@ -193,6 +250,13 @@ class AiParkingOccupancyTest extends TestCase
             ->assertJsonPath('data.occupied', 1);
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest test_occupancy_ignores_client_area_id_override
+     * — Test occupancy ignores client area id override.
+     *
+     * test_occupancy_ignores_client_area_id_override — Test occupancy ignores client area id
+     * override.
+     */
     public function test_occupancy_ignores_client_area_id_override(): void
     {
         $other = ParkingArea::query()
@@ -224,6 +288,12 @@ class AiParkingOccupancyTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest test_multi_camera_occupancy_is_independent —
+     * Test multi camera occupancy is independent.
+     *
+     * test_multi_camera_occupancy_is_independent — Test multi camera occupancy is independent.
+     */
     public function test_multi_camera_occupancy_is_independent(): void
     {
         $this->withHeaders(['X-AI-TOKEN' => self::TOKEN])
@@ -282,6 +352,13 @@ class AiParkingOccupancyTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest
+     * test_camera_snapshot_does_not_copy_another_camera — Test camera snapshot does not copy
+     * another camera.
+     *
+     * another camera.
+     */
     public function test_camera_snapshot_does_not_copy_another_camera(): void
     {
         $occupancy = app(\App\Services\AiParkingOccupancyService::class);
@@ -298,6 +375,13 @@ class AiParkingOccupancyTest extends TestCase
         $this->assertSame(5, (int) data_get($occupancy->latestSnapshot('CAM-AI-1'), 'occupied'));
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest.
+     *
+     * test_live_cameras_lists_ai_cameras — Test live cameras lists ai cameras.
+     * cameras lists ai cameras.
+     *
+     */
     public function test_live_cameras_lists_ai_cameras(): void
     {
         $admin = User::query()->where('email', 'admin@my.cspc.edu.ph')->first();
@@ -315,6 +399,12 @@ class AiParkingOccupancyTest extends TestCase
         $this->assertStringContainsString('Occupancy Fixture C', $html);
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest test_guard_ai_parking_stream_requires_auth —
+     * Test guard ai parking stream requires auth.
+     *
+     * test_guard_ai_parking_stream_requires_auth — Test guard ai parking stream requires auth.
+     */
     public function test_guard_ai_parking_stream_requires_auth(): void
     {
         $this->get(route('guard.ai-parking.stream'))->assertRedirect();
@@ -329,6 +419,13 @@ class AiParkingOccupancyTest extends TestCase
             ->assertRedirect('http://127.0.0.1:8090/stream.mjpg');
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest.
+     *
+     * test_status_payload_includes_ai_health — Test status payload includes ai health.
+     * status payload includes ai health.
+     *
+     */
     public function test_status_payload_includes_ai_health(): void
     {
         $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first();
@@ -349,6 +446,13 @@ class AiParkingOccupancyTest extends TestCase
             ]);
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest.
+     *
+     * test_guard_ai_parking_monitor_loads — Test guard ai parking monitor loads.
+     * guard ai parking monitor loads.
+     *
+     */
     public function test_guard_ai_parking_monitor_loads(): void
     {
         $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first();
@@ -363,6 +467,13 @@ class AiParkingOccupancyTest extends TestCase
             ->assertDontSee('Redirecting');
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest
+     * test_user_parking_page_has_no_slot_assignment_copy — Test user parking page has no slot
+     * assignment copy.
+     *
+     * assignment copy.
+     */
     public function test_user_parking_page_has_no_slot_assignment_copy(): void
     {
         $user = User::query()
@@ -386,14 +497,24 @@ class AiParkingOccupancyTest extends TestCase
         $this->assertStringNotContainsString('Contact administration if you need a parking assignment', $html);
 
         $this->assertStringNotContainsString('Parking area photos', $html);
-        if (str_contains($html, 'ACAD 1 Building (Front)')) {
-            $this->assertStringContainsString('images/parking/snapshot_acad1.jpg', $html);
+        if (str_contains($html, 'Acad 1 Front')) {
+            $this->assertTrue(
+                str_contains($html, 'images/parking/snapshot_acad1_front1.jpg')
+                || str_contains($html, 'images/parking/snapshot_acad1_front2.jpg')
+            );
         }
-        if (str_contains($html, 'Duran Hall (Front)') || str_contains($html, 'Duran Hall Front')) {
+        if (str_contains($html, 'Duran Front')) {
             $this->assertStringContainsString('images/parking/snapshot_duran.jpg', $html);
         }
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest
+     * test_occupancy_enriches_detection_with_registered_owner — Test occupancy enriches
+     * detection with registered owner.
+     *
+     * detection with registered owner.
+     */
     public function test_occupancy_enriches_detection_with_registered_owner(): void
     {
         PlateLookup::forgetIndex();
@@ -454,6 +575,12 @@ class AiParkingOccupancyTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest test_guard_can_correct_ocr_plate_on_a_track —
+     * Test guard can correct ocr plate on a track.
+     *
+     * test_guard_can_correct_ocr_plate_on_a_track — Test guard can correct ocr plate on a track.
+     */
     public function test_guard_can_correct_ocr_plate_on_a_track(): void
     {
         $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first()
@@ -492,6 +619,13 @@ class AiParkingOccupancyTest extends TestCase
             ->assertJsonPath('data.plate', 'ASD1234');
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest
+     * test_plate_lookup_endpoint_registered_and_unknown — Test plate lookup endpoint registered
+     * and unknown.
+     *
+     * and unknown.
+     */
     public function test_plate_lookup_endpoint_registered_and_unknown(): void
     {
         PlateLookup::forgetIndex();
@@ -541,6 +675,13 @@ class AiParkingOccupancyTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest
+     * test_occupancy_marks_unknown_vehicle_when_plate_not_registered — Test occupancy marks
+     * unknown vehicle when plate not registered.
+     *
+     * unknown vehicle when plate not registered.
+     */
     public function test_occupancy_marks_unknown_vehicle_when_plate_not_registered(): void
     {
         PlateLookup::forgetIndex();
@@ -571,6 +712,13 @@ class AiParkingOccupancyTest extends TestCase
         $this->assertNull($det['owner_name']);
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest
+     * test_occupancy_marks_unreadable_plate_without_inventing_text — Test occupancy marks
+     * unreadable plate without inventing text.
+     *
+     * unreadable plate without inventing text.
+     */
     public function test_occupancy_marks_unreadable_plate_without_inventing_text(): void
     {
         $response = $this->withHeaders(['X-AI-TOKEN' => self::TOKEN])
@@ -598,6 +746,13 @@ class AiParkingOccupancyTest extends TestCase
         $this->assertNull($det['owner_name']);
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest
+     * test_occupancy_marks_not_read_plate_without_inventing_text — Test occupancy marks not read
+     * plate without inventing text.
+     *
+     * plate without inventing text.
+     */
     public function test_occupancy_marks_not_read_plate_without_inventing_text(): void
     {
         $response = $this->withHeaders(['X-AI-TOKEN' => self::TOKEN])
@@ -626,6 +781,13 @@ class AiParkingOccupancyTest extends TestCase
         $this->assertNull($det['owner_name']);
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest
+     * test_occupancy_accepts_xyxy_without_breaking_legacy_payload — Test occupancy accepts xyxy
+     * without breaking legacy payload.
+     *
+     * without breaking legacy payload.
+     */
     public function test_occupancy_accepts_xyxy_without_breaking_legacy_payload(): void
     {
         $this->withHeaders(['X-AI-TOKEN' => self::TOKEN])
@@ -645,6 +807,13 @@ class AiParkingOccupancyTest extends TestCase
             ->assertJsonPath('data.vehicle_count', 1);
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest
+     * test_violation_event_stores_camera_area_and_evidence — Test violation event stores camera
+     * area and evidence.
+     *
+     * area and evidence.
+     */
     public function test_violation_event_stores_camera_area_and_evidence(): void
     {
         PlateLookup::forgetIndex();
@@ -777,6 +946,13 @@ class AiParkingOccupancyTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest.
+     *
+     * test_occupancy_fixture_area_is_isolated — Test occupancy fixture area is isolated.
+     * occupancy fixture area is isolated.
+     *
+     */
     public function test_occupancy_fixture_area_is_isolated(): void
     {
         $area = ParkingArea::query()->find(self::FIXTURE_A);
@@ -787,6 +963,13 @@ class AiParkingOccupancyTest extends TestCase
         $this->assertNull(ParkingArea::query()->find(19));
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest
+     * test_guard_test_scan_shows_registered_owner_without_writing_slots — Test guard test scan
+     * shows registered owner without writing slots.
+     *
+     * shows registered owner without writing slots.
+     */
     public function test_guard_test_scan_shows_registered_owner_without_writing_slots(): void
     {
         $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first()
@@ -863,6 +1046,13 @@ class AiParkingOccupancyTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest
+     * test_guard_test_scan_marks_unregistered_plate_unknown — Test guard test scan marks
+     * unregistered plate unknown.
+     *
+     * unregistered plate unknown.
+     */
     public function test_guard_test_scan_marks_unregistered_plate_unknown(): void
     {
         $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first()
@@ -908,6 +1098,13 @@ class AiParkingOccupancyTest extends TestCase
         $this->assertSame($beforeSlots, $afterSlots);
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest
+     * test_guard_ai_parking_monitor_includes_zoom_scan_controls — Test guard ai parking monitor
+     * includes zoom scan controls.
+     *
+     * includes zoom scan controls.
+     */
     public function test_guard_ai_parking_monitor_includes_zoom_scan_controls(): void
     {
         $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first()
@@ -929,6 +1126,13 @@ class AiParkingOccupancyTest extends TestCase
         $this->assertStringContainsString('camera-zoom-out', $html);
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingOccupancyTest
+     * test_guard_plate_crop_proxies_jpeg_without_saving — Test guard plate crop proxies jpeg
+     * without saving.
+     *
+     * without saving.
+     */
     public function test_guard_plate_crop_proxies_jpeg_without_saving(): void
     {
         $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first()

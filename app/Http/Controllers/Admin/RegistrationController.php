@@ -1,4 +1,33 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/Admin/RegistrationController.php
+| Class    : App\Http\Controllers\Admin\RegistrationController
+| URLs that call this class (open the route file and find the path):
+|   GET /admin/registrations → index() | name: admin.registrations | role: Admin | routes/web.php
+|   POST /admin/registrations/{id}/approve → approve() | name: admin.registrations.approve | role: Admin | routes/web.php
+|   POST /admin/registrations/{id}/decline → decline() | name: admin.registrations.decline | role: Admin | routes/web.php
+|   POST /admin/registrations/{id}/revoke → revokeApproval() | name: admin.registrations.revoke | role: Admin | routes/web.php
+| Views or Blade templates this class opens or includes:
+|   admin.registrations  →  resources/views/admin/registrations.blade.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Mail\RegistrationStatusMail  →  app/Mail/RegistrationStatusMail.php
+|   App\Models\Notification  →  app/Models/Notification.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Services\NavigationService  →  app/Services/NavigationService.php
+|   App\Services\RemedialRfidService  →  app/Services/RemedialRfidService.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\Admin\RegistrationController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\Admin;
 
@@ -17,6 +46,13 @@ use Illuminate\View\View;
 
 class RegistrationController extends Controller
 {
+    /**
+     * Class: App\Http\Controllers\Admin\RegistrationController.
+     *
+     * index — Opens the registrations page.
+     *
+     * Route: GET /admin/registrations (admin.registrations), Admin only.
+     */
     public function index(Request $request): View
     {
         $status = $request->query('status', 'All');
@@ -65,6 +101,13 @@ class RegistrationController extends Controller
         ]);
     }
 
+    /**
+     * Class: App\Http\Controllers\Admin\RegistrationController.
+     *
+     * approve — Approves the this.
+     *
+     * Route: POST /admin/registrations/{id}/approve (admin.registrations.approve), Admin only.
+     */
     public function approve(int $id): RedirectResponse
     {
         $user = User::query()->with('role')->findOrFail($id);
@@ -145,6 +188,15 @@ class RegistrationController extends Controller
             ->with('success', 'User approved.');
     }
 
+    /**
+     * Class: App\Http\Controllers\Admin\RegistrationController.
+     *
+     * revokeApproval — Revokes the approval.
+     *
+     * Used by: web.php.
+     *
+     * Route: POST /admin/registrations/{id}/revoke (admin.registrations.revoke), Admin only.
+     */
     public function revokeApproval(Request $request, int $id): RedirectResponse
     {
         $validated = $request->validate([
@@ -198,6 +250,13 @@ class RegistrationController extends Controller
             ->with('success', 'Approval removed. The applicant was notified by email and in the portal.');
     }
 
+    /**
+     * Class: App\Http\Controllers\Admin\RegistrationController.
+     *
+     * decline — Saves the registrations decline form.
+     *
+     * Route: POST /admin/registrations/{id}/decline (admin.registrations.decline), Admin only.
+     */
     public function decline(Request $request, int $id): RedirectResponse
     {
         $request->merge([
@@ -323,11 +382,11 @@ class RegistrationController extends Controller
     }
 
     /**
-     * Sends the registration approval/decline email to the vehicle owner.
+     * Class: App\Http\Controllers\Admin\RegistrationController.
      *
-     * Mail::to()   = recipient email address
-     * ->send()     = dispatch the email immediately through the configured mailer (Brevo SMTP)
-     * new Mailable = builds the subject + Blade view with the data we pass in
+     * updateRegistrationStatus — Saves changes to the registration status.
+     * changes to the registration status.
+     *
      */
     private function updateRegistrationStatus(User $user, string $status, ?string $remarks = null): void
     {

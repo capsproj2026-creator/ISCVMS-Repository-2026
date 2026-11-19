@@ -1,43 +1,47 @@
 {
-  "order": ["prototype", "prototype2", "acad1", "duran", "auditorium"],
+  "order": ["duran1", "duran2", "acad1_front1", "acad1_front2", "auditorium"],
   "lots": {
-    "prototype": {
-      "area_id": 904,
-      "name": "Prototype",
-      "prefix": "PT",
+    "duran1": {
+      "area_id": 3,
+      "name": "Duran Front 1",
+      "prefix": "D1",
       "capacity": 5,
-      "zones_file": "zones_prototype.json",
-      "env_location": "Prototype",
+      "zones_file": "zones_duran1.json",
+      "snapshot": "snapshot_duran.jpg",
+      "env_location": "Duran Front 1",
       "camera": 1
     },
-    "prototype2": {
-      "area_id": 905,
-      "name": "Prototype 2",
-      "prefix": "P2",
-      "capacity": 5,
-      "zones_file": "zones_prototype2.json",
-      "env_location": "Prototype 2",
-      "camera": 2
-    },
-    "acad1": {
+    "duran2": {
       "area_id": 4,
-      "name": "ACAD 1 Building (Front)",
-      "prefix": "AC",
-      "capacity": 10,
-      "zones_file": "zones_acad1.json",
-      "snapshot": "snapshot_acad1.jpg",
-      "env_location": "ACAD 1 Building (Front)",
-      "camera": null
-    },
-    "duran": {
-      "area_id": 3,
-      "name": "Duran Hall Front",
-      "prefix": "DU",
-      "capacity": 10,
+      "name": "Duran Front 2",
+      "prefix": "D2",
+      "capacity": 5,
       "zones_file": "zones_duran.json",
       "snapshot": "snapshot_duran.jpg",
-      "env_location": "Duran Hall Front",
+      "env_location": "Duran Front 2",
       "camera": null
+    },
+    "acad1_front1": {
+      "area_id": 19,
+      "name": "Acad 1 Front 1",
+      "prefix": "A1",
+      "capacity": 5,
+      "zones_file": "zones_acad1_front1.json",
+      "snapshot": "snapshot_acad1_front1.jpg",
+      "bays": "1–5",
+      "env_location": "Acad 1 Front 1",
+      "camera": 3
+    },
+    "acad1_front2": {
+      "area_id": 20,
+      "name": "Acad 1 Front 2",
+      "prefix": "A2",
+      "capacity": 5,
+      "zones_file": "zones_acad1_front2.json",
+      "snapshot": "snapshot_acad1_front2.jpg",
+      "bays": "6–10",
+      "env_location": "Acad 1 Front 2",
+      "camera": 2
     },
     "auditorium": {
       "area_id": 8,
@@ -46,7 +50,7 @@
       "capacity": 12,
       "zones_file": "zones_auditorium.json",
       "env_location": "College Auditorium",
-      "camera": 3
+      "camera": null
     }
   }
 }

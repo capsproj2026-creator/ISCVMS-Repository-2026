@@ -1,4 +1,29 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/Api/AiParkingController.php
+| Class    : App\Http\Controllers\Api\AiParkingController
+| URLs that call this class (open the route file and find the path):
+|   POST /api/ai-parking/occupancy → occupancy() | name: api.ai-parking.occupancy | routes/api.php
+|   POST /api/ai-parking/events → events() | name: api.ai-parking.events | routes/api.php
+|   POST /api/ai-parking/plate-lookup → plateLookup() | name: api.ai-parking.plate-lookup | routes/api.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Services\AiCameraRegistry  →  app/Services/AiCameraRegistry.php
+|   App\Services\AiParkingOccupancyService  →  app/Services/AiParkingOccupancyService.php
+|   App\Services\AiParkingViolationService  →  app/Services/AiParkingViolationService.php
+|   App\Support\PlateLookup  →  app/Support/PlateLookup.php
+| Other files that mention this class (2 of 2):
+|   routes/api.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\Api\AiParkingController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\Api;
 
@@ -11,13 +36,27 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 
+/**
+ * itself — that uses /cctv MJPEG + LiveCameraController.
+ *
+ * API ingest from campus CCTV AI (ai_parking_service.py). Not the Live Cameras page . Auth:
+ * X-AI-TOKEN must equal AI_PARKING_API_TOKEN.
+ */
 class AiParkingController extends Controller
 {
     /**
-     * YOLO AI service occupancy + events ingest.
+     * Class: App\Http\Controllers\Api\AiParkingController.
      *
-     * POST /api/ai-parking/occupancy
-     * Header: X-AI-TOKEN
+     * occupancy — YOLO occupancy + plate events from the campus PC.
+     *
+     * Header: X-AI-TOKEN Debug: if parking counts freeze, check AI_LARAVEL_API_BASE (use
+     * https://iscvms.com not www) and token match; AI process logs but keeps streaming.
+     *
+     * Route: POST /api/ai-parking/occupancy.
+     *
+     * Route: POST /failures.
+     *
+     * Used by: api.php, routes/api.php.
      */
     public function occupancy(Request $request, AiParkingOccupancyService $service, AiCameraRegistry $registry): JsonResponse
     {
@@ -105,8 +144,11 @@ class AiParkingController extends Controller
     }
 
     /**
-     * Optional dedicated events endpoint (same auth). Does not rewrite slot occupancy.
-     * POST /api/ai-parking/events
+     * Class: App\Http\Controllers\Api\AiParkingController.
+     *
+     * events — Optional dedicated events endpoint (same auth). Does not rewrite slot occupancy.
+     *
+     * Route: POST /api/ai-parking/events (api.ai-parking.events).
      */
     public function events(Request $request, AiParkingOccupancyService $service, AiCameraRegistry $registry): JsonResponse
     {
@@ -162,8 +204,15 @@ class AiParkingController extends Controller
     }
 
     /**
-     * Lightweight plate → owner lookup for the Python AI service (overlay cache).
-     * POST /api/ai-parking/plate-lookup
+     * Class: App\Http\Controllers\Api\AiParkingController.
+     *
+     * plateLookup — Lightweight plate → owner lookup for the
+     *
+     * Python AI service (overlay cache).
+     *
+     * Route: POST /api/ai-parking/plate-lookup.
+     *
+     * Used by: api.php, routes/api.php.
      */
     public function plateLookup(Request $request): JsonResponse
     {

@@ -1,3 +1,16 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/partials/admin/settings-policy.blade.php
+Blade view name in PHP: view('partials.admin.settings-policy')
+Opened or included by:
+  resources/views/admin/settings.blade.php
+
+
+How to follow this screen
+This is the HTML for view('partials.admin.settings-policy'). It is not a PHP class.
+Opened by resources/views/admin/settings.blade.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @php
     use App\Support\CampusParkingPolicy;
 

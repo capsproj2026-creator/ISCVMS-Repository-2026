@@ -1,3 +1,21 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/partials/parking-management.blade.php
+Blade view name in PHP: view('partials.parking-management')
+Opened or included by:
+  resources/views/admin/parking.blade.php
+  resources/views/guard/parking.blade.php
+Partials included by this view:
+  partials.shell.page-header  →  resources/views/partials/shell/page-header.blade.php
+  partials.admin.parking-nav  →  resources/views/partials/admin/parking-nav.blade.php
+  partials.parking-zone-snapshot  →  resources/views/partials/parking-zone-snapshot.blade.php
+
+
+How to follow this screen
+This is the HTML for view('partials.parking-management'). It is not a PHP class.
+Opened by resources/views/admin/parking.blade.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @php
     $routeName = request()->route()->getName();
     $parkingRoute = str_contains($routeName, 'guard.') ? 'guard.parking' : 'admin.parking';
@@ -83,14 +101,14 @@
                 <option value="All" @selected($zoneFilter === 'All')>All Campus Zones</option>
                 @foreach ($zones as $zone)
                     <option value="{{ $zone->id }}" @selected((string) $zoneFilter === (string) $zone->id)>
-                        {{ $zone->area_name }}@if (isset($aiAreaId) && (int) $zone->id === (int) $aiAreaId) (AI monitored)@endif
+                        {{ $zone->area_name }}@if (in_array((int) $zone->id, array_map('intval', $aiAreaIds ?? (isset($aiAreaId) ? [$aiAreaId] : [])), true)) (AI monitored)@endif
                     </option>
                 @endforeach
             </select>
             <p class="mt-1.5 text-xs text-gray-500">
                 @if ($selectedZone)
                     Showing {{ $slots->count() }} slot(s) in {{ $selectedZone->area_name }}.
-                    @if (isset($aiAreaId) && (int) $selectedZone->id === (int) $aiAreaId)
+                    @if (in_array((int) $selectedZone->id, array_map('intval', $aiAreaIds ?? (isset($aiAreaId) ? [$aiAreaId] : [])), true))
                         <span class="font-medium text-blue-700">YOLOv9 occupancy active.</span>
                     @endif
                 @else
@@ -139,9 +157,13 @@
         </div>
     @endif
 
-    @if (! empty($aiSnapshot) && isset($aiAreaId) && ((string) $zoneFilter === (string) $aiAreaId || $zoneFilter === 'All'))
+    @php
+        $monitoredAreaIds = array_map('intval', $aiAreaIds ?? (isset($aiAreaId) ? [$aiAreaId] : []));
+    @endphp
+    @if (! empty($aiSnapshot) && $zoneFilter !== 'All' && in_array((int) $zoneFilter, $monitoredAreaIds, true))
         <div class="border-b border-blue-100 bg-blue-50 px-5 py-3 text-sm text-blue-800">
-            AI camera last reported <strong id="ai-lot-vehicles">{{ $aiSnapshot['vehicle_count'] ?? 0 }}</strong> vehicle(s)
+            {{ $aiSnapshot['camera_id'] ?? 'AI camera' }} is updating {{ $aiSnapshot['area_name'] ?? 'this area' }}:
+            <strong id="ai-lot-vehicles">{{ $aiSnapshot['occupied'] ?? $aiSnapshot['vehicle_count'] ?? 0 }}</strong> occupied
             at <span id="ai-lot-updated">{{ $aiSnapshot['updated_at_label'] ?? '—' }}</span>.
         </div>
         <div class="border-b border-gray-100 px-5 py-3">
@@ -288,7 +310,7 @@
                 setText('stat-occupancy', `${data.occupancy_rate ?? 0}%`);
                 setText('slot-count-badge', `${stats.total ?? 0} slot${(stats.total ?? 0) === 1 ? '' : 's'}`);
                 if (data.ai) {
-                    setText('ai-lot-vehicles', data.ai.vehicle_count ?? 0);
+                    setText('ai-lot-vehicles', data.ai.occupied ?? data.ai.vehicle_count ?? 0);
                     setText('ai-lot-updated', data.ai.updated_at_label || data.updated_at);
                     const list = document.getElementById('ai-parking-detections');
                     if (list) {

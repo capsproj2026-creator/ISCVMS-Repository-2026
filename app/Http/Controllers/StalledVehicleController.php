@@ -1,4 +1,37 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/StalledVehicleController.php
+| Class    : App\Http\Controllers\StalledVehicleController
+| URLs that call this class (open the route file and find the path):
+|   GET /admin/stalled-vehicles → index() | name: admin.stalled-vehicles | role: Admin | routes/web.php
+|   POST /admin/stalled-vehicles → store() | name: admin.stalled-vehicles.store | role: Admin | routes/web.php
+|   POST /admin/stalled-vehicles/{id}/approve → approve() | name: admin.stalled-vehicles.approve | role: Admin | routes/web.php
+|   POST /admin/stalled-vehicles/{id}/decline → decline() | name: admin.stalled-vehicles.decline | role: Admin | routes/web.php
+|   POST /admin/stalled-vehicles/{id}/removed → markRemoved() | name: admin.stalled-vehicles.removed | role: Admin | routes/web.php
+|   GET /guard/stalled-vehicles → index() | name: guard.stalled-vehicles | role: Guard | routes/web.php
+|   POST /guard/stalled-vehicles → store() | name: guard.stalled-vehicles.store | role: Guard | routes/web.php
+|   POST /guard/stalled-vehicles/{id}/removed → markRemoved() | name: guard.stalled-vehicles.removed | role: Guard | routes/web.php
+| Views or Blade templates this class opens or includes:
+|   stalled.index  →  resources/views/stalled/index.blade.php
+| Other project classes used by this file:
+|   App\Models\Notification  →  app/Models/Notification.php
+|   App\Models\StalledVehicleReport  →  app/Models/StalledVehicleReport.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Services\NavigationService  →  app/Services/NavigationService.php
+|   App\Services\RegistrationAlertService  →  app/Services/RegistrationAlertService.php
+|   App\Support\PlateLookup  →  app/Support/PlateLookup.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\StalledVehicleController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers;
 
@@ -19,6 +52,15 @@ use Illuminate\View\View;
  */
 class StalledVehicleController extends Controller
 {
+    /**
+     * Class: App\Http\Controllers\StalledVehicleController.
+     *
+     * index — Opens the stalled vehicles page.
+     *
+     * Route: GET /admin/stalled-vehicles (admin.stalled-vehicles), Admin only.
+     *
+     * Route: GET /guard/stalled-vehicles (guard.stalled-vehicles), Guard only.
+     */
     public function index(Request $request): View
     {
         $pending = StalledVehicleReport::query()
@@ -62,6 +104,15 @@ class StalledVehicleController extends Controller
         ]);
     }
 
+    /**
+     * Class: App\Http\Controllers\StalledVehicleController.
+     *
+     * store — Saves what was submitted on the form.
+     *
+     * Route: POST /admin/stalled-vehicles (admin.stalled-vehicles.store), Admin only.
+     *
+     * Route: POST /guard/stalled-vehicles (guard.stalled-vehicles.store), Guard only.
+     */
     public function store(Request $request): RedirectResponse
     {
         abort_unless($request->routeIs('guard.*'), 403, 'Only a guard can file a stalled vehicle report.');
@@ -118,6 +169,14 @@ class StalledVehicleController extends Controller
             ->with('success', "Report for {$plate} was sent to the admin for approval.");
     }
 
+    /**
+     * Class: App\Http\Controllers\StalledVehicleController.
+     *
+     * approve — Approves the this.
+     *
+     * Route: POST /admin/stalled-vehicles/{id}/approve (admin.stalled-vehicles.approve), Admin
+     * only.
+     */
     public function approve(Request $request, int $id): RedirectResponse
     {
         abort_unless($request->routeIs('admin.*'), 403);
@@ -144,6 +203,14 @@ class StalledVehicleController extends Controller
         return back()->with('success', "Approved. Grace period for {$report->plate_number} ends ".ph_datetime($report->graceEndsAt(), 'M j, g:i A').'.');
     }
 
+    /**
+     * Class: App\Http\Controllers\StalledVehicleController.
+     *
+     * decline — Saves the stalled vehicles decline form.
+     *
+     * Route: POST /admin/stalled-vehicles/{id}/decline (admin.stalled-vehicles.decline), Admin
+     * only.
+     */
     public function decline(Request $request, int $id): RedirectResponse
     {
         abort_unless($request->routeIs('admin.*'), 403);
@@ -172,6 +239,19 @@ class StalledVehicleController extends Controller
         return back()->with('success', "Declined the report for {$report->plate_number}.");
     }
 
+    /**
+     * Class: App\Http\Controllers\StalledVehicleController.
+     *
+     * markRemoved — Marks the removed.
+     *
+     * Used by: web.php.
+     *
+     * Route: POST /admin/stalled-vehicles/{id}/removed (admin.stalled-vehicles.removed), Admin
+     * only.
+     *
+     * Route: POST /guard/stalled-vehicles/{id}/removed (guard.stalled-vehicles.removed), Guard
+     * only.
+     */
     public function markRemoved(Request $request, int $id): RedirectResponse
     {
         $data = $request->validate([
@@ -201,9 +281,11 @@ class StalledVehicleController extends Controller
     }
 
     /**
-     * There is no scheduler on the server, so owners are told the grace period ended the next time this page loads.
+     * Class: App\Http\Controllers\StalledVehicleController.
      *
-     * @param  \Illuminate\Support\Collection<int, StalledVehicleReport>  $reports
+     * notifyGraceEnded — Notifies the grace
+     * ended.
+     *
      */
     private function notifyGraceEnded($reports): void
     {
@@ -223,6 +305,12 @@ class StalledVehicleController extends Controller
         }
     }
 
+    /**
+     * Class: App\Http\Controllers\StalledVehicleController.
+     *
+     * notifyOwner — Notifies the owner.
+     *
+     */
     private function notifyOwner(User $owner, string $title, string $message): void
     {
         Notification::query()->create([
@@ -238,6 +326,11 @@ class StalledVehicleController extends Controller
         Cache::forget('layout.unread_notifications.'.$owner->id.'.'.(int) $owner->user_role_id);
     }
 
+    /**
+     * Class: App\Http\Controllers\StalledVehicleController.
+     *
+     * routePrefix — Route Prefix.
+     */
     private function routePrefix(Request $request): string
     {
         return $request->routeIs('admin.*') ? 'admin' : 'guard';

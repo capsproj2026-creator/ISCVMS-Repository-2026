@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Unit\IncidentClipServiceTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Unit;
 
@@ -11,6 +19,13 @@ use Tests\TestCase;
 
 class IncidentClipServiceTest extends TestCase
 {
+    /**
+     * Class: Tests\Unit\IncidentClipServiceTest
+     * test_capture_downloads_clip_when_file_is_not_on_local_disk — Test capture downloads clip
+     * when file is not on local disk.
+     *
+     * when file is not on local disk.
+     */
     public function test_capture_downloads_clip_when_file_is_not_on_local_disk(): void
     {
         Config::set('services.ai_parking.api_token', 'clip-token');
@@ -58,6 +73,13 @@ class IncidentClipServiceTest extends TestCase
         optional($clip)->delete();
     }
 
+    /**
+     * Class: Tests\Unit\IncidentClipServiceTest.
+     *
+     * test_capture_surfaces_ai_error_message — Test capture surfaces ai error message.
+     * capture surfaces ai error message.
+     *
+     */
     public function test_capture_surfaces_ai_error_message(): void
     {
         Config::set('services.ai_parking.api_token', 'clip-token');

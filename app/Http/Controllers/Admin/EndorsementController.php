@@ -1,4 +1,30 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/Admin/EndorsementController.php
+| Class    : App\Http\Controllers\Admin\EndorsementController
+| URLs that call this class (open the route file and find the path):
+|   GET /admin/endorsements → index() | name: admin.endorsements | role: Admin | routes/web.php
+|   POST /admin/endorsements/{id}/decide → decide() | name: admin.endorsements.decide | role: Admin | routes/web.php
+| Views or Blade templates this class opens or includes:
+|   admin.endorsements  →  resources/views/admin/endorsements.blade.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Models\SanctionEndorsement  →  app/Models/SanctionEndorsement.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Models\ViolationLog  →  app/Models/ViolationLog.php
+|   App\Services\ViolationEnforcementService  →  app/Services/ViolationEnforcementService.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\Admin\EndorsementController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\Admin;
 
@@ -16,6 +42,13 @@ class EndorsementController extends Controller
 {
     private const TABS = ['gsu', 'vpaf', 'decided'];
 
+    /**
+     * Class: App\Http\Controllers\Admin\EndorsementController.
+     *
+     * index — Opens the endorsements page.
+     *
+     * Route: GET /admin/endorsements (admin.endorsements), Admin only.
+     */
     public function index(Request $request): View
     {
         $tab = (string) $request->query('tab', 'gsu');
@@ -78,6 +111,13 @@ class EndorsementController extends Controller
         ]);
     }
 
+    /**
+     * Class: App\Http\Controllers\Admin\EndorsementController.
+     *
+     * decide — Saves the endorsements decide form.
+     *
+     * Route: POST /admin/endorsements/{id}/decide (admin.endorsements.decide), Admin only.
+     */
     public function decide(Request $request, int $id, ViolationEnforcementService $enforcement): RedirectResponse
     {
         $data = $request->validate([
@@ -104,6 +144,12 @@ class EndorsementController extends Controller
         return back()->with('success', $message);
     }
 
+    /**
+     * Class: App\Http\Controllers\Admin\EndorsementController.
+     *
+     * secondOffense — Second Offense.
+     * offense.
+     */
     private function secondOffense(ViolationEnforcementService $s, SanctionEndorsement $e, bool $approve, int $reviewerId, ?string $remarks): string
     {
         $s->gsuDecideSecondOffense($e, $approve, $reviewerId, $remarks);
@@ -113,6 +159,12 @@ class EndorsementController extends Controller
             : 'Marked as not approved. No suspension was applied.';
     }
 
+    /**
+     * Class: App\Http\Controllers\Admin\EndorsementController.
+     *
+     * thirdOffenseGsu — Third Offense Gsu.
+     * offense gsu.
+     */
     private function thirdOffenseGsu(ViolationEnforcementService $s, SanctionEndorsement $e, bool $approve, int $reviewerId, ?string $remarks): string
     {
         $s->gsuDecideThirdOffense($e, $approve, $reviewerId, $remarks);
@@ -122,6 +174,12 @@ class EndorsementController extends Controller
             : 'Marked as not endorsed. Parking privileges stay in place.';
     }
 
+    /**
+     * Class: App\Http\Controllers\Admin\EndorsementController.
+     *
+     * thirdOffenseVpaf — Third Offense Vpaf.
+     * offense vpaf.
+     */
     private function thirdOffenseVpaf(ViolationEnforcementService $s, SanctionEndorsement $e, bool $approve, int $reviewerId, ?string $remarks): string
     {
         $s->vpafDecideThirdOffense($e, $approve, $reviewerId, $remarks);

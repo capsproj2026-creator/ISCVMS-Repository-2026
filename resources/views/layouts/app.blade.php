@@ -1,3 +1,24 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/layouts/app.blade.php
+Blade view name in PHP: view('layouts.app')
+Opened or included by:
+  resources/views/layouts/admin.blade.php
+  resources/views/layouts/guard.blade.php
+  resources/views/layouts/user.blade.php
+  resources/views/layouts/vpaf.blade.php
+Partials included by this view:
+  partials.favicon  →  resources/views/partials/favicon.blade.php
+  partials.theme-menu  →  resources/views/partials/theme-menu.blade.php
+  partials.violation.evidence-modal  →  resources/views/partials/violation/evidence-modal.blade.php
+  partials.confirm-dialog  →  resources/views/partials/confirm-dialog.blade.php
+
+
+How to follow this screen
+This is the HTML for view('layouts.app'). It is not a PHP class.
+Opened by resources/views/layouts/admin.blade.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @php
     $authUser = auth()->user();
     $profileName = trim($__env->yieldContent('profile_name')) ?: ($authUser?->fullname ?? 'Portal User');

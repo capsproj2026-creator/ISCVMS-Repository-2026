@@ -1,3 +1,16 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/emails/registration_status.blade.php
+Blade view name in PHP: view('emails.registration_status')
+No view() or @include caller was found. The view name may be dynamic, or this file is used only through @extends.
+Layout this view extends (@extends): emails.layout
+
+
+How to follow this screen
+This is the HTML for view('emails.registration_status'). It is not a PHP class.
+A controller returns this view. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @extends('emails.layout', [
     'heading' => match ($status) {
         'Approved' => 'Registration Approved',

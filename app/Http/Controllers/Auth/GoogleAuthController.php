@@ -1,4 +1,29 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/Auth/GoogleAuthController.php
+| Class    : App\Http\Controllers\Auth\GoogleAuthController
+| URLs that call this class (open the route file and find the path):
+|   GET /auth/google → redirect() | name: auth.google | routes/web.php
+|   GET /auth/google/callback → callback() | name: auth.google.callback | routes/web.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Services\NavigationService  →  app/Services/NavigationService.php
+|   App\Services\ViolationEnforcementService  →  app/Services/ViolationEnforcementService.php
+| Other files that mention this class (3 of 3):
+|   app/Http/Controllers/Auth/LoginController.php
+|   routes/web.php
+|   tests/Feature/GoogleSignInDomainTest.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\Auth\GoogleAuthController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\Auth;
 
@@ -15,6 +40,14 @@ use Throwable;
 
 class GoogleAuthController extends Controller
 {
+    /**
+     * Class: App\Http\Controllers\Auth\GoogleAuthController.
+     *
+     * isConfigured — Answers whether this is a configured.
+     * is a configured.
+     *
+     * Used by: LoginController.php.
+     */
     public static function isConfigured(): bool
     {
         $clientId = trim((string) config('services.google.client_id', ''));
@@ -24,9 +57,12 @@ class GoogleAuthController extends Controller
     }
 
     /**
-     * Google sign-in domains from GOOGLE_ALLOWED_DOMAIN (comma-separated). Empty = any domain.
+     * Class: App\Http\Controllers\Auth\GoogleAuthController.
      *
-     * @return list<string>
+     * allowedDomains — Google sign-in domains from GOOGLE_ALLOWED_DOMAIN.
+     * domains from GOOGLE_ALLOWED_DOMAIN.
+     *
+     * (comma-separated). Empty = any domain. @return list<string>.
      */
     public static function allowedDomains(): array
     {
@@ -38,6 +74,14 @@ class GoogleAuthController extends Controller
         ))));
     }
 
+    /**
+     * Class: App\Http\Controllers\Auth\GoogleAuthController.
+     *
+     * emailDomainAllowed — Email Domain Allowed.
+     * domain allowed.
+     *
+     * Used by: GoogleSignInDomainTest.php.
+     */
     public static function emailDomainAllowed(string $email): bool
     {
         $domains = self::allowedDomains();
@@ -51,6 +95,15 @@ class GoogleAuthController extends Controller
         return in_array($domain, $domains, true);
     }
 
+    /**
+     * Class: App\Http\Controllers\Auth\GoogleAuthController.
+     *
+     * redirect — Loads the auth google data.
+     *
+     * Used by: web.php.
+     *
+     * Route: GET /auth/google (auth.google).
+     */
     public function redirect(): RedirectResponse|SymfonyRedirectResponse
     {
         if (! self::isConfigured()) {
@@ -66,6 +119,15 @@ class GoogleAuthController extends Controller
             ->redirect();
     }
 
+    /**
+     * Class: App\Http\Controllers\Auth\GoogleAuthController.
+     *
+     * callback — Loads the auth google callback data.
+     *
+     * Used by: web.php.
+     *
+     * Route: GET /auth/google/callback (auth.google.callback).
+     */
     public function callback(): RedirectResponse
     {
         if (! self::isConfigured()) {

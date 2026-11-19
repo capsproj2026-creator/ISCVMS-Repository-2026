@@ -1,3 +1,17 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/partials/notifications/inbox.blade.php
+Blade view name in PHP: view('partials.notifications.inbox')
+Opened or included by:
+  resources/views/admin/notifications.blade.php
+  resources/views/vpaf/notifications.blade.php
+
+
+How to follow this screen
+This is the HTML for view('partials.notifications.inbox'). It is not a PHP class.
+Opened by resources/views/admin/notifications.blade.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
     <p class="text-sm text-gray-500">
         @if (($unreadCount ?? 0) > 0)

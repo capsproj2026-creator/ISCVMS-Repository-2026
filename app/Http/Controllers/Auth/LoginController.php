@@ -1,4 +1,31 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/Auth/LoginController.php
+| Class    : App\Http\Controllers\Auth\LoginController
+| URLs that call this class (open the route file and find the path):
+|   GET /login → show() | name: login | routes/web.php
+|   POST /login → login() | routes/web.php
+|   MATCH /logout → logout() | name: logout | routes/web.php
+| Views or Blade templates this class opens or includes:
+|   auth.login  →  resources/views/auth/login.blade.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Services\NavigationService  →  app/Services/NavigationService.php
+|   App\Services\ViolationEnforcementService  →  app/Services/ViolationEnforcementService.php
+| Other files that mention this class (2 of 2):
+|   app/Http/Middleware/PreventPageCache.php
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\Auth\LoginController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\Auth;
 
@@ -13,6 +40,13 @@ use Illuminate\View\View;
 
 class LoginController extends Controller
 {
+    /**
+     * Class: App\Http\Controllers\Auth\LoginController.
+     *
+     * show — Opens the login page.
+     *
+     * Route: GET /login (login).
+     */
     public function show(): View|RedirectResponse
     {
         $user = Auth::user();
@@ -36,6 +70,15 @@ class LoginController extends Controller
         ]);
     }
 
+    /**
+     * Class: App\Http\Controllers\Auth\LoginController.
+     *
+     * login — Saves the login form.
+     *
+     * Used by: GoogleAuthController.php, RegisterController.php, web.php, and 1 more.
+     *
+     * Route: POST /login.
+     */
     public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
@@ -99,6 +142,14 @@ class LoginController extends Controller
         return redirect()->to(NavigationService::dashboardUrlFor($user));
     }
 
+    /**
+     * Class: App\Http\Controllers\Auth\LoginController.
+     *
+     * logout — Logout.
+     *
+     * Used by: EmailVerificationController.php, RegisterController.php, EnsureGranted.php, and 5
+     * more.
+     */
     public function logout(Request $request): RedirectResponse
     {
         if (Auth::check()) {
@@ -115,7 +166,12 @@ class LoginController extends Controller
     }
 
     /**
-     * @return array<string, string>
+     * Class: App\Http\Controllers\Auth\LoginController.
+     *
+     * noCacheHeaders — No Cache Headers.
+     * headers.
+     *
+     * Used by: PreventPageCache.php.
      */
     public static function noCacheHeaders(): array
     {

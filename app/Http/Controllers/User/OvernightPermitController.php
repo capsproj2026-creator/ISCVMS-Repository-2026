@@ -1,4 +1,25 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/User/OvernightPermitController.php
+| Class    : App\Http\Controllers\User\OvernightPermitController
+| URL: no Route:: points at this class. It is a base controller or helper only.
+| Views or Blade templates this class opens or includes:
+|   user.overnight  →  resources/views/user/overnight.blade.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Models\OvernightPermit  →  app/Models/OvernightPermit.php
+|   App\Services\RegistrationAlertService  →  app/Services/RegistrationAlertService.php
+| Public methods on this class: index, store
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\User\OvernightPermitController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\User;
 
@@ -12,6 +33,14 @@ use Illuminate\View\View;
 
 class OvernightPermitController extends Controller
 {
+    // No direct URL in routes/web.php or routes/api.php. Another method in this class, or another PHP file, calls this.
+    /**
+     * Class: App\Http\Controllers\User\OvernightPermitController.
+     *
+     * index — Opens the user.
+     *
+     * Overnight screen and passes it the data prepared below.
+     */
     public function index(): View
     {
         $user = Auth::user();
@@ -25,6 +54,14 @@ class OvernightPermitController extends Controller
         ]);
     }
 
+    // No direct URL in routes/web.php or routes/api.php. Another method in this class, or another PHP file, calls this.
+    /**
+     * Class: App\Http\Controllers\User\OvernightPermitController.
+     *
+     * store — Saves what was submitted on the form.
+     * submitted on the form.
+     *
+     */
     public function store(Request $request, RegistrationAlertService $alerts): RedirectResponse
     {
         $validated = $request->validate([

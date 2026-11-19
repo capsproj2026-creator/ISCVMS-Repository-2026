@@ -1,4 +1,23 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/CampusId/OrCrOcrService.php
+| Class    : App\Services\CampusId\OrCrOcrService
+| Other files that mention this class (4 of 4):
+|   app/Http/Controllers/Auth/OrCrScanController.php
+|   app/Services/CampusId/RegistrationCredentialVerifier.php
+|   tests/Feature/LicenseScanTest.php
+|   tests/Unit/PersonNameMatchTest.php
+| Public methods on this class: scan
+|
+|
+| How to follow this file
+| Class: App\Services\CampusId\OrCrOcrService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services\CampusId;
 
@@ -6,22 +25,24 @@ use Illuminate\Http\UploadedFile;
 
 class OrCrOcrService
 {
+    /**
+     * Class: App\Services\CampusId\OrCrOcrService.
+     *
+     * __construct — Sets up a new OrCrOcrService object with the values passed in.
+     */
     public function __construct(
         private readonly CampusIdOcrService $ocr,
         private readonly OrCrDocumentParser $parser,
     ) {}
 
     /**
-     * @return array{
-     *     ok: bool,
-     *     kind: string,
-     *     plate_number: ?string,
-     *     owner_name: ?string,
-     *     has_lto: bool,
-     *     has_document_keyword: bool,
-     *     warnings: list<string>,
-     *     message: string
-     * }
+     * Class: App\Services\CampusId\OrCrOcrService.
+     *
+     * scan — @return array{ ok: bool, kind: string, plate_number: ?string, owner_name:.
+     * plate_number: ?string, owner_name:.
+     *
+     * ?string, has_lto: bool, has_document_keyword: bool, warnings: list<string>, message:
+     * string }.
      */
     public function scan(UploadedFile $file, string $kind, ?string $expectedPlate = null): array
     {

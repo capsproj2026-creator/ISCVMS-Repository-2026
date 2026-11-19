@@ -1,4 +1,25 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/RolePermissionService.php
+| Class    : App\Services\RolePermissionService
+| Other project classes used by this file:
+|   App\Models\RolePermission  →  app/Models/RolePermission.php
+|   App\Models\User  →  app/Models/User.php
+| Other files that mention this class (3 of 3):
+|   app/Http/Controllers/Admin/SettingsController.php
+|   app/Http/Middleware/EnsurePermission.php
+|   app/Services/NavigationService.php
+| Public methods on this class: defaults, matrix, update, roleKeyFor, allows, badgeLabel
+|
+|
+| How to follow this file
+| Class: App\Services\RolePermissionService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
@@ -25,9 +46,12 @@ class RolePermissionService
     ];
 
     /**
-     * Default matrix matching campus policy (and the Settings reference).
+     * Class: App\Services\RolePermissionService.
      *
-     * @return array<string, array{admin: bool, security_head: bool, guard: bool}>
+     * defaults — Default matrix matching campus policy (and the Settings reference).
+     * (and the Settings reference).
+     *
+     * @return array<string, array{admin: bool, security_head: bool, guard: bool}>.
      */
     public function defaults(): array
     {
@@ -43,7 +67,11 @@ class RolePermissionService
     }
 
     /**
-     * @return array<string, array{admin: bool, security_head: bool, guard: bool}>
+     * Class: App\Services\RolePermissionService.
+     *
+     * matrix — @return array<string, array{admin: bool, security_head: bool, guard: bool}>.
+     * bool, security_head: bool, guard: bool}>.
+     *
      */
     public function matrix(): array
     {
@@ -70,7 +98,10 @@ class RolePermissionService
     }
 
     /**
-     * @param  array<string, array<string, mixed>>  $incoming
+     * Class: App\Services\RolePermissionService.
+     *
+     * update — Saves edits from the form.
+     *
      */
     public function update(array $incoming): array
     {
@@ -102,6 +133,11 @@ class RolePermissionService
         return $this->matrix();
     }
 
+    /**
+     * Class: App\Services\RolePermissionService.
+     *
+     * roleKeyFor — Role Key For.
+     */
     public function roleKeyFor(?User $user): ?string
     {
         if (! $user) {
@@ -123,6 +159,13 @@ class RolePermissionService
         return null;
     }
 
+    /**
+     * Class: App\Services\RolePermissionService.
+     *
+     * allows — Allows.
+     *
+     * Used by: EnsurePermission.php, NavigationService.php.
+     */
     public function allows(?User $user, string $permission): bool
     {
         $roleKey = $this->roleKeyFor($user);
@@ -135,6 +178,13 @@ class RolePermissionService
         return (bool) data_get($matrix, "{$permission}.{$roleKey}", false);
     }
 
+    /**
+     * Class: App\Services\RolePermissionService.
+     *
+     * badgeLabel — Badge Label.
+     *
+     * Used by: settings-admins.blade.php.
+     */
     public function badgeLabel(?User $user): string
     {
         if (! $user) {

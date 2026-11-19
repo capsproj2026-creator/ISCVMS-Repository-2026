@@ -1,4 +1,22 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Support/MongoConnection.php
+| Class    : App\Support\MongoConnection
+| Other files that mention this class (4 of 4):
+|   app/Console/Commands/CheckMongoConnection.php
+|   app/Providers/AppServiceProvider.php
+|   scripts/_check_dual_mode.php
+|   scripts/mongo_ping.php
+|
+|
+| How to follow this file
+| Class: App\Support\MongoConnection.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Support;
 
@@ -7,6 +25,13 @@ use Throwable;
 
 class MongoConnection
 {
+    /**
+     * Class: App\Support\MongoConnection.
+     *
+     * ping — Ping.
+     *
+     * Used by: AppServiceProvider.php, _check_dual_mode.php, mongo_ping.php.
+     */
     public static function ping(): void
     {
         $database = (string) config('database.connections.mongodb.database', 'capstone');
@@ -17,6 +42,11 @@ class MongoConnection
             ->command(['ping' => 1]);
     }
 
+    /**
+     * Class: App\Support\MongoConnection.
+     *
+     * usesAtlas — Uses Atlas.
+     */
     public static function usesAtlas(): bool
     {
         $uri = (string) config('database.connections.mongodb.dsn', '');
@@ -25,7 +55,12 @@ class MongoConnection
     }
 
     /**
-     * @return array{connected: bool, database: string, cloud: bool, message: string, error?: string}
+     * Class: App\Support\MongoConnection.
+     *
+     * status — @return array{connected: bool, database: string, cloud: bool, message:.
+     * string, cloud: bool, message:.
+     *
+     * String, error?: string}.
      */
     public static function status(): array
     {

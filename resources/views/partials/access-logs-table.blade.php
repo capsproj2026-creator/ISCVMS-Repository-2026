@@ -1,3 +1,15 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/partials/access-logs-table.blade.php
+Blade view name in PHP: view('partials.access-logs-table')
+No view() or @include caller was found. The view name may be dynamic, or this file is used only through @extends.
+
+
+How to follow this screen
+This is the HTML for view('partials.access-logs-table'). It is not a PHP class.
+A controller returns this view. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 <form method="GET" class="mb-6 flex flex-wrap items-end gap-3">
     <div class="min-w-[200px] flex-1">
         <label class="mb-1 block text-xs font-medium text-gray-500">Search</label>

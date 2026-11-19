@@ -1,4 +1,31 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/User/ParkingController.php
+| Class    : App\Http\Controllers\User\ParkingController
+| URLs that call this class (open the route file and find the path):
+|   GET /user/parking → index() | name: user.parking | role: Student,Staff | routes/web.php
+|   GET /user/parking/status → status() | name: user.parking.status | role: Student,Staff | routes/web.php
+| Views or Blade templates this class opens or includes:
+|   user.parking  →  resources/views/user/parking.blade.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Models\ParkingArea  →  app/Models/ParkingArea.php
+|   App\Models\ParkingSlot  →  app/Models/ParkingSlot.php
+|   App\Services\AiCameraRegistry  →  app/Services/AiCameraRegistry.php
+|   App\Services\AiParkingOccupancyService  →  app/Services/AiParkingOccupancyService.php
+|   App\Services\DashboardStatsService  →  app/Services/DashboardStatsService.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\User\ParkingController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\User;
 
@@ -14,15 +41,20 @@ use Illuminate\View\View;
 
 class ParkingController extends Controller
 {
+    /**
+     * Class: App\Http\Controllers\User\ParkingController.
+     *
+     * index — Opens the parking page.
+     *
+     * Route: GET /user/parking (user.parking), Student,Staff only.
+     */
     public function index(DashboardStatsService $stats, AiParkingOccupancyService $ai): View
     {
         $user = Auth::user();
         $userStats = $stats->userStats($user);
         $roleName = $user->roleName();
 
-        $zoneStats = ParkingArea::query()
-            ->orderBy('id')
-            ->get()
+        $zoneStats = ParkingArea::inDisplayOrder()
             ->filter(fn (ParkingArea $area) => in_array($roleName, $area->getAllowedRoles(), true))
             ->map(function (ParkingArea $area) use ($ai) {
                 $hidden = ! $area->isVisibleToUsers();
@@ -68,6 +100,13 @@ class ParkingController extends Controller
         ]));
     }
 
+    /**
+     * Class: App\Http\Controllers\User\ParkingController.
+     *
+     * status — Loads the parking status data.
+     *
+     * Route: GET /user/parking/status (user.parking.status), Student,Staff only.
+     */
     public function status(AiParkingOccupancyService $ai): JsonResponse
     {
         $user = Auth::user();

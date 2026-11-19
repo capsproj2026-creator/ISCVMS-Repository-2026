@@ -1,3 +1,10 @@
+// FILE MAP — where this file lives and which classes it connects to
+// Location : hardware/esp32_rfid_enroll/esp32_rfid_enroll.ino
+// Header files included by this file:
+//   rfid_enroll_config.h
+// Mentioned by:
+//   hardware/esp32_rfid_enroll/rfid_enroll_config.h
+// RFID gate firmware calls POST /api/rfid/* (routes/api.php → class RfidGateController).
 /**
  * Capstone Smart Campus VMS — desk UID reader.
  *
@@ -26,19 +33,31 @@
 #define PIN_RED 26
 #define PIN_BUZZER 27
 
+// mfrc522 — a function in this file, not a class method.
+// Mfrc522.
+
 MFRC522 mfrc522(SS_PIN, RST_PIN);
 
 String lastUid = "";
 unsigned long lastPostMs = 0;
 bool wifiOk = false;
 
+// usesTls — a function in this file, not a class method.
+// Uses Tls.
+
 bool usesTls() {
   return API_PORT == 443;
 }
 
+// setLed — a function in this file, not a class method.
+// Set Led.
+
 void setLed(int pin, bool on) {
   digitalWrite(pin, on ? HIGH : LOW);
 }
+
+// beep — a function in this file, not a class method.
+// Beep.
 
 void beep(int times, int ms) {
   for (int i = 0; i < times; i++) {
@@ -49,6 +68,9 @@ void beep(int times, int ms) {
   }
 }
 
+// uidToHex — a function in this file, not a class method.
+// Uid To Hex.
+
 String uidToHex(MFRC522::Uid &uid) {
   String out = "";
   for (byte i = 0; i < uid.size; i++) {
@@ -58,6 +80,9 @@ String uidToHex(MFRC522::Uid &uid) {
   out.toUpperCase();
   return out;
 }
+
+// connectWifi — a function in this file, not a class method.
+// Connect Wifi.
 
 void connectWifi() {
   if (WiFi.status() == WL_CONNECTED) {
@@ -91,6 +116,9 @@ void connectWifi() {
   }
 }
 
+// preparePost — a function in this file, not a class method.
+// Prepare Post.
+
 void preparePost(HTTPClient &http) {
   http.setReuse(false);
   http.addHeader("Content-Type", "application/json");
@@ -99,6 +127,9 @@ void preparePost(HTTPClient &http) {
   http.setConnectTimeout(12000);
   http.setTimeout(12000);
 }
+
+// postWithClient — a function in this file, not a class method.
+// Post With Client.
 
 int postWithClient(bool tls, const String &payload, String &response) {
   HTTPClient http;
@@ -130,6 +161,9 @@ int postWithClient(bool tls, const String &payload, String &response) {
   return code;
 }
 
+// postEnrollment — a function in this file, not a class method.
+// Post Enrollment.
+
 bool postEnrollment(const String &uid) {
   if (WiFi.status() != WL_CONNECTED) {
     wifiOk = false;
@@ -160,6 +194,9 @@ bool postEnrollment(const String &uid) {
   return doc["ok"] | false;
 }
 
+// setup — a function in this file, not a class method.
+// Runs once at startup.
+
 void setup() {
   Serial.begin(115200);
   delay(200);
@@ -177,6 +214,9 @@ void setup() {
   mfrc522.PCD_Init();
   connectWifi();
 }
+
+// loop — a function in this file, not a class method.
+// Runs over and over while the board is on.
 
 void loop() {
   if (WiFi.status() != WL_CONNECTED) {

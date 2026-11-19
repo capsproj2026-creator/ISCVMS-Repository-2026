@@ -1,0 +1,7 @@
+Internet OCR samples (school ID is your CSPC card)
+
+- cspc-school-id-sample.jpg — your CSPC school ID
+- ph-drivers-license-sample.jpg — ASEAN PH license sample cards
+- ph-or-sample.jpg — Top Gear PH LTO Official Receipt photo
+- ph-cr-sample.jpg — LTO Certificate of Registration sample form
+- ph-plate-sample.jpg — Wikimedia Commons plate AAA 1234 (CC BY 4.0)

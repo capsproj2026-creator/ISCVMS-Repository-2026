@@ -1,4 +1,13 @@
-"""View-only plate scan for the AI Parking Monitor (no occupancy / DB writes)."""
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/monitor_scan.py
+# Mentioned by:
+#   hardware/ai_parking/ai_parking_service.py
+#   hardware/ai_parking/test_monitor_scan.py
+"""View-only plate scan for the AI Parking Monitor (no occupancy / DB writes).
+
+Used by guard “test scan” / zoom crop — does not create citations.
+Maintain with plate_ocr + plate_text; API route: LiveCameraController@testScan.
+"""
 
 from __future__ import annotations
 
@@ -8,6 +17,8 @@ from typing import Any, Optional
 import cv2
 import numpy as np
 
+
+# clamp01 — Clamp01.
 
 def clamp01(value: float) -> float:
     return max(0.0, min(1.0, float(value)))
@@ -39,11 +50,15 @@ def view_to_xyxy(
     return ix1, iy1, ix2, iy2
 
 
+# boxes_intersect — Boxes intersect.
+
 def boxes_intersect(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> bool:
     ax1, ay1, ax2, ay2 = a
     bx1, by1, bx2, by2 = b
     return ax1 < bx2 and ax2 > bx1 and ay1 < by2 and ay2 > by1
 
+
+# encode_crop_jpeg — Encodes the crop jpeg.
 
 def encode_crop_jpeg(crop, *, quality: int = 92, max_side: int = 640) -> Optional[str]:
     if crop is None or getattr(crop, "size", 0) == 0:
@@ -65,6 +80,8 @@ def encode_crop_jpeg(crop, *, quality: int = 92, max_side: int = 640) -> Optiona
     except Exception:
         return None
 
+
+# encode_crop_jpeg_bytes — Encodes the crop jpeg bytes.
 
 def encode_crop_jpeg_bytes(crop, *, quality: int = 88, max_side: int = 320) -> Optional[bytes]:
     if crop is None or getattr(crop, "size", 0) == 0:
@@ -93,6 +110,8 @@ def encode_crop_jpeg_bytes(crop, *, quality: int = 88, max_side: int = 320) -> O
     except Exception:
         return None
 
+
+# enhance_monitor_frame — Enhance monitor frame.
 
 def enhance_monitor_frame(bgr):
     """Light contrast + unsharp for ~20 m lot viewing on the AI overlay stream."""

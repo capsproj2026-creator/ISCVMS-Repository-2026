@@ -1,3 +1,19 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/partials/access-logs-page.blade.php
+Blade view name in PHP: view('partials.access-logs-page')
+Opened or included by:
+  resources/views/admin/access-logs.blade.php
+  resources/views/guard/access-logs.blade.php
+Partials included by this view:
+  partials.shell.page-header  →  resources/views/partials/shell/page-header.blade.php
+
+
+How to follow this screen
+This is the HTML for view('partials.access-logs-page'). It is not a PHP class.
+Opened by resources/views/admin/access-logs.blade.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @include('partials.shell.page-header', [
     'title' => 'Access Logs',
     'subtitle' => 'Monitor all entry and exit activities via RFID access',

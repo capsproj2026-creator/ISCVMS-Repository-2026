@@ -1,4 +1,19 @@
-"""Pretrained YOLOv9 model registry for AI parking (Ultralytics COCO weights)."""
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/yolo_models.py
+# Mentioned by:
+#   hardware/ai_parking/ai_parking_service.py
+#   hardware/ai_parking/diagnose_cam2_plate.py
+#   hardware/ai_parking/download_model.py
+#   hardware/ai_parking/probe_plate_cam.py
+#   hardware/ai_parking/probe_plate_ocr.py
+#   hardware/ai_parking/test_yolo.py
+#   hardware/ai_parking/verify_cam2_ebd814.py
+"""Pretrained YOLOv9 model registry for AI parking (Ultralytics COCO weights).
+
+Install/update weights: .\\scripts\\setup-yolov9.ps1 [-Model yolov9s|c|m|…]
+Select in .env: AI_PARKING_YOLO_MODEL=yolov9s (faster CPU) or yolov9c (default).
+Files land in hardware/ai_parking/models/*.pt — see models/README.md.
+"""
 
 from __future__ import annotations
 
@@ -35,6 +50,8 @@ YOLOV9_VARIANTS: dict[str, dict[str, str]] = {
 }
 
 
+# normalize_model_name — Cleans the model name.
+
 def normalize_model_name(name: str | None) -> str:
     raw = (name or DEFAULT_MODEL).strip().lower()
     if raw.endswith(".pt"):
@@ -45,18 +62,26 @@ def normalize_model_name(name: str | None) -> str:
     return raw
 
 
+# resolve_model_name — Finds the model name.
+
 def resolve_model_name() -> str:
     return normalize_model_name(os.getenv("AI_PARKING_YOLO_MODEL", DEFAULT_MODEL))
 
+
+# model_path — Model path.
 
 def model_path(name: str | None = None) -> Path:
     n = normalize_model_name(name or os.getenv("AI_PARKING_YOLO_MODEL", DEFAULT_MODEL))
     return MODELS_DIR / f"{n}.pt"
 
 
+# resolve_model_path — Finds the model path.
+
 def resolve_model_path() -> Path:
     return model_path(resolve_model_name())
 
+
+# ensure_model — Makes sure the model.
 
 def ensure_model(name: str | None = None, force: bool = False) -> Path:
     """Download pretrained weights if missing."""
@@ -86,6 +111,8 @@ def ensure_model(name: str | None = None, force: bool = False) -> Path:
     print(f"Saved pretrained model to {dest}")
     return dest
 
+
+# list_variants — Lists the variants.
 
 def list_variants() -> str:
     lines = ["Available pretrained YOLOv9 models (COCO):"]

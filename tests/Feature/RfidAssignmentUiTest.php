@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\RfidAssignmentUiTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -11,6 +19,11 @@ class RfidAssignmentUiTest extends TestCase
     /** @var list<User> */
     private array $fixtures = [];
 
+    /**
+     * Class: Tests\Feature\RfidAssignmentUiTest.
+     *
+     * tearDown — Cleans up after this test.
+     */
     protected function tearDown(): void
     {
         foreach ($this->fixtures as $user) {
@@ -21,7 +34,14 @@ class RfidAssignmentUiTest extends TestCase
         parent::tearDown();
     }
 
-    /** One student waiting for a card and one already assigned, so the table and both counters have rows. */
+    /**
+     * Class: Tests\Feature\RfidAssignmentUiTest.
+     *
+     * seedStudents — One student waiting for a card and one already assigned, so the table and
+     * and one already assigned, so the table and both counters have rows.
+     *
+     * both counters have rows.
+     */
     private function seedStudents(): void
     {
         foreach ([null, 'TST'.strtoupper(substr(uniqid(), -7))] as $uid) {
@@ -43,6 +63,11 @@ class RfidAssignmentUiTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\RfidAssignmentUiTest.
+     *
+     * adminOrSkip — Admin Or Skip.
+     */
     private function adminOrSkip(): User
     {
         try {
@@ -62,6 +87,13 @@ class RfidAssignmentUiTest extends TestCase
         return $admin;
     }
 
+    /**
+     * Class: Tests\Feature\RfidAssignmentUiTest
+     * test_rfid_page_shows_filter_cards_without_list_tabs — Test rfid page shows filter cards
+     * without list tabs.
+     *
+     * without list tabs.
+     */
     public function test_rfid_page_shows_filter_cards_without_list_tabs(): void
     {
         $admin = $this->adminOrSkip();
@@ -89,6 +121,13 @@ class RfidAssignmentUiTest extends TestCase
         $this->assertStringContainsString('<th scope="col"', $html);
     }
 
+    /**
+     * Class: Tests\Feature\RfidAssignmentUiTest.
+     *
+     * test_rfid_stats_match_filter_definitions — Test rfid stats match filter definitions.
+     * rfid stats match filter definitions.
+     *
+     */
     public function test_rfid_stats_match_filter_definitions(): void
     {
         $admin = $this->adminOrSkip();
@@ -115,6 +154,13 @@ class RfidAssignmentUiTest extends TestCase
         $this->assertStringContainsString((string) $assigned, $html);
     }
 
+    /**
+     * Class: Tests\Feature\RfidAssignmentUiTest
+     * test_assign_and_deny_actions_still_work_from_redesign — Test assign and deny actions still
+     * work from redesign.
+     *
+     * work from redesign.
+     */
     public function test_assign_and_deny_actions_still_work_from_redesign(): void
     {
         $admin = $this->adminOrSkip();

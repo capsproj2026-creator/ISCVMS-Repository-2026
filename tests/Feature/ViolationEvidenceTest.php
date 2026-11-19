@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\ViolationEvidenceTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -14,6 +22,11 @@ use Tests\TestCase;
 
 class ViolationEvidenceTest extends TestCase
 {
+    /**
+     * Class: Tests\Feature\ViolationEvidenceTest.
+     *
+     * seedUserOrSkip — Fills in the sample user or skip.
+     */
     private function seedUserOrSkip(string $email): User
     {
         try {
@@ -29,6 +42,11 @@ class ViolationEvidenceTest extends TestCase
         return $user;
     }
 
+    /**
+     * Class: Tests\Feature\ViolationEvidenceTest.
+     *
+     * fakeJpegUpload — Fake Jpeg Upload.
+     */
     private function fakeJpegUpload(string $name = 'evidence.jpg'): UploadedFile
     {
         // Minimal valid JPEG (1x1) — avoids requiring PHP GD for UploadedFile::fake()->image().
@@ -42,6 +60,13 @@ class ViolationEvidenceTest extends TestCase
         return new UploadedFile($tmp, $name, 'image/jpeg', null, true);
     }
 
+    /**
+     * Class: Tests\Feature\ViolationEvidenceTest
+     * test_evidence_paths_support_single_and_multiple_photos — Test evidence paths support
+     * single and multiple photos.
+     *
+     * single and multiple photos.
+     */
     public function test_evidence_paths_support_single_and_multiple_photos(): void
     {
         $single = new ViolationLog(['evidence_photo' => 'violation-evidence/a.jpg']);
@@ -61,6 +86,13 @@ class ViolationEvidenceTest extends TestCase
         $this->assertFalse(ViolationEvidence::hasEvidence($empty));
     }
 
+    /**
+     * Class: Tests\Feature\ViolationEvidenceTest
+     * test_guard_can_upload_violation_with_photo_evidence — Test guard can upload violation with
+     * photo evidence.
+     *
+     * photo evidence.
+     */
     public function test_guard_can_upload_violation_with_photo_evidence(): void
     {
         $guard = $this->seedUserOrSkip('guard@my.cspc.edu.ph');
@@ -129,6 +161,13 @@ class ViolationEvidenceTest extends TestCase
         ViolationLog::query()->where('_id', $log->getKey())->delete();
     }
 
+    /**
+     * Class: Tests\Feature\ViolationEvidenceTest test_user_can_view_own_violation_evidence_only
+     * — Test user can view own violation evidence only.
+     *
+     * test_user_can_view_own_violation_evidence_only — Test user can view own violation evidence
+     * only.
+     */
     public function test_user_can_view_own_violation_evidence_only(): void
     {
         $storedPath = 'violation-evidence/auth-test-'.uniqid().'.jpg';
@@ -191,6 +230,13 @@ class ViolationEvidenceTest extends TestCase
         ViolationLog::query()->where('_id', $log->getKey())->delete();
     }
 
+    /**
+     * Class: Tests\Feature\ViolationEvidenceTest
+     * test_portal_pages_include_evidence_viewer_markup — Test portal pages include evidence
+     * viewer markup.
+     *
+     * viewer markup.
+     */
     public function test_portal_pages_include_evidence_viewer_markup(): void
     {
         $admin = $this->seedUserOrSkip('admin@my.cspc.edu.ph');
@@ -203,6 +249,13 @@ class ViolationEvidenceTest extends TestCase
             ->assertSee('No Evidence Available', false);
     }
 
+    /**
+     * Class: Tests\Feature\ViolationEvidenceTest
+     * test_shell_includes_single_sidebar_toggle_and_evidence_modal — Test shell includes single
+     * sidebar toggle and evidence modal.
+     *
+     * sidebar toggle and evidence modal.
+     */
     public function test_shell_includes_single_sidebar_toggle_and_evidence_modal(): void
     {
         $admin = $this->seedUserOrSkip('admin@my.cspc.edu.ph');
@@ -218,6 +271,13 @@ class ViolationEvidenceTest extends TestCase
         $this->assertStringContainsString('id="violation-evidence-modal"', $html);
     }
 
+    /**
+     * Class: Tests\Feature\ViolationEvidenceTest
+     * test_active_violation_types_exclude_over_speeding — Test active violation types exclude
+     * over speeding.
+     *
+     * over speeding.
+     */
     public function test_active_violation_types_exclude_over_speeding(): void
     {
         try {

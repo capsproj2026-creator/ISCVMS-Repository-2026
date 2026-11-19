@@ -1,3 +1,12 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/plate_detector.py
+# Local Python modules used by this file:
+#   hardware/ai_parking/plate_models.py
+# Mentioned by:
+#   hardware/ai_parking/diagnose_cam2_plate.py
+#   hardware/ai_parking/monitor_scan.py
+#   hardware/ai_parking/plate_ocr.py
+#   hardware/ai_parking/verify_cam2_ebd814.py
 """Software plate localization inside a vehicle crop.
 
 Uses an optional YOLO plate model (`models/plate.pt`) when present.
@@ -27,6 +36,8 @@ _yolo = None
 _yolo_tried = False
 
 
+# _load_plate_yolo — Loads the plate yolo.
+
 def _load_plate_yolo():
     global _yolo, _yolo_tried
     if _yolo_tried:
@@ -45,6 +56,8 @@ def _load_plate_yolo():
     return _yolo
 
 
+# plate_contrast_score — Plate contrast score.
+
 def plate_contrast_score(crop) -> float:
     """Higher score = sharper plate-like text contrast."""
     if crop is None or getattr(crop, "size", 0) == 0:
@@ -59,6 +72,8 @@ def plate_contrast_score(crop) -> float:
     ratio_bonus = 1.0 if 1.8 <= ratio <= 6.5 else 0.75
     return (std * 0.55 + min(sharp, 2500.0) * 0.02) * ratio_bonus
 
+
+# deskew_plate — Deskew plate.
 
 def deskew_plate(crop) -> Optional[np.ndarray]:
     """Perspective-correct a slanted plate crop when a quadrilateral is found."""
@@ -122,6 +137,8 @@ def deskew_plate(crop) -> Optional[np.ndarray]:
         return None
     return warped.copy()
 
+
+# detect_plate_crop — Finds the plate crop.
 
 def detect_plate_crop(vehicle_crop, cls_id: int | None = None) -> Optional[np.ndarray]:
     """Return a tighter plate crop, or None to keep the vehicle-band crop.
@@ -218,6 +235,8 @@ def expand_xyxy(
     return nx1, ny1, nx2, ny2
 
 
+# detect_plate_xyxy — Finds the plate xyxy.
+
 def detect_plate_xyxy(vehicle_crop) -> tuple[Optional[tuple[int, int, int, int]], float]:
     """Return (expanded xyxy in vehicle_crop coords, conf) from plate YOLO, or (None, 0)."""
     model = _load_plate_yolo()
@@ -246,6 +265,8 @@ def detect_plate_xyxy(vehicle_crop) -> tuple[Optional[tuple[int, int, int, int]]
     return best_xyxy, best_conf
 
 
+# _detect_yolo — Finds the yolo.
+
 def _detect_yolo(crop):
     xyxy, conf = detect_plate_xyxy(crop)
     if xyxy is None or conf <= 0:
@@ -256,6 +277,8 @@ def _detect_yolo(crop):
         return None
     return best.copy()
 
+
+# _detect_yellow_plate — Finds the yellow plate.
 
 def _detect_yellow_plate(crop) -> Optional[np.ndarray]:
     """Locate yellow PH motorcycle plate regions."""
@@ -294,6 +317,8 @@ def _detect_yellow_plate(crop) -> Optional[np.ndarray]:
         return None
     return best.copy()
 
+
+# _detect_white_plate — Finds the white plate.
 
 def _detect_white_plate(crop) -> Optional[np.ndarray]:
     """Locate white PH car plate regions (black embossed text on white)."""
@@ -335,6 +360,8 @@ def _detect_white_plate(crop) -> Optional[np.ndarray]:
         return None
     return best.copy()
 
+
+# _detect_opencv — Finds the opencv.
 
 def _detect_opencv(crop):
     """Find a bright, wide rectangle typical of PH plates."""

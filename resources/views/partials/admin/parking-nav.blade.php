@@ -1,3 +1,18 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/partials/admin/parking-nav.blade.php
+Blade view name in PHP: view('partials.admin.parking-nav')
+Opened or included by:
+  resources/views/admin/parking-layout.blade.php
+  resources/views/admin/parking-zone-access.blade.php
+  resources/views/partials/parking-management.blade.php
+
+
+How to follow this screen
+This is the HTML for view('partials.admin.parking-nav'). It is not a PHP class.
+Opened by resources/views/admin/parking-layout.blade.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @php
     $current = $active ?? '';
 @endphp

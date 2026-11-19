@@ -1,4 +1,31 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/Admin/UserManagementController.php
+| Class    : App\Http\Controllers\Admin\UserManagementController
+| URLs that call this class (open the route file and find the path):
+|   GET /admin/users → index() | name: admin.users | role: Admin | routes/web.php
+|   GET /admin/users/{id} → show() | name: admin.users.show | role: Admin | routes/web.php
+|   GET /admin/users/{id}/document/{doc} → document() | name: admin.users.document | role: Admin | routes/web.php
+| Views or Blade templates this class opens or includes:
+|   admin.user-management  →  resources/views/admin/user-management.blade.php
+|   admin.view-user  →  resources/views/admin/view-user.blade.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Models\GateLog  →  app/Models/GateLog.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Support\SearchHelper  →  app/Support/SearchHelper.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\Admin\UserManagementController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\Admin;
 
@@ -13,6 +40,13 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class UserManagementController extends Controller
 {
+    /**
+     * Class: App\Http\Controllers\Admin\UserManagementController.
+     *
+     * index — Opens the users page.
+     *
+     * Route: GET /admin/users (admin.users), Admin only.
+     */
     public function index(Request $request): View
     {
         $typeFilter = $request->query('type', 'All');
@@ -85,6 +119,13 @@ class UserManagementController extends Controller
         ]);
     }
 
+    /**
+     * Class: App\Http\Controllers\Admin\UserManagementController.
+     *
+     * show — Opens the users page.
+     *
+     * Route: GET /admin/users/{id} (admin.users.show), Admin only.
+     */
     public function show(Request $request, int $id): View
     {
         $from = $request->query('from', 'users');
@@ -110,7 +151,15 @@ class UserManagementController extends Controller
     }
 
     /**
-     * Stream a registration document only to authenticated admins (not publicly linkable).
+     * Class: App\Http\Controllers\Admin\UserManagementController.
+     *
+     * document — Stream a registration document only to authenticated
+     *
+     * admins (not publicly linkable).
+     *
+     * Route: GET /admin/users/{id}/document/{doc}..
+     *
+     * Used by: web.php, routes/web.php.
      */
     public function document(int $id, string $doc): BinaryFileResponse
     {

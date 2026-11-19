@@ -1,4 +1,18 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Console/Commands/PruneLegacyMongoCollections.php
+| Class    : App\Console\Commands\PruneLegacyMongoCollections
+| Public methods on this class: handle
+|
+|
+| How to follow this file
+| Class: App\Console\Commands\PruneLegacyMongoCollections.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Console\Commands;
 
@@ -19,6 +33,13 @@ class PruneLegacyMongoCollections extends Command
         'offense_sanctions',
     ];
 
+    /**
+     * Class: App\Console\Commands\PruneLegacyMongoCollections.
+     *
+     * handle — Runs before the page.
+     *
+     * Lets the request through, or stops it.
+     */
     public function handle(): int
     {
         $database = DB::connection('mongodb')->getMongoDB();

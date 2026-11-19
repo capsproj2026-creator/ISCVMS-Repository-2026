@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\SystemSecurityTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -12,6 +20,12 @@ class SystemSecurityTest extends TestCase
 
     private ?User $guard = null;
 
+    /**
+     * Class: Tests\Feature\SystemSecurityTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -34,6 +48,13 @@ class SystemSecurityTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\SystemSecurityTest.
+     *
+     * test_guest_cannot_access_protected_portals — Test guest cannot access protected portals.
+     * guest cannot access protected portals.
+     *
+     */
     public function test_guest_cannot_access_protected_portals(): void
     {
         $protected = [
@@ -55,6 +76,13 @@ class SystemSecurityTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\SystemSecurityTest.
+     *
+     * test_cross_role_access_is_denied — Test cross role access is denied.
+     * access is denied.
+     *
+     */
     public function test_cross_role_access_is_denied(): void
     {
         $this->actingAs($this->admin)
@@ -68,6 +96,13 @@ class SystemSecurityTest extends TestCase
             ->assertRedirect(route('guard.dashboard'));
     }
 
+    /**
+     * Class: Tests\Feature\SystemSecurityTest.
+     *
+     * test_guard_cannot_modify_zone_access — Test guard cannot modify zone access.
+     * cannot modify zone access.
+     *
+     */
     public function test_guard_cannot_modify_zone_access(): void
     {
         $zone = ParkingArea::query()->first();
@@ -87,6 +122,13 @@ class SystemSecurityTest extends TestCase
             ->assertRedirect(route('guard.dashboard'));
     }
 
+    /**
+     * Class: Tests\Feature\SystemSecurityTest
+     * test_zone_access_rejects_visible_zone_without_roles — Test zone access rejects visible
+     * zone without roles.
+     *
+     * zone without roles.
+     */
     public function test_zone_access_rejects_visible_zone_without_roles(): void
     {
         $zone = ParkingArea::query()->first();
@@ -104,6 +146,13 @@ class SystemSecurityTest extends TestCase
             ->assertSessionHasErrors("zone_{$zone->id}");
     }
 
+    /**
+     * Class: Tests\Feature\SystemSecurityTest
+     * test_zone_access_page_does_not_show_user_assignment — Test zone access page does not show
+     * user assignment.
+     *
+     * user assignment.
+     */
     public function test_zone_access_page_does_not_show_user_assignment(): void
     {
         $html = $this->actingAs($this->admin)
@@ -115,13 +164,20 @@ class SystemSecurityTest extends TestCase
         $this->assertStringNotContainsString('assignments[', $html);
     }
 
+    /**
+     * Class: Tests\Feature\SystemSecurityTest
+     * test_unverified_user_is_sent_to_verification_notice — Test unverified user is sent to
+     * verification notice.
+     *
+     * verification notice.
+     */
     public function test_unverified_user_is_sent_to_verification_notice(): void
     {
         $this->guard->update(['email_verified_at' => null]);
 
         $this->post(route('login'), [
             'email' => 'guard@my.cspc.edu.ph',
-            'password' => 'password123',
+            'password' => 'CSPCcapstone_12',
         ])
             ->assertRedirect(route('verification.notice'));
 
@@ -133,6 +189,13 @@ class SystemSecurityTest extends TestCase
         $this->guard->update(['email_verified_at' => now()]);
     }
 
+    /**
+     * Class: Tests\Feature\SystemSecurityTest.
+     *
+     * test_pending_user_cannot_access_portal — Test pending user cannot access portal.
+     * pending user cannot access portal.
+     *
+     */
     public function test_pending_user_cannot_access_portal(): void
     {
         $originalStatus = $this->guard->status;
@@ -145,6 +208,13 @@ class SystemSecurityTest extends TestCase
         $this->guard->update(['status' => $originalStatus]);
     }
 
+    /**
+     * Class: Tests\Feature\SystemSecurityTest test_admin_post_routes_require_authentication —
+     * Test admin post routes require authentication.
+     *
+     * test_admin_post_routes_require_authentication — Test admin post routes require
+     * authentication.
+     */
     public function test_admin_post_routes_require_authentication(): void
     {
         $this->post(route('admin.settings.general'), ['descriptions' => [1 => 'test']])
@@ -154,12 +224,26 @@ class SystemSecurityTest extends TestCase
             ->assertRedirect(route('login'));
     }
 
+    /**
+     * Class: Tests\Feature\SystemSecurityTest.
+     *
+     * test_login_rejects_empty_credentials — Test login rejects empty credentials.
+     * rejects empty credentials.
+     *
+     */
     public function test_login_rejects_empty_credentials(): void
     {
         $this->post(route('login'), [])
             ->assertSessionHasErrors(['email', 'password']);
     }
 
+    /**
+     * Class: Tests\Feature\SystemSecurityTest.
+     *
+     * test_login_rejects_invalid_email_format — Test login rejects invalid email format.
+     * login rejects invalid email format.
+     *
+     */
     public function test_login_rejects_invalid_email_format(): void
     {
         $this->post(route('login'), [
@@ -168,6 +252,13 @@ class SystemSecurityTest extends TestCase
         ])->assertSessionHasErrors(['email']);
     }
 
+    /**
+     * Class: Tests\Feature\SystemSecurityTest
+     * test_profile_update_cannot_escalate_role_or_gate_access — Test profile update cannot
+     * escalate role or gate access.
+     *
+     * escalate role or gate access.
+     */
     public function test_profile_update_cannot_escalate_role_or_gate_access(): void
     {
         $student = User::query()
@@ -210,6 +301,13 @@ class SystemSecurityTest extends TestCase
         $this->assertSame($originalRfid, (string) ($student->rfid_uid ?? ''));
     }
 
+    /**
+     * Class: Tests\Feature\SystemSecurityTest
+     * test_student_cannot_fetch_guard_violation_evidence_route — Test student cannot fetch guard
+     * violation evidence route.
+     *
+     * violation evidence route.
+     */
     public function test_student_cannot_fetch_guard_violation_evidence_route(): void
     {
         $student = User::query()
@@ -235,6 +333,13 @@ class SystemSecurityTest extends TestCase
             ->assertRedirect(route('user.dashboard'));
     }
 
+    /**
+     * Class: Tests\Feature\SystemSecurityTest
+     * test_user_cannot_mark_another_users_notification_read — Test user cannot mark another
+     * users notification read.
+     *
+     * users notification read.
+     */
     public function test_user_cannot_mark_another_users_notification_read(): void
     {
         $owner = User::query()

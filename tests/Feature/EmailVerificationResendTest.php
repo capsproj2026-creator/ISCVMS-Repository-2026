@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\EmailVerificationResendTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -13,6 +21,11 @@ class EmailVerificationResendTest extends TestCase
     /** @var list<string> */
     private array $emails = [];
 
+    /**
+     * Class: Tests\Feature\EmailVerificationResendTest.
+     *
+     * tearDown — Cleans up after this test.
+     */
     protected function tearDown(): void
     {
         foreach ($this->emails as $email) {
@@ -25,6 +38,12 @@ class EmailVerificationResendTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Class: Tests\Feature\EmailVerificationResendTest.
+     *
+     * makeUser — Makes the user.
+     *
+     */
     private function makeUser(bool $verified): User
     {
         $email = 'verify.'.uniqid().'@my.cspc.edu.ph';
@@ -44,6 +63,11 @@ class EmailVerificationResendTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\EmailVerificationResendTest.
+     *
+     * postResend — Post Resend.
+     */
     private function postResend(string $email)
     {
         return $this->from(route('verification.resend'))
@@ -51,6 +75,12 @@ class EmailVerificationResendTest extends TestCase
             ->post(route('verification.resend.send'), ['email' => $email, '_token' => 'test-token']);
     }
 
+    /**
+     * Class: Tests\Feature\EmailVerificationResendTest test_login_page_links_to_resend_page —
+     * Test login page links to resend page.
+     *
+     * test_login_page_links_to_resend_page — Test login page links to resend page.
+     */
     public function test_login_page_links_to_resend_page(): void
     {
         $this->get(route('login'))
@@ -63,6 +93,13 @@ class EmailVerificationResendTest extends TestCase
             ->assertSee('Verify your email', false);
     }
 
+    /**
+     * Class: Tests\Feature\EmailVerificationResendTest
+     * test_unknown_email_sends_nothing_but_answers_the_same — Test unknown email sends nothing
+     * but answers the same.
+     *
+     * but answers the same.
+     */
     public function test_unknown_email_sends_nothing_but_answers_the_same(): void
     {
         Notification::fake();
@@ -74,6 +111,12 @@ class EmailVerificationResendTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    /**
+     * Class: Tests\Feature\EmailVerificationResendTest test_unverified_user_gets_a_new_link —
+     * Test unverified user gets a new link.
+     *
+     * test_unverified_user_gets_a_new_link — Test unverified user gets a new link.
+     */
     public function test_unverified_user_gets_a_new_link(): void
     {
         Notification::fake();
@@ -86,6 +129,12 @@ class EmailVerificationResendTest extends TestCase
         Notification::assertSentTo($user, VerifyEmail::class);
     }
 
+    /**
+     * Class: Tests\Feature\EmailVerificationResendTest test_verified_user_is_not_emailed_again —
+     * Test verified user is not emailed again.
+     *
+     * test_verified_user_is_not_emailed_again — Test verified user is not emailed again.
+     */
     public function test_verified_user_is_not_emailed_again(): void
     {
         Notification::fake();
@@ -96,6 +145,12 @@ class EmailVerificationResendTest extends TestCase
         Notification::assertNotSentTo($user, VerifyEmail::class);
     }
 
+    /**
+     * Class: Tests\Feature\EmailVerificationResendTest
+     * test_emailed_link_verifies_after_signing_in — Test emailed link verifies after signing in.
+     *
+     * Returns true.
+     */
     public function test_emailed_link_verifies_after_signing_in(): void
     {
         Notification::fake();

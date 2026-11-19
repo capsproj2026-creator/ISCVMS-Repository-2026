@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "calibrated": true,
+  "calibrated": false,
   "image_width": 2560,
   "image_height": 1440,
   "snapshot": "snapshot_acad1.jpg",
@@ -10,120 +10,31 @@
       "id": "AC-1",
       "type": "slot",
       "label": "AC-1",
-      "points": [
-        [
-          732,
-          1110
-        ],
-        [
-          404,
-          1332
-        ],
-        [
-          652,
-          1350
-        ],
-        [
-          914,
-          1116
-        ]
-      ]
+      "points": []
     },
     {
       "id": "AC-2",
       "type": "slot",
       "label": "AC-2",
-      "points": [
-        [
-          956,
-          1106
-        ],
-        [
-          694,
-          1350
-        ],
-        [
-          982,
-          1342
-        ],
-        [
-          1160,
-          1094
-        ]
-      ]
+      "points": []
     },
     {
       "id": "AC-3",
       "type": "slot",
       "label": "AC-3",
-      "points": [
-        [
-          1200,
-          1100
-        ],
-        [
-          1018,
-          1352
-        ],
-        [
-          1310,
-          1332
-        ],
-        [
-          1416,
-          1076
-        ]
-      ]
+      "points": []
     },
     {
       "id": "AC-4",
       "type": "slot",
       "label": "AC-4",
-      "points": [
-        [
-          1454,
-          1078
-        ],
-        [
-          1368,
-          1314
-        ],
-        [
-          1634,
-          1296
-        ],
-        [
-          1654,
-          1054
-        ]
-      ]
+      "points": []
     },
     {
       "id": "AC-5",
       "type": "slot",
       "label": "AC-5",
-      "points": [
-        [
-          1696,
-          1046
-        ],
-        [
-          1680,
-          1282
-        ],
-        [
-          1940,
-          1244
-        ],
-        [
-          1890,
-          1054
-        ],
-        [
-          1860,
-          1022
-        ]
-      ]
+      "points": []
     },
     {
       "id": "AC-6",
@@ -169,5 +80,5 @@
     }
   ],
   "calibration_source": "live_main_rtsp",
-  "camera_id": "CAM-1"
+  "camera_id": "CAM-3"
 }

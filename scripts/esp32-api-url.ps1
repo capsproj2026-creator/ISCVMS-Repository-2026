@@ -1,3 +1,7 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : scripts/esp32-api-url.ps1
+# Type: script outside the website (run in a terminal, not in the browser).
+# The web app lives in app/ and routes/. Camera and RFID hardware live in hardware/.
 #Requires -Version 5.1
 <#
 .SYNOPSIS
@@ -120,8 +124,10 @@ if ($config -match '#define\s+API_PORT\s+(\d+)') {
 if ($config -match '#define\s+API_HOST\s+"(.+)"') {
     $currentHost = $Matches[1]
     Write-Host "Current API_HOST: $currentHost" -ForegroundColor Cyan
-    if ($currentHost -eq "www.iscvms.com" -or $currentPort -eq 443) {
-        Write-Host "  Public site over HTTPS. Re-flash Entry and Exit so the boards use this host." -ForegroundColor Green
+    if ($currentHost -eq "iscvms.com" -and $currentPort -eq 443) {
+        Write-Host "  Public site https://iscvms.com. Re-flash Entry and Exit so the boards use this host." -ForegroundColor Green
+    } elseif ($currentHost -eq "www.iscvms.com") {
+        Write-Host "  www.iscvms.com redirects and drops POST requests. Set API_HOST to iscvms.com and re-flash." -ForegroundColor Red
     } elseif ($currentHost -ne $ip) {
         Write-Host "  MISMATCH - ESP32 cannot reach PC (wrong network IP). Run with -UpdateConfig" -ForegroundColor Red
     } else {

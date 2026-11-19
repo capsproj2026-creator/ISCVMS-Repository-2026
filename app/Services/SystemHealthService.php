@@ -1,28 +1,54 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/SystemHealthService.php
+| Class    : App\Services\SystemHealthService
+| Other files that mention this class (2 of 2):
+|   app/Http/Controllers/Admin/SettingsController.php
+|   app/Http/Controllers/Admin/SystemHealthController.php
+| Public methods on this class: snapshot
+|
+|
+| How to follow this file
+| Class: App\Services\SystemHealthService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
 use Illuminate\Support\Facades\DB;
 
 /**
- * Admin-facing system health probes for ISCVMS turnover.
+ * succeeds — never because a URL is configured.
  *
- * Only reports Online when a live check succeeds — never because a URL is configured.
- * Does not expose tokens, passwords, or full database DSNs.
+ * Admin-facing system health probes for ISCVMS turnover. Only reports Online when a live
+ * check . Does not expose tokens, passwords, or full database DSNs.
  */
 class SystemHealthService
 {
+    /**
+     * Class: App\Services\SystemHealthService.
+     *
+     * __construct — Sets up a new SystemHealthService object with the values passed in.
+     */
     public function __construct(
         private readonly AiParkingHealthService $aiHealth,
         private readonly AiCameraRegistry $cameras,
     ) {}
 
     /**
-     * @return array{
-     *   checked_at: string,
-     *   components: list<array{id: string, label: string, status: string, detail: string}>,
-     *   cameras: list<array{id: string, name: string, status: string, detail: string}>
-     * }
+     * Class: App\Services\SystemHealthService.
+     *
+     * snapshot — @return array{ checked_at: string, components: list<array{id: string,.
+     * components: list<array{id: string,.
+     *
+     * Label: string, status: string, detail: string}>, cameras: list<array{id: string, name:
+     * string, status: string, detail: string}> }.
+     *
+     * Used by: SettingsController.php, SystemHealthController.php.
      */
     public function snapshot(): array
     {
@@ -42,7 +68,11 @@ class SystemHealthService
     }
 
     /**
-     * @return array{id: string, label: string, status: string, detail: string}
+     * Class: App\Services\SystemHealthService.
+     *
+     * probeWeb — @return array{id: string, label: string, status: string, detail: string}.
+     * string, status: string, detail: string}.
+     *
      */
     private function probeWeb(): array
     {
@@ -55,7 +85,12 @@ class SystemHealthService
     }
 
     /**
-     * @return array{id: string, label: string, status: string, detail: string}
+     * Class: App\Services\SystemHealthService.
+     *
+     * probeDatabase — @return array{id: string, label: string, status: string, detail:.
+     * string, status: string, detail:.
+     *
+     * String}.
      */
     private function probeDatabase(): array
     {
@@ -92,7 +127,12 @@ class SystemHealthService
     }
 
     /**
-     * @return array{id: string, label: string, status: string, detail: string}
+     * Class: App\Services\SystemHealthService.
+     *
+     * probeStorage — @return array{id: string, label: string, status: string, detail:.
+     * string, status: string, detail:.
+     *
+     * String}.
      */
     private function probeStorage(): array
     {
@@ -134,7 +174,12 @@ class SystemHealthService
     }
 
     /**
-     * @return array{id: string, label: string, status: string, detail: string}
+     * Class: App\Services\SystemHealthService.
+     *
+     * probeReverb — @return array{id: string, label: string, status: string, detail:.
+     * string, status: string, detail:.
+     *
+     * String}.
      */
     private function probeReverb(): array
     {
@@ -167,7 +212,12 @@ class SystemHealthService
     }
 
     /**
-     * @return array{id: string, label: string, status: string, detail: string}
+     * Class: App\Services\SystemHealthService.
+     *
+     * probeAiService — @return array{id: string, label: string, status: string, detail:.
+     * string, status: string, detail:.
+     *
+     * String}.
      */
     private function probeAiService(): array
     {
@@ -203,7 +253,12 @@ class SystemHealthService
     }
 
     /**
-     * @return list<array{id: string, name: string, status: string, detail: string}>
+     * Class: App\Services\SystemHealthService.
+     *
+     * probeCameras — @return list<array{id: string, name: string, status: string, detail:.
+     * name: string, status: string, detail:.
+     *
+     * String}>.
      */
     private function probeCameras(): array
     {
@@ -250,6 +305,11 @@ class SystemHealthService
         return $rows;
     }
 
+    /**
+     * Class: App\Services\SystemHealthService.
+     *
+     * safeMessage — Safe Message.
+     */
     private function safeMessage(string $message): string
     {
         $message = preg_replace('/mongodb(\+srv)?:\/\/[^\s]+/i', 'mongodb://***', $message) ?? $message;

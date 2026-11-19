@@ -1,4 +1,27 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Providers/AppServiceProvider.php
+| Class    : App\Providers\AppServiceProvider
+| Other project classes used by this file:
+|   App\Models\GateLog  →  app/Models/GateLog.php
+|   App\Models\Notification  →  app/Models/Notification.php
+|   App\Models\UserRole  →  app/Models/UserRole.php
+|   App\Observers\GateLogObserver  →  app/Observers/GateLogObserver.php
+|   App\Services\NavigationService  →  app/Services/NavigationService.php
+|   App\Services\SystemSettingService  →  app/Services/SystemSettingService.php
+|   App\Support\AppDateTime  →  app/Support/AppDateTime.php
+|   App\Support\MongoConnection  →  app/Support/MongoConnection.php
+| Public methods on this class: register, boot
+|
+|
+| How to follow this file
+| Class: App\Providers\AppServiceProvider.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Providers;
 
@@ -25,7 +48,10 @@ use Throwable;
 class AppServiceProvider extends ServiceProvider
 {
     /**
-     * Register any application services.
+     * Class: App\Providers\AppServiceProvider.
+     *
+     * register — Register any application services.
+     *
      */
     public function register(): void
     {
@@ -33,7 +59,10 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Bootstrap any application services.
+     * Class: App\Providers\AppServiceProvider.
+     *
+     * boot — Bootstrap any application services.
+     *
      */
     public function boot(): void
     {
@@ -158,6 +187,12 @@ class AppServiceProvider extends ServiceProvider
         });
     }
 
+    /**
+     * Class: App\Providers\AppServiceProvider.
+     *
+     * ensureVpafRole — Makes sure the vpaf role.
+     *
+     */
     private function ensureVpafRole(): void
     {
         try {
@@ -175,6 +210,12 @@ class AppServiceProvider extends ServiceProvider
         }
     }
 
+    /**
+     * Class: App\Providers\AppServiceProvider.
+     *
+     * configureApplicationTimezone — Configure Application Timezone.
+     * application timezone.
+     */
     private function configureApplicationTimezone(): void
     {
         $timezone = AppDateTime::DEFAULT_TIMEZONE;

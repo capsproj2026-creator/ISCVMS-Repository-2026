@@ -4,8 +4,10 @@ Self-contained sketches ready to open in **Arduino IDE 2.x**.
 
 | Folder | Sketch | Board role |
 |--------|--------|------------|
-| [Entry/](Entry/) | `Entry.ino` | `GATE-IN-1` — RC522 + **servo GPIO 14** |
-| [Exit/](Exit/) | `Exit.ino` | `GATE-OUT-1` — RC522 only, **no servo** |
+| [Entry/](Entry/) | `Entry.ino` | `GATE-IN-1` — RC522 + **BTS7960** (RPWM 33 / LPWM 32) |
+| [Exit/](Exit/) | `Exit.ino` | `GATE-OUT-1` — RC522 only, **no actuator** |
+
+Campus overview: [`../README.md`](../README.md) · Wiring: `docs/Entry-Gate-Wiring.docx`
 
 Each folder contains:
 
@@ -19,7 +21,7 @@ Each folder contains:
 1. Copy `rfid_gate_config.example.h` → `rfid_gate_config.h` in **both** folders (or run `sync-arduino.bat` from project root).
 2. Set `WIFI_SSID`, `WIFI_PASSWORD`, `API_HOST` (PC IP on same network), `RFID_API_TOKEN` (match Laravel `.env`).
 3. Install libraries: **MFRC522**, **ArduinoJson**, **ESP32Servo** (Entry only).
-4. Flash **Entry.ino** to the ESP32 with the servo; flash **Exit.ino** to the other ESP32.
+4. Flash **Entry.ino** to the ESP32 with RC522 + BTS7960; flash **Exit.ino** to the RFID-only ESP32.
 
 ## Sync to OneDrive (Arduino sketchbook)
 

@@ -1,4 +1,25 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Models/OvernightParkingRequest.php
+| Class    : App\Models\OvernightParkingRequest
+| Other files that mention this class (6 of 6):
+|   app/Http/Controllers/OvernightParkingController.php
+|   app/Http/Controllers/User/OvernightParkingController.php
+|   app/Services/OvernightParkingService.php
+|   resources/views/overnight/index.blade.php
+|   resources/views/user/overnight-parking.blade.php
+|   tests/Feature/ParkingPolicyWorkflowTest.php
+| Public methods on this class: user, coversNight, nightsLabel
+|
+|
+| How to follow this file
+| Class: App\Models\OvernightParkingRequest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Models;
 
@@ -38,6 +59,11 @@ class OvernightParkingRequest extends MongoModel
         'created_at',
     ];
 
+    /**
+     * Class: App\Models\OvernightParkingRequest.
+     *
+     * casts — Tells Laravel how to read these saved fields.
+     */
     protected function casts(): array
     {
         return [
@@ -49,16 +75,37 @@ class OvernightParkingRequest extends MongoModel
         ];
     }
 
+    /**
+     * Class: App\Models\OvernightParkingRequest.
+     *
+     * user — Links this record to its User.
+     *
+     * Use it when you need that related record.
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Class: App\Models\OvernightParkingRequest.
+     *
+     * coversNight — Covers night.
+     *
+     * Used by: OvernightParkingService.php, index.blade.php.
+     */
     public function coversNight(string $night): bool
     {
         return (string) $this->first_night <= $night && $night <= (string) $this->last_night;
     }
 
+    /**
+     * Class: App\Models\OvernightParkingRequest.
+     *
+     * nightsLabel — Nights label.
+     *
+     * Used by: OvernightParkingController.php, index.blade.php, overnight-parking.blade.php.
+     */
     public function nightsLabel(): string
     {
         $first = ph_date($this->first_night, 'M j, Y');

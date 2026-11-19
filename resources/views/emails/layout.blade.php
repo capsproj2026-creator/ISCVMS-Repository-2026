@@ -1,4 +1,20 @@
 {{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/emails/layout.blade.php
+Blade view name in PHP: view('emails.layout')
+Opened or included by:
+  resources/views/emails/password-reset.blade.php
+  resources/views/emails/registration_status.blade.php
+  resources/views/emails/violation.blade.php
+  resources/views/emails/visitor_pre_register.blade.php
+
+
+How to follow this screen
+This is the HTML for view('emails.layout'). It is not a PHP class.
+Opened by resources/views/emails/password-reset.blade.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
+{{--
     Shared email layout for Smart Campus VMS.
     Email clients work best with inline CSS (style="" attributes), not external stylesheets.
 --}}

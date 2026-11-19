@@ -849,7 +849,7 @@ def fig_dfd_level0():
     ]
     right_flows = [
         ("Approvals and settings", "Reports and logs"),
-        ("Commands and reports", "Live status, alerts"),
+        ("Commands and clip requests", "Status, alerts, clips"),
         ("Occupancy, detections", "Slot and plate status"),
     ]
 
@@ -866,8 +866,8 @@ def fig_dfd_level0():
             jobs.append(((circle_x(ccx, ccy, radius, y_out, "right"), y_out), (right_x, y_out)))
         return jobs
 
-    store_w, store_h = 280, 64
-    store_gap = 28
+    store_w, store_h = 248, 64
+    store_gap = 18
     stores = [
         ("D1", "Users"),
         ("D2", "Vehicles"),
@@ -877,13 +877,14 @@ def fig_dfd_level0():
         ("D6", "Notifications"),
         ("D7", "Parking"),
         ("D8", "Reports"),
+        ("D9", "Clips"),
     ]
     total_w = len(stores) * store_w + (len(stores) - 1) * store_gap
     store_left0 = (width - total_w) / 2
     store_top = ccy + radius + 230
     store_centers = [store_left0 + i * (store_w + store_gap) + store_w / 2 for i in range(len(stores))]
     dep_pts = []
-    for dx in (-126, -90, -54, -18, 18, 54, 90, 126):
+    for dx in (-176, -132, -88, -44, 0, 44, 88, 132, 176):
         dy = math.sqrt(radius * radius - dx * dx)
         dep_pts.append((ccx + dx, ccy + dy))
     channels = [store_top - 36 - (len(stores) - 1 - i) * 22 for i in range(len(stores))]
@@ -960,6 +961,327 @@ def fig_dfd_level0():
     ))
     DIAG_DIR.mkdir(parents=True, exist_ok=True)
     path = DIAG_DIR / "fig15_dfd_level0.png"
+    final.save(path, "PNG", dpi=(200, 200))
+    return path
+
+
+def fig_dfd_level1():
+    """Level 1 explodes process 0 into the six processes that balance Level 0.
+
+    External flows match Level 0. Data stores D1–D9 are the same collections.
+    """
+    scale = 2
+    width, height = 3600, 1960
+    img = Image.new("RGB", (width * scale, height * scale), WHITE)
+    d = ImageDraw.Draw(img)
+
+    def px(x, y):
+        return (x * scale, y * scale)
+
+    def fnt(size, bold=False):
+        return font(size * scale, bold)
+
+    f_ent = fnt(24, True)
+    f_flow = fnt(18)
+    f_num = fnt(26, True)
+    f_proc = fnt(18, True)
+    f_id = fnt(20, True)
+    f_store = fnt(20, True)
+    f_cap = fnt(28, True)
+
+    def text_at(x, y, text, face, anchor="lm"):
+        d.text(
+            px(x, y),
+            text,
+            fill=(0, 0, 0),
+            font=face,
+            anchor=anchor,
+            stroke_width=4 * scale,
+            stroke_fill=WHITE,
+        )
+
+    def text_width(text, face):
+        box = d.textbbox((0, 0), text, font=face)
+        return (box[2] - box[0]) / scale
+
+    def draw_arrow(start, end, width_px=3, head=16):
+        x1, y1 = start
+        x2, y2 = end
+        dx, dy = x2 - x1, y2 - y1
+        dist = math.hypot(dx, dy)
+        if dist < 1:
+            return
+        ux, uy = dx / dist, dy / dist
+        bx, by = x2 - ux * head, y2 - uy * head
+        d.line([px(x1, y1), px(bx, by)], fill=(0, 0, 0), width=width_px * scale)
+        pxu, pyu = -uy, ux
+        hw = head * 0.55
+        d.polygon(
+            [px(x2, y2), px(bx + pxu * hw, by + pyu * hw), px(bx - pxu * hw, by - pyu * hw)],
+            fill=(0, 0, 0),
+        )
+
+    def ortho(points, width_px=3, head=16):
+        if len(points) < 2:
+            return
+        xe, ye = points[-1]
+        xb, yb = points[-2]
+        dx, dy = xe - xb, ye - yb
+        dist = math.hypot(dx, dy) or 1
+        ux, uy = dx / dist, dy / dist
+        base = (xe - ux * head, ye - uy * head)
+        path = [*points[:-1], base]
+        d.line([px(x, y) for x, y in path], fill=(0, 0, 0), width=width_px * scale)
+        pxu, pyu = -uy, ux
+        hw = head * 0.55
+        d.polygon(
+            [px(xe, ye), px(base[0] + pxu * hw, base[1] + pyu * hw), px(base[0] - pxu * hw, base[1] - pyu * hw)],
+            fill=(0, 0, 0),
+        )
+
+    def circle_point(cx, cy, radius, y, side):
+        disc = max(radius * radius - (y - cy) ** 2, 0)
+        dx = math.sqrt(disc)
+        return (cx - dx, y) if side == "left" else (cx + dx, y)
+
+    def circle_top(cx, cy, radius, x):
+        disc = max(radius * radius - (x - cx) ** 2, 0)
+        return (x, cy - math.sqrt(disc))
+
+    def circle_bottom(cx, cy, radius, x):
+        disc = max(radius * radius - (x - cx) ** 2, 0)
+        return (x, cy + math.sqrt(disc))
+
+    radius = 128
+    processes = {
+        "1.0": (780, 430, "1.0", ("Register and", "approve")),
+        "2.0": (1680, 430, "2.0", ("Authorize", "gate access")),
+        "3.0": (2680, 430, "3.0", ("Manage", "visitors")),
+        "6.0": (780, 1040, "6.0", ("Notify and", "report")),
+        "5.0": (1680, 1040, "5.0", ("Record", "violations")),
+        "4.0": (2680, 1040, "4.0", ("Monitor parking", "and clips")),
+    }
+
+    ent_w, ent_h = 300, 78
+    # Top entities sit above processes 1.0, 2.0, and 3.0.
+    top_entities = [
+        ("Student/Staff", 780),
+        ("ESP32 Gate", 1680),
+        ("Visitor", 2680),
+    ]
+    top_y = 36
+    # Side entities.
+    admin = (40, 430 - ent_h / 2)
+    guard = (width - 40 - ent_w, 430 - ent_h / 2)
+    camera = (width - 40 - ent_w, 1040 - ent_h / 2)
+
+    def draw_entity(x, y, name):
+        d.rectangle([px(x, y), px(x + ent_w, y + ent_h)], fill=WHITE, outline=(0, 0, 0), width=3 * scale)
+        text_at(x + ent_w / 2, y + ent_h / 2, name, f_ent, "mm")
+
+    def draw_process(cx, cy, num, lines):
+        d.ellipse(
+            [px(cx - radius, cy - radius), px(cx + radius, cy + radius)],
+            fill=WHITE,
+            outline=(0, 0, 0),
+            width=4 * scale,
+        )
+        text_at(cx, cy - 30, num, f_num, "mm")
+        text_at(cx, cy + 4, lines[0], f_proc, "mm")
+        text_at(cx, cy + 28, lines[1], f_proc, "mm")
+
+    def draw_store(x, y, w, h, did, name):
+        id_w = 48
+        d.rectangle([px(x, y), px(x + w, y + h)], fill=WHITE)
+        d.line([px(x, y), px(x + w, y)], fill=(0, 0, 0), width=3 * scale)
+        d.line([px(x, y + h), px(x + w, y + h)], fill=(0, 0, 0), width=3 * scale)
+        d.line([px(x, y), px(x, y + h)], fill=(0, 0, 0), width=3 * scale)
+        d.line([px(x + id_w, y), px(x + id_w, y + h)], fill=(0, 0, 0), width=3 * scale)
+        text_at(x + id_w / 2, y + h / 2, did, f_id, "mm")
+        text_at(x + id_w + (w - id_w) / 2, y + h / 2, name, f_store, "mm")
+
+    for name, cx in top_entities:
+        draw_entity(cx - ent_w / 2, top_y, name)
+    draw_entity(*admin, "Admin")
+    draw_entity(*guard, "Guard")
+    draw_entity(*camera, "AI Camera")
+    for cx, cy, num, lines in processes.values():
+        draw_process(cx, cy, num, lines)
+
+    # External pairs: (inbound label, outbound label). Offset keeps the two heads apart.
+    gap = 16
+
+    def v_pair(x, y_from, y_to, inbound, outbound, inward_down=True):
+        """Two vertical arrows between an entity and a process."""
+        x_in, x_out = x - gap, x + gap
+        if inward_down:
+            draw_arrow((x_in, y_from), (x_in, y_to))
+            draw_arrow((x_out, y_to), (x_out, y_from))
+            text_at(x_in - 10, (y_from + y_to) / 2, inbound, f_flow, "rm")
+            text_at(x_out + 10, (y_from + y_to) / 2, outbound, f_flow, "lm")
+        else:
+            draw_arrow((x_in, y_to), (x_in, y_from))
+            draw_arrow((x_out, y_from), (x_out, y_to))
+
+    def h_pair(y, x_from, x_to, inbound, outbound, inward_right=True):
+        y_in, y_out = y - gap, y + gap
+        if inward_right:
+            draw_arrow((x_from, y_in), (x_to, y_in))
+            draw_arrow((x_to, y_out), (x_from, y_out))
+            text_at((x_from + x_to) / 2, y_in - 16, inbound, f_flow, "mm")
+            text_at((x_from + x_to) / 2, y_out + 16, outbound, f_flow, "mm")
+        else:
+            draw_arrow((x_to, y_in), (x_from, y_in))
+            draw_arrow((x_from, y_out), (x_to, y_out))
+            text_at((x_from + x_to) / 2, y_in - 16, inbound, f_flow, "mm")
+            text_at((x_from + x_to) / 2, y_out + 16, outbound, f_flow, "mm")
+
+    # Student/Staff ↔ 1.0
+    p1 = processes["1.0"]
+    ent_bottom = top_y + ent_h
+    proc_top = circle_top(p1[0], p1[1], radius, p1[0])[1]
+    v_pair(p1[0], ent_bottom, proc_top, "Vehicle registration", "Status and history")
+
+    # ESP32 ↔ 2.0
+    p2 = processes["2.0"]
+    proc_top = circle_top(p2[0], p2[1], radius, p2[0])[1]
+    v_pair(p2[0], ent_bottom, proc_top, "RFID scan, heartbeat", "Gate decision")
+
+    # Visitor ↔ 3.0
+    p3 = processes["3.0"]
+    proc_top = circle_top(p3[0], p3[1], radius, p3[0])[1]
+    v_pair(p3[0], ent_bottom, proc_top, "Registration details", "Access status")
+
+    # Admin → 1.0 approvals, and Admin ↔ 6.0 reports. No return flow from 1.0:
+    # reports are the only Level 0 output to Admin.
+    p6 = processes["6.0"]
+    admin_right = admin[0] + ent_w
+    admin_cy = admin[1] + ent_h / 2
+    left_1 = circle_point(p1[0], p1[1], radius, admin_cy, "left")
+    draw_arrow((admin_right, admin_cy), left_1)
+    text_at((admin_right + left_1[0]) / 2, admin_cy - 16, "Approvals and settings", f_flow, "mm")
+    # Report request and reports travel the left margin into the side of 6.0,
+    # leaving the space under 6.0 for its data stores.
+    admin_bottom = admin[1] + ent_h
+    side_x_in, side_x_out = admin[0] + 28, admin[0] + 64
+    left_6_in = circle_point(p6[0], p6[1], radius, p6[1] - 18, "left")
+    left_6_out = circle_point(p6[0], p6[1], radius, p6[1] + 18, "left")
+    ortho([(side_x_in, admin_bottom), (side_x_in, left_6_in[1]), left_6_in])
+    text_at(side_x_in + 10, (admin_bottom + left_6_in[1]) / 2, "Report request", f_flow, "lm")
+    ortho([left_6_out, (side_x_out, left_6_out[1]), (side_x_out, admin_bottom)])
+    text_at(side_x_out + 10, admin_bottom + 36, "Reports and logs", f_flow, "lm")
+
+    # Guard ↔ 3.0 visitors, and guard requests into 4.0 / 5.0
+    p4 = processes["4.0"]
+    p5 = processes["5.0"]
+    guard_left = guard[0]
+    guard_cy = guard[1] + ent_h / 2
+    right_3 = circle_point(p3[0], p3[1], radius, guard_cy - gap, "right")
+    h_pair(guard_cy, right_3[0], guard_left, "Visitor commands", "Visitor status", inward_right=False)
+
+    # Other Guard flows leave the bottom of the box so they do not cross
+    # the visitor arrows on the left edge.
+    g_bottom = guard[1] + ent_h
+    port_req = guard_left + 36
+    port_play = guard_left + 96
+    port_viol = guard_left + 168
+    port_alert = guard_left + 236
+    req_y = p4[1] - 72
+    play_y = p4[1] - 40
+    lane_req, lane_play = 2940, 3020
+    bus_req, bus_play = 700, 746
+    right_4_req = circle_point(p4[0], p4[1], radius, req_y, "right")
+    right_4_play = circle_point(p4[0], p4[1], radius, play_y, "right")
+    ortho([(port_req, g_bottom), (port_req, bus_req), (lane_req, bus_req), (lane_req, req_y), right_4_req])
+    text_at((port_req + lane_req) / 2, bus_req - 24, "Monitor and clip request", f_flow, "mm")
+    ortho([right_4_play, (lane_play, play_y), (lane_play, bus_play), (port_play, bus_play), (port_play, g_bottom)])
+    text_at((port_play + lane_play) / 2, bus_play + 16, "Live view and clips", f_flow, "mm")
+
+    # AI Camera ↔ 4.0
+    cam_left = camera[0]
+    cam_cy = camera[1] + ent_h / 2
+    right_4 = circle_point(p4[0], p4[1], radius, cam_cy - gap, "right")
+    h_pair(cam_cy, right_4[0], cam_left, "Occupancy, detections", "Slot and plate status", inward_right=False)
+
+    # Violation report and alerts use the open band between the two process rows.
+    viol_y, alert_y = 800, 860
+    side_5 = p5[0] + radius + 36
+    into_5 = circle_point(p5[0], p5[1], radius, p5[1] + 48, "right")
+    ortho([(port_viol, g_bottom), (port_viol, viol_y), (side_5, viol_y), (side_5, into_5[1]), into_5])
+    text_at((side_5 + port_viol) / 2, viol_y - 16, "Violation report", f_flow, "mm")
+    top_6 = circle_top(p6[0], p6[1], radius, p6[0] + 24)
+    ortho([top_6, (top_6[0], alert_y), (port_alert, alert_y), (port_alert, g_bottom)])
+    text_at((top_6[0] + p5[0] - radius) / 2, alert_y + 18, "Alerts", f_flow, "mm")
+
+    # Internal flows on row 2: parking pushes events; violations push alerts.
+    left_4 = circle_point(p4[0], p4[1], radius, p4[1] - 24, "left")
+    right_5 = circle_point(p5[0], p5[1], radius, p5[1] - 24, "right")
+    draw_arrow(left_4, right_5)
+    text_at((left_4[0] + right_5[0]) / 2, left_4[1] - 18, "Detection events", f_flow, "mm")
+    left_5 = circle_point(p5[0], p5[1], radius, p5[1] + 24, "left")
+    right_6 = circle_point(p6[0], p6[1], radius, p6[1] + 24, "right")
+    draw_arrow(left_5, right_6)
+    text_at((left_5[0] + right_6[0]) / 2, left_5[1] + 18, "Alert data", f_flow, "mm")
+
+    # Same store may be drawn more than once. Each copy is that process's own link,
+    # so the lines stay under the bubble instead of crossing the figure.
+    store_groups = {
+        "1.0": [("D1", "Users", "to_store"), ("D2", "Vehicles", "to_store")],
+        "2.0": [("D1", "Users", "to_proc"), ("D3", "Gate Logs", "to_store"), ("D4", "Visitors", "to_proc")],
+        "3.0": [("D4", "Visitors", "to_store")],
+        "6.0": [("D6", "Notifications", "to_store"), ("D8", "Reports", "to_store")],
+        "5.0": [("D5", "Violations", "to_store"), ("D1", "Users", "to_store")],
+        "4.0": [("D2", "Vehicles", "to_proc"), ("D7", "Parking", "to_store"), ("D9", "Clips", "to_store")],
+    }
+    sw, sh, sg = 196, 58, 12
+    lowest_store = 0
+
+    for pid, items in store_groups.items():
+        cx, cy, _num, _lines = processes[pid]
+        total = len(items) * sw + (len(items) - 1) * sg
+        left = cx - total / 2
+        top = cy + radius + 34
+        lowest_store = max(lowest_store, top + sh)
+        for i, (did, name, direction) in enumerate(items):
+            x = left + i * (sw + sg)
+            scx = x + sw / 2
+            draw_store(x, top, sw, sh, did, name)
+            clamped = min(max(scx, cx - radius + 14), cx + radius - 14)
+            edge = circle_bottom(cx, cy, radius, clamped)
+            if abs(scx - clamped) < 6:
+                if direction == "to_store":
+                    draw_arrow(edge, (scx, top))
+                else:
+                    draw_arrow((scx, top), edge)
+            else:
+                elbow = cy + radius + 16
+                if direction == "to_store":
+                    ortho([edge, (edge[0], elbow), (scx, elbow), (scx, top)])
+                else:
+                    ortho([(scx, top), (scx, elbow), (edge[0], elbow), edge])
+
+    caption = "Figure 4.11: Data Flow Diagram (Level 1) of the Smart Campus Vehicle Management System"
+    cap_y = lowest_store + 64
+    text_at(width / 2, cap_y, caption, f_cap, "mm")
+    tw = text_width(caption, f_cap)
+    d.line(
+        [px(width / 2 - tw / 2, cap_y + 22), px(width / 2 + tw / 2, cap_y + 22)],
+        fill=(0, 0, 0),
+        width=2 * scale,
+    )
+
+    final = img.resize((width, height), Image.Resampling.LANCZOS)
+    gray = final.convert("L")
+    bbox = gray.point(lambda p: 255 if p < 250 else 0).getbbox()
+    pad = 28
+    final = final.crop((
+        max(bbox[0] - pad, 0),
+        max(bbox[1] - pad, 0),
+        min(bbox[2] + pad, width),
+        min(bbox[3] + pad, height),
+    ))
+    DIAG_DIR.mkdir(parents=True, exist_ok=True)
+    path = DIAG_DIR / "fig16_dfd_level1.png"
     final.save(path, "PNG", dpi=(200, 200))
     return path
 
@@ -1360,6 +1682,7 @@ def main() -> None:
         "use_case": fig_use_case(),
         "context": fig_context(),
         "dfd": fig_dfd_level0(),
+        "dfd1": fig_dfd_level1(),
         "hardware": fig_hardware_architecture(),
     }
     path = build_docx(images)

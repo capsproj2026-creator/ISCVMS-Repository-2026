@@ -1,4 +1,35 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/AiParkingOccupancyService.php
+| Class    : App\Services\AiParkingOccupancyService
+| Other project classes used by this file:
+|   App\Models\ParkingArea  →  app/Models/ParkingArea.php
+|   App\Models\ParkingSlot  →  app/Models/ParkingSlot.php
+|   App\Support\PlateLookup  →  app/Support/PlateLookup.php
+| Other files that mention this class (12 of 12):
+|   app/Console/Commands/AiParkingCheckCommand.php
+|   app/Http/Controllers/Api/AiParkingController.php
+|   app/Http/Controllers/LiveCameraController.php
+|   app/Http/Controllers/ParkingController.php
+|   app/Http/Controllers/User/ParkingController.php
+|   app/Services/AiParkingHealthService.php
+|   scripts/_dump_latest_detections.php
+|   scripts/check-ai-parking-propagation.php
+|   scripts/check-plate-detection.php
+|   scripts/simulate_plate_scan.php
+|   tests/Feature/AiParkingOccupancyTest.php
+|   tests/Feature/AiParkingRolePropagationTest.php
+| Public methods on this class: cacheKeyForCamera, applyOccupancy, applyVehicleCount, latestSnapshot, allSnapshots, plateScansFromAllCameras, correctPlate, monitoredAreaId, snapshotForArea, statusPayload, dayEventsCacheKey, rememberDayEvents, …
+|
+|
+| How to follow this file
+| Class: App\Services\AiParkingOccupancyService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
@@ -10,10 +41,18 @@ use Illuminate\Support\Facades\Http;
 
 class AiParkingOccupancyService
 {
-    /** @deprecated Use cacheKeyForCamera() — kept for primary-camera backward compatibility */
+    /**
+     * cacheKeyForCamera() — kept for primary-camera backward compatibility.
+     *
+     * @deprecated Use cacheKeyForCamera() —.
+     */
     public const CACHE_KEY = 'ai_parking:last';
 
-    /** COCO vehicle classes only — no persons or other objects. */
+    /**
+     * only — no persons or other objects.
+     *
+     * COCO vehicle classes.
+     */
     private const VEHICLE_TYPES = ['car', 'motorcycle', 'bus', 'truck'];
 
     /** @var array<string, list<array<string, mixed>>> */
@@ -32,19 +71,25 @@ class AiParkingOccupancyService
         'sedan' => 'car',
     ];
 
+    /**
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * cacheKeyForCamera — Cache Key For Camera.
+     * camera.
+     *
+     * Used by: AiParkingController.php.
+     */
     public function cacheKeyForCamera(string $cameraId): string
     {
         return 'ai_parking:last:'.strtoupper(trim($cameraId));
     }
 
     /**
-     * Apply occupancy from the AI service.
-     * Prefer per-slot statuses when provided; otherwise fall back to vehicle_count (first N).
+     * Class: App\Services\AiParkingOccupancyService.
      *
-     * @param  list<array{class?: string, confidence?: float, plate?: string, track_id?: int|null}>  $detections
-     * @param  list<array{slot_number?: string, occupied?: bool}>|null  $slots
-     * @param  list<array<string, mixed>>  $events
-     * @return array<string, mixed>
+     * applyOccupancy — Applies the occupancy.
+     *
+     * Used by: AiParkingController.php, simulate_plate_scan.php.
      */
     public function applyOccupancy(
         int $areaId,
@@ -247,7 +292,10 @@ class AiParkingOccupancyService
     }
 
     /**
-     * @param  list<array<string, mixed>>  $detections
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * detectionPlateSignature — Detection Plate Signature.
+     * plate signature.
      */
     private function detectionPlateSignature(array $detections): string
     {
@@ -269,9 +317,10 @@ class AiParkingOccupancyService
     }
 
     /**
-     * Copy the monitor snapshot into Mongo so iscvms.com can read what this PC posted.
+     * Class: App\Services\AiParkingOccupancyService.
      *
-     * @param  array<string, mixed>  $snapshot
+     * persistSharedSnapshot — Persist Shared Snapshot.
+     * shared snapshot.
      */
     private function persistSharedSnapshot(string $cameraId, array $snapshot): void
     {
@@ -302,7 +351,7 @@ class AiParkingOccupancyService
             unset($stored['violation_results']);
             \App\Models\AiParkingSnapshot::query()->updateOrCreate(
                 ['camera_id' => $cameraId],
-                ['payload' => $stored]
+                ['camera_id' => $cameraId, 'payload' => $stored]
             );
             Cache::put($sigKey, $signature, now()->addMinutes(10));
             Cache::put($atKey, time(), now()->addMinutes(10));
@@ -312,7 +361,9 @@ class AiParkingOccupancyService
     }
 
     /**
-     * @return array<string, mixed>|null
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * sharedSnapshot — Shared Snapshot.
      */
     private function sharedSnapshot(string $cameraId): ?array
     {
@@ -333,9 +384,10 @@ class AiParkingOccupancyService
     }
 
     /**
-     * @param  array<string, mixed>|null  $left
-     * @param  array<string, mixed>|null  $right
-     * @return array<string, mixed>|null
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * preferNewerSnapshot — Prefer Newer Snapshot.
+     * snapshot.
      */
     private function preferNewerSnapshot(?array $left, ?array $right): ?array
     {
@@ -352,9 +404,10 @@ class AiParkingOccupancyService
     }
 
     /**
-     * Stable fingerprint of which bays are occupied so unchanged AI posts skip Mongo writes.
+     * Class: App\Services\AiParkingOccupancyService.
      *
-     * @param  list<array{slot_number?: string, occupied?: bool}>  $slots
+     * slotOccupancySignature — Slot Occupancy Signature.
+     * occupancy signature.
      */
     private function slotOccupancySignature(array $slots): string
     {
@@ -379,8 +432,11 @@ class AiParkingOccupancyService
     }
 
     /**
-     * @param  list<array{class?: string, confidence?: float}>  $detections
-     * @return array<string, mixed>
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * applyVehicleCount — Applies the vehicle
+     * count.
+     *
      */
     public function applyVehicleCount(
         int $areaId,
@@ -392,8 +448,11 @@ class AiParkingOccupancyService
     }
 
     /**
-     * @param  list<array{slot_number?: string, occupied?: bool}>  $slots
-     * @return array<string, mixed>
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * applySlotStatuses — Applies the slot
+     * statuses.
+     *
      */
     private function applySlotStatuses(int $areaId, array $slots): array
     {
@@ -474,7 +533,11 @@ class AiParkingOccupancyService
     }
 
     /**
-     * @return array<string, mixed>
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * applyVehicleCountInternal — Applies the vehicle count internal.
+     * vehicle count internal.
+     *
      */
     private function applyVehicleCountInternal(int $areaId, int $vehicleCount): array
     {
@@ -535,10 +598,12 @@ class AiParkingOccupancyService
     }
 
     /**
-     * Latest occupancy snapshot for one camera (or primary when $cameraId is null).
-     * Never falls back to another camera's cache when a camera id is given.
+     * Class: App\Services\AiParkingOccupancyService.
      *
-     * @return array<string, mixed>|null
+     * latestSnapshot — LiveCameraController.php and 5 more.
+     *
+     * Used by: AiParkingCheckCommand.php, AiParkingController.php, LiveCameraController.php, and
+     * 5 more.
      */
     public function latestSnapshot(?string $cameraId = null, bool $includeEvents = true): ?array
     {
@@ -572,9 +637,14 @@ class AiParkingOccupancyService
     }
 
     /**
-     * Per-camera snapshots only — each key is that camera's own cache entry.
+     * Class: App\Services\AiParkingOccupancyService.
      *
-     * @return array<string, array<string, mixed>>
+     * allSnapshots — Per-camera snapshots only — each key is that camera's own cache entry.
+     * each key is that camera's own cache entry.
+     *
+     * @return array<string, array<string, mixed>>.
+     *
+     * Used by: LiveCameraController.php, AiParkingOccupancyTest.php.
      */
     public function allSnapshots(): array
     {
@@ -603,9 +673,16 @@ class AiParkingOccupancyService
     }
 
     /**
-     * Latest plate reads across all AI cameras (for guard monitors / demos).
+     * Class: App\Services\AiParkingOccupancyService.
      *
-     * @return list<array<string, mixed>>
+     * plateScansFromAllCameras — Latest plate reads across all AI cameras (for guard monitors
+     * reads across all AI cameras (for guard monitors demos).
+     *
+     * demos).
+     *
+     * @return list<array<string, mixed>>.
+     *
+     * Used by: simulate_plate_scan.php.
      */
     public function plateScansFromAllCameras(): array
     {
@@ -656,9 +733,12 @@ class AiParkingOccupancyService
     }
 
     /**
-     * Guard-corrected plate for a tracked vehicle. Survives the next occupancy posts.
+     * Class: App\Services\AiParkingOccupancyService.
      *
-     * @return array<string, mixed>
+     * correctPlate — Guard-corrected plate for a tracked vehicle.
+     * tracked vehicle.
+     *
+     * Survives the next occupancy posts. @return array<string, mixed>.
      */
     public function correctPlate(
         string $cameraId,
@@ -729,9 +809,10 @@ class AiParkingOccupancyService
     }
 
     /**
-     * After a guard enters a plate, update matching day-event rows in place (no new rows).
+     * Class: App\Services\AiParkingOccupancyService.
      *
-     * @param  array<string, mixed>  $identity
+     * patchDayEventsForPlate — Patch Day Events For Plate.
+     * events for plate.
      */
     private function patchDayEventsForPlate(
         string $cameraId,
@@ -779,10 +860,11 @@ class AiParkingOccupancyService
     }
 
     /**
-     * Apply cached manual/auto plate overrides (before owner enrichment).
+     * Class: App\Services\AiParkingOccupancyService.
      *
-     * @param  list<array<string, mixed>>  $detections
-     * @return list<array<string, mixed>>
+     * applyPlateCorrections — Applies the plate
+     * corrections.
+     *
      */
     private function applyPlateCorrections(string $cameraId, array $detections): array
     {
@@ -821,7 +903,12 @@ class AiParkingOccupancyService
     }
 
     /**
-     * Best-effort push so YOLO track memory hard-locks the guard override.
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * pushPlateCorrectionToAiService — Best-effort push so YOLO track memory hard-locks the
+     * push so YOLO track memory hard-locks the guard override.
+     *
+     * guard override.
      */
     private function pushPlateCorrectionToAiService(
         string $cameraId,
@@ -856,10 +943,10 @@ class AiParkingOccupancyService
     }
 
     /**
-     * When OCR fuzzy-matches a registered plate, lock that track to the DB plate
-     * so later frames keep the owner even if OCR flickers.
+     * Class: App\Services\AiParkingOccupancyService.
      *
-     * @param  list<array<string, mixed>>  $detections
+     * persistAutoMatchedPlates — Persist Auto Matched Plates.
+     * auto matched plates.
      */
     private function persistAutoMatchedPlates(string $cameraId, array $detections): void
     {
@@ -913,21 +1000,21 @@ class AiParkingOccupancyService
         }
     }
 
+    /**
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * correctionsKey — Corrections Key.
+     */
     private function correctionsKey(string $cameraId): string
     {
         return 'ai_parking:plate_corrections:'.strtoupper(trim($cameraId));
     }
 
     /**
-     * Attach plate status + registered owner identity to detections/events.
+     * Class: App\Services\AiParkingOccupancyService.
      *
-     * Display contract:
-     * - plate_status=unreadable / not_read → plate_label "Unknown" (no invented plate text)
-     * - registered match → owner full name (auto-correct OCR to DB plate when fuzzy)
-     * - readable but unmatched → owner "Unknown", registration_status "Unregistered"
-     *
-     * @param  list<array<string, mixed>>  $rows
-     * @return list<array<string, mixed>>
+     * enrichWithOwners — Enrich With Owners.
+     * owners.
      */
     private function enrichWithOwners(array $rows): array
     {
@@ -1055,10 +1142,9 @@ class AiParkingOccupancyService
     }
 
     /**
-     * Count parked vs moving vehicles from AI detections.
+     * Class: App\Services\AiParkingOccupancyService.
      *
-     * @param  list<array<string, mixed>>  $detections
-     * @return array{parked_count: int, moving_count: int, settling_count: int}
+     * summarizeMotion — Summarize Motion.
      */
     private function summarizeMotion(array $detections): array
     {
@@ -1093,11 +1179,10 @@ class AiParkingOccupancyService
      * @return list<array<string, mixed>>
      */
     /**
-     * YOLO posts a plate without the registered owner. Keep the last lookup.
+     * Class: App\Services\AiParkingOccupancyService.
      *
-     * @param  list<array<string, mixed>>  $detections
-     * @param  mixed  $previous
-     * @return list<array<string, mixed>>
+     * carryForwardIdentity — Carry Forward Identity.
+     * identity.
      */
     private function carryForwardIdentity(array $detections, mixed $previous): array
     {
@@ -1152,7 +1237,10 @@ class AiParkingOccupancyService
     }
 
     /**
-     * @param  list<array<string, mixed>>  $detections
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * detectionsMissingIdentity — Handles
+     * detections missing identity.
      */
     private function detectionsMissingIdentity(array $detections): bool
     {
@@ -1179,9 +1267,12 @@ class AiParkingOccupancyService
     }
 
     /**
-     * Today's cached AI events, newest first. No database read.
+     * Class: App\Services\AiParkingOccupancyService.
      *
-     * @return list<array<string, mixed>>
+     * cachedDayEvents — Today's cached AI events,
+     * newest first.
+     *
+     * No database read. @return list<array<string, mixed>>.
      */
     private function cachedDayEvents(): array
     {
@@ -1191,11 +1282,9 @@ class AiParkingOccupancyService
     }
 
     /**
-     * Fill the label and owner the monitor needs on a stored AI event.
+     * Class: App\Services\AiParkingOccupancyService.
      *
-     * @param  array<string, mixed>  $row
-     * @param  array<string, array<string, mixed>>  $identityMemo
-     * @return array<string, mixed>
+     * presentDayEvent — Present Day Event.
      */
     private function presentDayEvent(array $row, array &$identityMemo): array
     {
@@ -1235,11 +1324,10 @@ class AiParkingOccupancyService
     }
 
     /**
-     * Rows that already have a readable plate. Used so a blank YOLO frame
-     * cannot erase Latest Detections while the vehicle is still counted.
+     * Class: App\Services\AiParkingOccupancyService.
      *
-     * @param  mixed  $detections
-     * @return list<array<string, mixed>>
+     * platedDetections — Plated Detections.
+     * detections.
      */
     private function platedDetections(mixed $detections): array
     {
@@ -1262,6 +1350,13 @@ class AiParkingOccupancyService
         return $kept;
     }
 
+    /**
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * filterVehicleDetections — Filters the vehicle detections.
+     * vehicle detections.
+     *
+     */
     private function filterVehicleDetections(array $detections): array
     {
         return array_values(array_filter($detections, function (array $det): bool {
@@ -1273,10 +1368,10 @@ class AiParkingOccupancyService
     }
 
     /**
-     * Drop huge base64 blobs from cached occupancy so status polling cannot hang php artisan serve.
+     * Class: App\Services\AiParkingOccupancyService.
      *
-     * @param  list<array<string, mixed>>  $rows
-     * @return list<array<string, mixed>>
+     * stripHeavyBinaryFields — Strip Heavy Binary Fields.
+     * binary fields.
      */
     private function stripHeavyBinaryFields(array $rows, bool $keepThumbs = false): array
     {
@@ -1296,8 +1391,10 @@ class AiParkingOccupancyService
     }
 
     /**
-     * @param  array<string, mixed>  $snap
-     * @return array<string, mixed>
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * sanitizeSnapshotForClients — Handles
+     * sanitize snapshot for clients.
      */
     private function sanitizeSnapshotForClients(array $snap): array
     {
@@ -1312,11 +1409,11 @@ class AiParkingOccupancyService
     }
 
     /**
-     * Flag detections that match a recent AI violation event (track_id or plate).
+     * Class: App\Services\AiParkingOccupancyService.
      *
-     * @param  list<array<string, mixed>>  $detections
-     * @param  list<array<string, mixed>>  $events
-     * @return list<array<string, mixed>>
+     * attachViolationStatus — Attaches the violation status.
+     * violation status.
+     *
      */
     private function attachViolationStatus(array $detections, array $events): array
     {
@@ -1367,10 +1464,10 @@ class AiParkingOccupancyService
     }
 
     /**
-     * One row per tracker id (straddling two slots must not duplicate the vehicle).
+     * Class: App\Services\AiParkingOccupancyService.
      *
-     * @param  list<array<string, mixed>>  $detections
-     * @return list<array<string, mixed>>
+     * dedupeDetectionsByTrack — Dedupe Detections By Track.
+     * detections by track.
      */
     private function dedupeDetectionsByTrack(array $detections): array
     {
@@ -1413,13 +1510,54 @@ class AiParkingOccupancyService
         return array_values(array_merge(array_values($byKey), $noKey));
     }
 
+    /**
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * monitoredAreaId — Monitored Area Id.
+     *
+     * Used by: ParkingController.php.
+     */
     public function monitoredAreaId(): int
     {
         return (int) config('services.ai_parking.area_id', AiCameraRegistry::DEFAULT_AREA_ID);
     }
 
     /**
-     * @return array<string, mixed>
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * snapshotForArea — Occupancy snapshot for the camera assigned to this parking area.
+     * camera assigned to this parking area.
+     *
+     * Cameras do not share a lot: CAM-2 is Acad 1 Front 2, CAM-3 is Acad 1 Front 1. @return
+     * array<string, mixed>|null.
+     *
+     * Used by: ParkingController.php.
+     */
+    public function snapshotForArea(int $areaId): ?array
+    {
+        if ($areaId < 1) {
+            return null;
+        }
+
+        foreach (app(AiCameraRegistry::class)->cameras() as $camera) {
+            if ((int) ($camera['area_id'] ?? 0) !== $areaId) {
+                continue;
+            }
+
+            return $this->latestSnapshot((string) ($camera['id'] ?? ''), false);
+        }
+
+        return null;
+    }
+
+    /**
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * statusPayload — Status Payload.
+     * check-ai-parking-propagation.
+     *
+     * Used by: LiveCameraController.php, ParkingController.php,
+     * check-ai-parking-propagation.php, and 1 more.
      */
     public function statusPayload(?int $zoneFilter = null, bool $lite = false): array
     {
@@ -1437,7 +1575,7 @@ class AiParkingOccupancyService
         }
 
         $registry = app(AiCameraRegistry::class);
-        $zones = ParkingArea::query()->orderBy('id')->get();
+        $zones = ParkingArea::inDisplayOrder();
         $monitoredIds = $registry->monitoredAreaIds();
         $aiAreaId = $this->monitoredAreaId();
 
@@ -1502,7 +1640,9 @@ class AiParkingOccupancyService
                 'parked_id_number' => $slot->parkedUser?->id_number,
                 'ai_monitored' => in_array((int) $slot->area_id, $monitoredIds, true),
             ])->values(),
-            'ai' => $this->latestSnapshot(),
+            'ai' => $zoneFilter
+                ? $this->snapshotForArea($zoneFilter)
+                : $this->latestSnapshot(),
             'ai_cameras' => $this->allSnapshots(),
             'ai_day_events' => $this->dayViolationEvents(),
             'ai_health' => $health->status($isGuard, null, false),
@@ -1513,6 +1653,12 @@ class AiParkingOccupancyService
         ];
     }
 
+    /**
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * dayEventsCacheKey — Day Events Cache Key.
+     * key.
+     */
     public function dayEventsCacheKey(?string $cameraId = null): string
     {
         $day = now()->toDateString();
@@ -1524,10 +1670,12 @@ class AiParkingOccupancyService
     }
 
     /**
-     * Append violation events to today's log (survives occupancy refreshes).
+     * Class: App\Services\AiParkingOccupancyService.
      *
-     * @param  list<array<string, mixed>>  $events
-     * @return list<array<string, mixed>>
+     * rememberDayEvents — Remember Day Events.
+     * events.
+     *
+     * Used by: AiParkingController.php.
      */
     public function rememberDayEvents(string $cameraId, array $events): array
     {
@@ -1584,9 +1732,14 @@ class AiParkingOccupancyService
     }
 
     /**
-     * Today's AI violation events for the monitor (cache + DB citations).
+     * Class: App\Services\AiParkingOccupancyService.
      *
-     * @return list<array<string, mixed>>
+     * dayViolationEvents — Today's AI violation events for the monitor (cache + DB.
+     * events for the monitor (cache + DB.
+     *
+     * Citations). @return list<array<string, mixed>>.
+     *
+     * Used by: LiveCameraController.php.
      */
     public function dayViolationEvents(?string $cameraId = null): array
     {
@@ -1607,6 +1760,12 @@ class AiParkingOccupancyService
         return $this->dayEventsMemo[$memoKey] = $aligned;
     }
 
+    /**
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * forgetDayEventsReadyCache — Forget Day Events Ready Cache.
+     * day events ready cache.
+     */
     private function forgetDayEventsReadyCache(?string $cameraId): void
     {
         $this->dayEventsMemo = [];
@@ -1618,7 +1777,11 @@ class AiParkingOccupancyService
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * buildDayViolationEvents — Builds the day violation events.
+     * violation events.
+     *
      */
     private function buildDayViolationEvents(?string $cameraId): array
     {
@@ -1668,11 +1831,10 @@ class AiParkingOccupancyService
     }
 
     /**
-     * Show the same plate and owner on a violation row as Latest Detections
-     * when that vehicle is still on screen. The stored citation is not changed.
+     * Class: App\Services\AiParkingOccupancyService.
      *
-     * @param  list<array<string, mixed>>  $events
-     * @return list<array<string, mixed>>
+     * alignEventsWithLiveDetections — Handles
+     * align events with live detections.
      */
     private function alignEventsWithLiveDetections(array $events, ?string $cameraId): array
     {
@@ -1702,7 +1864,10 @@ class AiParkingOccupancyService
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * liveDetectionsForDisplay — Live Detections For Display.
+     * detections for display.
      */
     private function liveDetectionsForDisplay(?string $cameraId): array
     {
@@ -1738,8 +1903,10 @@ class AiParkingOccupancyService
     }
 
     /**
-     * @param  array<string, mixed>  $event
-     * @param  array<string, mixed>  $det
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * eventMatchesLiveDetection — Event Matches Live Detection.
+     * matches live detection.
      */
     private function eventMatchesLiveDetection(array $event, array $det): bool
     {
@@ -1783,9 +1950,10 @@ class AiParkingOccupancyService
     }
 
     /**
-     * @param  array<string, mixed>  $event
-     * @param  array<string, mixed>  $det
-     * @return array<string, mixed>
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * overlayLiveIdentity — Overlay Live Identity.
+     * identity.
      */
     private function overlayLiveIdentity(array $event, array $det): array
     {
@@ -1834,7 +2002,10 @@ class AiParkingOccupancyService
     }
 
     /**
-     * @param  array<string, mixed>  $event
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * dayEventDedupeKey — Day Event Dedupe Key.
+     * key.
      */
     private function dayEventDedupeKey(array $event): string
     {
@@ -1868,7 +2039,10 @@ class AiParkingOccupancyService
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * Class: App\Services\AiParkingOccupancyService.
+     *
+     * todayAiViolationLogsAsEvents — Today Ai Violation Logs As Events.
+     * ai violation logs as events.
      */
     private function todayAiViolationLogsAsEvents(?string $cameraId = null): array
     {

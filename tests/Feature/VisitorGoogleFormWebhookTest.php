@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\VisitorGoogleFormWebhookTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -17,6 +25,12 @@ class VisitorGoogleFormWebhookTest extends TestCase
     /** @var list<int> */
     private array $visitorIds = [];
 
+    /**
+     * Class: Tests\Feature\VisitorGoogleFormWebhookTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -34,6 +48,11 @@ class VisitorGoogleFormWebhookTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\VisitorGoogleFormWebhookTest.
+     *
+     * tearDown — Cleans up after this test.
+     */
     protected function tearDown(): void
     {
         foreach ($this->visitorIds as $id) {
@@ -43,6 +62,13 @@ class VisitorGoogleFormWebhookTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Class: Tests\Feature\VisitorGoogleFormWebhookTest.
+     *
+     * test_webhook_requires_valid_token — Test webhook requires valid token.
+     * webhook requires valid token.
+     *
+     */
     public function test_webhook_requires_valid_token(): void
     {
         $this->postJson(route('api.visitor.pre-register.google'), [])
@@ -53,6 +79,13 @@ class VisitorGoogleFormWebhookTest extends TestCase
         ])->assertUnauthorized();
     }
 
+    /**
+     * Class: Tests\Feature\VisitorGoogleFormWebhookTest
+     * test_webhook_creates_visitor_and_returns_signed_success_url — Test webhook creates visitor
+     * and returns signed success url.
+     *
+     * and returns signed success url.
+     */
     public function test_webhook_creates_visitor_and_returns_signed_success_url(): void
     {
         $exitAt = now()->addHours(3)->format('Y-m-d\TH:i:s');
@@ -94,6 +127,11 @@ class VisitorGoogleFormWebhookTest extends TestCase
             ->assertSee('Pre-registered · Waiting for RFID', false);
     }
 
+    /**
+     * Class: Tests\Feature\VisitorGoogleFormWebhookTest
+     * test_webhook_rejects_past_expected_exit_at — Test webhook rejects past expected exit at.
+     *
+     */
     public function test_webhook_rejects_past_expected_exit_at(): void
     {
         $this->postJson(route('api.visitor.pre-register.google'), [
@@ -111,6 +149,13 @@ class VisitorGoogleFormWebhookTest extends TestCase
         ])->assertUnprocessable();
     }
 
+    /**
+     * Class: Tests\Feature\VisitorGoogleFormWebhookTest
+     * test_webhook_validation_errors_are_json_even_without_accept_header — Test webhook
+     * validation errors are json even without accept header.
+     *
+     * validation errors are json even without accept header.
+     */
     public function test_webhook_validation_errors_are_json_even_without_accept_header(): void
     {
         $this->post(route('api.visitor.pre-register.google'), [
@@ -131,6 +176,13 @@ class VisitorGoogleFormWebhookTest extends TestCase
             ->assertJsonValidationErrors(['expected_exit_at']);
     }
 
+    /**
+     * Class: Tests\Feature\VisitorGoogleFormWebhookTest
+     * test_qr_points_to_google_form_when_configured — Test qr points to google form when
+     * configured.
+     *
+     * configured.
+     */
     public function test_qr_points_to_google_form_when_configured(): void
     {
         $googleUrl = 'https://docs.google.com/forms/d/e/test123/viewform';
@@ -149,6 +201,13 @@ class VisitorGoogleFormWebhookTest extends TestCase
         $this->assertSame($googleUrl, \App\Support\VisitorPreRegister::preRegisterUrl());
     }
 
+    /**
+     * Class: Tests\Feature\VisitorGoogleFormWebhookTest
+     * test_pre_register_redirects_to_google_form_when_configured — Test pre register redirects
+     * to google form when configured.
+     *
+     * to google form when configured.
+     */
     public function test_pre_register_redirects_to_google_form_when_configured(): void
     {
         $googleUrl = 'https://docs.google.com/forms/d/e/test456/viewform';
@@ -158,6 +217,13 @@ class VisitorGoogleFormWebhookTest extends TestCase
             ->assertRedirect($googleUrl);
     }
 
+    /**
+     * Class: Tests\Feature\VisitorGoogleFormWebhookTest.
+     *
+     * test_signed_success_url_expires — Test signed success url expires.
+     * signed success url expires.
+     *
+     */
     public function test_signed_success_url_expires(): void
     {
         $response = $this->postJson(route('api.visitor.pre-register.google'), [

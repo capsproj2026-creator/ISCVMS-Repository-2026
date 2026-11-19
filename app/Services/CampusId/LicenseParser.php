@@ -1,4 +1,21 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/CampusId/LicenseParser.php
+| Class    : App\Services\CampusId\LicenseParser
+| Other files that mention this class (2 of 2):
+|   app/Services/CampusId/LicenseOcrService.php
+|   tests/Unit/LicenseParserTest.php
+| Public methods on this class: parse
+|
+|
+| How to follow this file
+| Class: App\Services\CampusId\LicenseParser.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services\CampusId;
 
@@ -46,15 +63,10 @@ class LicenseParser
     ];
 
     /**
-     * @param  list<array{text: string, confidence?: float|null, height?: float|null, center_y?: float|null}>  $lines
-     * @return array{
-     *     full_name: ?string,
-     *     address: ?string,
-     *     phone_number: ?string,
-     *     driver_license_number: ?string,
-     *     plate_number: ?string,
-     *     warnings: list<string>
-     * }
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * parse — Reads the this.
+     *
      */
     public function parse(array $lines): array
     {
@@ -90,12 +102,10 @@ class LicenseParser
     }
 
     /**
-     * The scanner OCRs the full card plus zoomed bands, so one printed line comes back as
-     * several variants ("DELA CRUZ, JUAN" / "DELACRUZ,JUAN" / partial crops). Keep one per line
-     * so the variants do not crowd out the next real line (e.g. the city/province under the address).
+     * Class: App\Services\CampusId\LicenseParser.
      *
-     * @param  list<array{text: string, confidence?: float|null, height?: float|null, center_y?: float|null}>  $lines
-     * @return list<string>
+     * collapseOcrVariants — Collapse Ocr Variants.
+     * variants.
      */
     private function collapseOcrVariants(array $lines): array
     {
@@ -132,8 +142,11 @@ class LicenseParser
     }
 
     /**
-     * @param  array{text: string, key: string, y: ?float}  $a
-     * @param  array{text: string, key: string, y: ?float}  $b
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * isSameOcrLine — Answers whether this is a same
+     * ocr line.
+     *
      */
     private function isSameOcrLine(array $a, array $b): bool
     {
@@ -161,8 +174,11 @@ class LicenseParser
     }
 
     /**
-     * @param  array{text: string, key: string, y: ?float}  $candidate
-     * @param  array{text: string, key: string, y: ?float}  $current
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * isBetterOcrVariant — Answers whether this is a better ocr variant.
+     * better ocr variant.
+     *
      */
     private function isBetterOcrVariant(array $candidate, array $current): bool
     {
@@ -179,6 +195,12 @@ class LicenseParser
         return substr_count($candidate['text'], ' ') > substr_count($current['text'], ' ');
     }
 
+    /**
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * extractLicenseNumber — Extract License Number.
+     * number.
+     */
     private function extractLicenseNumber(string $rawText): ?string
     {
         $text = $this->normalizeLicenseOcrText($rawText);
@@ -191,6 +213,13 @@ class LicenseParser
         return $this->findLicenseNumberInText($text);
     }
 
+    /**
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * normalizeLicenseOcrText — Cleans the license
+     * ocr text.
+     *
+     */
     private function normalizeLicenseOcrText(string $rawText): string
     {
         $text = str_replace(["\u{2013}", "\u{2014}", "\u{2212}", '_'], '-', $rawText);
@@ -199,6 +228,12 @@ class LicenseParser
         return trim($text);
     }
 
+    /**
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * extractLabeledLicenseNumber — Extract Labeled License Number.
+     * labeled license number.
+     */
     private function extractLabeledLicenseNumber(string $text): ?string
     {
         $label = '(?:license\s*no\.?|licenseno|lic\.?\s*no\.?|license\s*number|dl\s*no\.?)';
@@ -231,6 +266,13 @@ class LicenseParser
         return null;
     }
 
+    /**
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * findLicenseNumberInText — Finds the license number in text.
+     * number in text.
+     *
+     */
     private function findLicenseNumberInText(string $text): ?string
     {
         if ($text === '') {
@@ -258,6 +300,13 @@ class LicenseParser
         return null;
     }
 
+    /**
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * normalizeLicenseNumber — Cleans the license
+     * number.
+     *
+     */
     private function normalizeLicenseNumber(string $raw): ?string
     {
         $value = strtoupper(trim($raw));
@@ -277,6 +326,12 @@ class LicenseParser
         return $letter.substr($digits, 0, 2).'-'.substr($digits, 2, 2).'-'.substr($digits, 4);
     }
 
+    /**
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * extractPlateNumber — Extract Plate Number.
+     * number.
+     */
     private function extractPlateNumber(string $rawText, ?string $licenseNumber): ?string
     {
         if (preg_match('/(?:plate|plate\s*no\.?)\s*[:#]?\s*([A-Z]{1,3}[-\s]?\d{3,4}[A-Z]?)/i', $rawText, $match)) {
@@ -300,6 +355,13 @@ class LicenseParser
         return null;
     }
 
+    /**
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * isLicenseNumberLookalike — Answers whether this is a license number lookalike.
+     * is a license number lookalike.
+     *
+     */
     private function isLicenseNumberLookalike(string $candidate, ?string $licenseNumber): bool
     {
         $compact = strtoupper(preg_replace('/[\s\-]/', '', $candidate) ?? '');
@@ -312,6 +374,12 @@ class LicenseParser
         return (bool) preg_match('/^[A-Z]\d{2}\d{2}\d{5,8}$/', $compact);
     }
 
+    /**
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * extractPhoneNumber — Extract Phone Number.
+     * number.
+     */
     private function extractPhoneNumber(string $rawText): ?string
     {
         if (preg_match('/\b(09\d{9})\b/', $rawText, $match)) {
@@ -326,7 +394,9 @@ class LicenseParser
     }
 
     /**
-     * @param  list<string>  $lines
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * extractFullName — Extract Full Name.
      */
     private function extractFullName(array $lines): ?string
     {
@@ -356,7 +426,9 @@ class LicenseParser
     }
 
     /**
-     * @param  list<string>  $lines
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * extractAddress — Extract Address.
      */
     private function extractAddress(array $lines, ?string $fullName): ?string
     {
@@ -382,8 +454,10 @@ class LicenseParser
     }
 
     /**
-     * @param  list<string>  $lines
-     * @return list<string>
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * collectLabeledAddressParts — Collect Labeled Address Parts.
+     * labeled address parts.
      */
     private function collectLabeledAddressParts(array $lines): array
     {
@@ -418,8 +492,10 @@ class LicenseParser
     }
 
     /**
-     * @param  list<string>  $lines
-     * @return list<string>
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * collectAddressAfterName — Collect Address After Name.
+     * address after name.
      */
     private function collectAddressAfterName(array $lines, ?string $fullName): array
     {
@@ -456,7 +532,9 @@ class LicenseParser
     }
 
     /**
-     * @param  list<string>  $parts
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * composeAddress — Compose Address.
      */
     private function composeAddress(array $parts): ?string
     {
@@ -478,8 +556,10 @@ class LicenseParser
     }
 
     /**
-     * @param  list<string>  $lines
-     * @return list<string>
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * dedupeRawAddressLines — Dedupe Raw Address Lines.
+     * address lines.
      */
     private function dedupeRawAddressLines(array $lines): array
     {
@@ -513,7 +593,10 @@ class LicenseParser
     }
 
     /**
-     * @return list<string>
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * splitAddressFragments — Split Address Fragments.
+     * fragments.
      */
     private function splitAddressFragments(string $line): array
     {
@@ -535,7 +618,10 @@ class LicenseParser
     }
 
     /**
-     * @return list<string>
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * splitTrailingPlace — Split Trailing Place.
+     * place.
      */
     private function splitTrailingPlace(string $chunk): array
     {
@@ -573,8 +659,10 @@ class LicenseParser
     }
 
     /**
-     * @param  list<string>  $fragments
-     * @return list<string>
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * dedupeAddressFragments — Dedupe Address Fragments.
+     * fragments.
      */
     private function dedupeAddressFragments(array $fragments): array
     {
@@ -611,6 +699,13 @@ class LicenseParser
         return $kept;
     }
 
+    /**
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * isOverlappingAddressToken — Answers whether this is a overlapping address token.
+     * this is a overlapping address token.
+     *
+     */
     private function isOverlappingAddressToken(string $a, string $b): bool
     {
         if ($a === $b) {
@@ -630,18 +725,34 @@ class LicenseParser
         return $percent >= 86 && (min(strlen($a), strlen($b)) / max(strlen($a), strlen($b), 1)) >= 0.72;
     }
 
+    /**
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * normalizeOcrAddressFragment — Cleans the ocr address fragment.
+     * address fragment.
+     *
+     */
     private function normalizeOcrAddressFragment(string $line): string
     {
         return OcrSpacing::humanizeAddress($line);
     }
 
+    /**
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * compactAddressToken — Compact Address Token.
+     * token.
+     */
     private function compactAddressToken(string $value): string
     {
         return strtoupper(preg_replace('/[^A-Za-z0-9]/u', '', $value) ?? '');
     }
 
     /**
-     * @param  list<string>  $lines
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * findNameLineIndex — Finds the name line index.
+     *
      */
     private function findNameLineIndex(array $lines, ?string $fullName): int
     {
@@ -665,6 +776,12 @@ class LicenseParser
         return -1;
     }
 
+    /**
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * stripAddressLabel — Strip Address Label.
+     * label.
+     */
     private function stripAddressLabel(string $line): string
     {
         $stripped = preg_replace('/^add?r+e+s+s?\s*[:.\-]?\s*/i', '', $line) ?? $line;
@@ -673,7 +790,12 @@ class LicenseParser
     }
 
     /**
-     * Philippine licenses print "Last, First Middle" or "Last, First, Middle".
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * parseCommaPersonalName — Philippine licenses print "Last, First Middle" or "Last,.
+     * print "Last, First Middle" or "Last,.
+     *
+     * First, Middle".
      */
     private function parseCommaPersonalName(string $line): ?string
     {
@@ -694,6 +816,13 @@ class LicenseParser
         return $name !== '' ? $name : null;
     }
 
+    /**
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * isLastFirstNameLine — Answers whether this is a last first name line.
+     * last first name line.
+     *
+     */
     private function isLastFirstNameLine(string $line): bool
     {
         if (! preg_match('/^[A-Za-z][A-Za-z\'.\- ]*(,\s*[A-Za-z][A-Za-z\'.\- ]*)+$/u', $line)) {
@@ -707,6 +836,12 @@ class LicenseParser
         return ! preg_match('/\b(brgy|barangay|zone|city|province|street|purok|sitio|camarines|albay|sorsogon|nabua|naga|iriga|pili|bato|buhi|baao|bula)\b/i', $line);
     }
 
+    /**
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * looksLikeAddressLine — Looks Like Address Line.
+     * address line.
+     */
     private function looksLikeAddressLine(string $line): bool
     {
         if ($this->isAddressStopLine($line)) {
@@ -728,6 +863,12 @@ class LicenseParser
         return substr_count($line, ',') >= 2 && str_word_count($line) >= 3;
     }
 
+    /**
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * looksLikePlaceLine — Looks Like Place Line.
+     * line.
+     */
     private function looksLikePlaceLine(string $line): bool
     {
         if ($this->isAddressStopLine($line) || preg_match('/\d{2}[\/\-]\d{2}/', $line)) {
@@ -739,6 +880,13 @@ class LicenseParser
         return $words >= 1 && $words <= 8 && (bool) preg_match('/^[A-Za-z][A-Za-z\s.,\'-]{2,}$/u', $line);
     }
 
+    /**
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * isAddressStopLine — Answers whether this is a address stop line.
+     * address stop line.
+     *
+     */
     private function isAddressStopLine(string $line): bool
     {
         if ($this->extractLicenseNumber($line) !== null) {
@@ -766,11 +914,22 @@ class LicenseParser
         return false;
     }
 
+    /**
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * compactName — Compact Name.
+     */
     private function compactName(string $value): string
     {
         return preg_replace('/[\s,]+/u', ' ', trim($value)) ?? trim($value);
     }
 
+    /**
+     * Class: App\Services\CampusId\LicenseParser.
+     *
+     * looksLikeNameLine — Looks Like Name Line.
+     * line.
+     */
     private function looksLikeNameLine(string $text): bool
     {
         if (! preg_match('/^[A-Za-z][A-Za-z\s\'.-]+$/u', $text)) {

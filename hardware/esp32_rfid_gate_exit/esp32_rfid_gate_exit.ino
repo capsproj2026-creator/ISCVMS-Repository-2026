@@ -1,3 +1,8 @@
+// FILE MAP — where this file lives and which classes it connects to
+// Location : hardware/esp32_rfid_gate_exit/esp32_rfid_gate_exit.ino
+// Header files included by this file:
+//   rfid_gate_common.h
+// RFID gate firmware calls POST /api/rfid/* (routes/api.php → class RfidGateController).
 /**
  * Capstone Smart Campus VMS — ESP32 Exit Gate
  *
@@ -18,6 +23,9 @@
 
 #include "rfid_gate_common.h"
 
+// setup — a function in this file, not a class method.
+// Runs once at startup.
+
 void setup() {
   Serial.begin(115200);
   delay(200);
@@ -25,6 +33,9 @@ void setup() {
   Serial.println("=== Capstone Exit gate (GATE-OUT-1) ===");
   setupGateHardware();
 }
+
+// loop — a function in this file, not a class method.
+// Runs over and over while the board is on.
 
 void loop() {
   loopGateClient();

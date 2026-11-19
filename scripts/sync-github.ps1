@@ -1,3 +1,7 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : scripts/sync-github.ps1
+# Type: script outside the website (run in a terminal, not in the browser).
+# The web app lives in app/ and routes/. Camera and RFID hardware live in hardware/.
 # Sync local main with GitHub: pull, then push if ahead.
 # Usage: powershell -ExecutionPolicy Bypass -File .\scripts\sync-github.ps1
 # Watcher: powershell -ExecutionPolicy Bypass -File .\scripts\auto-sync-github.ps1

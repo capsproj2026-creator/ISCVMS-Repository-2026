@@ -1,3 +1,7 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : scripts/install-mongodb-community.ps1
+# Type: script outside the website (run in a terminal, not in the browser).
+# The web app lives in app/ and routes/. Camera and RFID hardware live in hardware/.
 # Run this script as Administrator to install MongoDB Community Server 8.3.7
 # Right-click PowerShell -> Run as administrator, then:
 #   powershell -ExecutionPolicy Bypass -File .\scripts\install-mongodb-community.ps1

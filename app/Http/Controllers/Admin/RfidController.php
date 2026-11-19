@@ -1,4 +1,32 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/Admin/RfidController.php
+| Class    : App\Http\Controllers\Admin\RfidController
+| URLs that call this class (open the route file and find the path):
+|   GET /admin/rfid → index() | name: admin.rfid | role: Admin | routes/web.php
+|   GET /admin/rfid/latest-unregistered → latestUnregistered() | name: admin.rfid.latest-unregistered | role: Admin | routes/web.php
+|   POST /admin/rfid/{id}/approve → approve() | name: admin.rfid.approve | role: Admin | routes/web.php
+|   POST /admin/rfid → update() | name: admin.rfid.update | role: Admin | routes/web.php
+| Views or Blade templates this class opens or includes:
+|   admin.rfid-assignment  →  resources/views/admin/rfid-assignment.blade.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Services\NavigationService  →  app/Services/NavigationService.php
+|   App\Services\RfidAccessService  →  app/Services/RfidAccessService.php
+|   App\Services\TemporaryRfidService  →  app/Services/TemporaryRfidService.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\Admin\RfidController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\Admin;
 
@@ -27,7 +55,9 @@ class RfidController extends Controller
     public const TAB_DENIED = 'denied';
 
     /**
-     * @return list<string>
+     * Class: App\Http\Controllers\Admin\RfidController.
+     *
+     * allowedTabs — Allowed Tabs.
      */
     private function allowedTabs(): array
     {
@@ -44,6 +74,12 @@ class RfidController extends Controller
         ];
     }
 
+    /**
+     * Class: App\Http\Controllers\Admin\RfidController.
+     *
+     * normalizeTab — Cleans the tab.
+     *
+     */
     private function normalizeTab(string $tab): string
     {
         return match ($tab) {
@@ -56,6 +92,11 @@ class RfidController extends Controller
         };
     }
 
+    /**
+     * Class: App\Http\Controllers\Admin\RfidController.
+     *
+     * eligibleQuery — Eligible Query.
+     */
     private function eligibleQuery(): Builder
     {
         return User::query()
@@ -70,11 +111,13 @@ class RfidController extends Controller
     }
 
     /**
-     * Card filter semantics (also used for statistics):
-     * - pending = no RFID UID
-     * - assigned = has RFID UID
-     * - locked = locked / suspended account
-     * - denied = denied registration or denied gate access
+     * Class: App\Http\Controllers\Admin\RfidController.
+     *
+     * applyCardFilter — Card filter semantics (also used for statistics): - pending = no.
+     * (also used for statistics): - pending = no.
+     *
+     * RFID UID - assigned = has RFID UID - locked = locked suspended account - denied = denied
+     * registration or denied gate access.
      */
     private function applyCardFilter(Builder $query, string $tab): Builder
     {
@@ -98,6 +141,13 @@ class RfidController extends Controller
         };
     }
 
+    /**
+     * Class: App\Http\Controllers\Admin\RfidController.
+     *
+     * index — Opens the rfid page.
+     *
+     * Route: GET /admin/rfid (admin.rfid), Admin only.
+     */
     public function index(Request $request): View
     {
         $filter = $this->normalizeTab((string) $request->query('tab', self::TAB_ALL));
@@ -128,15 +178,27 @@ class RfidController extends Controller
     }
 
     /**
-     * Latest desk-reader tap — used to auto-fill Assign RFID modal.
-     * This reader does not create a live gate monitor event.
-     * Pass ?since=ISO8601 so only taps AFTER the modal opened are returned.
+     * Class: App\Http\Controllers\Admin\RfidController.
+     *
+     * latestUnregistered — Latest desk-reader used to
+     *
+     * auto-fill Assign RFID modal. This reader does not create a live gate monitor event. Pass
+     * ?since=ISO8601 so only taps AFTER the modal opened are returned.
+     *
+     * Route: GET /admin/rfid/latest-unregistered.
      */
     public function latestUnregistered(Request $request, RfidAccessService $rfid): JsonResponse
     {
         return response()->json($rfid->latestEnrollmentTap($request));
     }
 
+    /**
+     * Class: App\Http\Controllers\Admin\RfidController.
+     *
+     * approve — Approves the this.
+     *
+     * Route: POST /admin/rfid/{id}/approve (admin.rfid.approve), Admin only.
+     */
     public function approve(Request $request, int $id, RfidAccessService $rfid): RedirectResponse
     {
         $validated = $request->validate([
@@ -213,6 +275,13 @@ class RfidController extends Controller
             ->with('success', "RFID {$uid} approved and linked to {$savedUser->displayName()}.");
     }
 
+    /**
+     * Class: App\Http\Controllers\Admin\RfidController.
+     *
+     * update — Saves edits from the form.
+     *
+     * Route: POST /admin/rfid (admin.rfid.update), Admin only.
+     */
     public function update(Request $request, RfidAccessService $rfid): RedirectResponse
     {
         $validated = $request->validate([
@@ -326,6 +395,12 @@ class RfidController extends Controller
         return redirect()->route('admin.rfid', ['tab' => $tab]);
     }
 
+    /**
+     * Class: App\Http\Controllers\Admin\RfidController.
+     *
+     * rfidUidTakenByAnother — Rfid Uid Taken By Another.
+     * taken by another.
+     */
     private function rfidUidTakenByAnother(string $uid, int $ignoreUserId): bool
     {
         return User::query()

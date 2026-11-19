@@ -1,4 +1,20 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Support/UploadsRoot.php
+| Class    : App\Support\UploadsRoot
+| Other files that mention this class (2 of 2):
+|   app/Console/Commands/EnsureUploadsCommand.php
+|   config/filesystems.php
+|
+|
+| How to follow this file
+| Class: App\Support\UploadsRoot.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Support;
 
@@ -12,7 +28,12 @@ namespace App\Support;
 class UploadsRoot
 {
     /**
-     * Absolute path that contains private/ and public/ upload trees.
+     * Class: App\Support\UploadsRoot.
+     *
+     * path — Absolute path that contains private/ and public/
+     * upload trees.
+     *
+     * Used by: EnsureUploadsCommand.php, CameraClipController.php, User.php, and 2 more.
      */
     public static function path(): string
     {
@@ -32,23 +53,49 @@ class UploadsRoot
         return rtrim(base_path($normalized), DIRECTORY_SEPARATOR);
     }
 
+    /**
+     * Class: App\Support\UploadsRoot.
+     *
+     * privatePath — Private Path.
+     *
+     * Used by: EnsureUploadsCommand.php, filesystems.php.
+     */
     public static function privatePath(): string
     {
         return self::path().DIRECTORY_SEPARATOR.'private';
     }
 
+    /**
+     * Class: App\Support\UploadsRoot.
+     *
+     * publicPath — Public Path.
+     *
+     * Used by: EnsureUploadsCommand.php, filesystems.php.
+     */
     public static function publicPath(): string
     {
         return self::path().DIRECTORY_SEPARATOR.'public';
     }
 
+    /**
+     * Class: App\Support\UploadsRoot.
+     *
+     * isExternal — Answers whether this is a external.
+     *
+     * Used by: EnsureUploadsCommand.php.
+     */
     public static function isExternal(): bool
     {
         return trim((string) env('ISCVMS_UPLOADS_ROOT', '')) !== '';
     }
 
     /**
-     * Create private/public trees (and common subfolders) if missing.
+     * Class: App\Support\UploadsRoot.
+     *
+     * ensureDirectories — Create private/public trees (and common subfolders) if missing.
+     * subfolders) if missing.
+     *
+     * Used by: EnsureUploadsCommand.php.
      */
     public static function ensureDirectories(): void
     {

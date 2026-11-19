@@ -1,4 +1,33 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/Auth/ForgotPasswordController.php
+| Class    : App\Http\Controllers\Auth\ForgotPasswordController
+| URLs that call this class (open the route file and find the path):
+|   GET /forgot-password → create() | name: password.request | routes/web.php
+|   POST /forgot-password → store() | name: password.email | routes/web.php
+|   GET /reset-password/{token} → edit() | name: password.reset | routes/web.php
+|   POST /reset-password → update() | name: password.update | routes/web.php
+| Views or Blade templates this class opens or includes:
+|   auth.forgot-password  →  resources/views/auth/forgot-password.blade.php
+|   auth.reset-password  →  resources/views/auth/reset-password.blade.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Mail\PasswordResetMail  →  app/Mail/PasswordResetMail.php
+|   App\Models\PasswordResetToken  →  app/Models/PasswordResetToken.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Support\PasswordRules  →  app/Support/PasswordRules.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\Auth\ForgotPasswordController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\Auth;
 
@@ -20,11 +49,25 @@ class ForgotPasswordController extends Controller
 
     private const THROTTLE_SECONDS = 60;
 
+    /**
+     * Class: App\Http\Controllers\Auth\ForgotPasswordController.
+     *
+     * create — Opens the forgot password page.
+     *
+     * Route: GET /forgot-password (password.request).
+     */
     public function create(): View
     {
         return view('auth.forgot-password');
     }
 
+    /**
+     * Class: App\Http\Controllers\Auth\ForgotPasswordController.
+     *
+     * store — Saves what was submitted on the form.
+     *
+     * Route: POST /forgot-password (password.email).
+     */
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -71,6 +114,13 @@ class ForgotPasswordController extends Controller
         return back()->with('success', 'If that email is registered, we sent a password reset link. It expires in 60 minutes.');
     }
 
+    /**
+     * Class: App\Http\Controllers\Auth\ForgotPasswordController.
+     *
+     * edit — Opens the reset password page.
+     *
+     * Route: GET /reset-password/{token} (password.reset).
+     */
     public function edit(Request $request, string $token): View
     {
         return view('auth.reset-password', [
@@ -79,6 +129,13 @@ class ForgotPasswordController extends Controller
         ]);
     }
 
+    /**
+     * Class: App\Http\Controllers\Auth\ForgotPasswordController.
+     *
+     * update — Saves edits from the form.
+     *
+     * Route: POST /reset-password (password.update).
+     */
     public function update(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -116,6 +173,12 @@ class ForgotPasswordController extends Controller
             ->with('success', 'Your password has been reset. Sign in with the new password.');
     }
 
+    /**
+     * Class: App\Http\Controllers\Auth\ForgotPasswordController.
+     *
+     * recentlySent — Recently Sent.
+     * sent.
+     */
     private function recentlySent(string $email): bool
     {
         $latest = PasswordResetToken::query()->where('email', $email)->first();

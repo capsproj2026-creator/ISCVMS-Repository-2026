@@ -1,4 +1,19 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : routes/channels.php
+| Realtime broadcast channels (Laravel Echo / Reverb).
+| Wired in by bootstrap/app.php (channels:).
+|   App.Models.User.{id}  → private channel for one user (class App\Models\User)
+|   gate.scans  → Admin and Guard; used by the gate monitor
+|
+|
+| How to follow this file
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 use Illuminate\Support\Facades\Broadcast;
 

@@ -1,4 +1,23 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Console/Commands/AiParkingCheckCommand.php
+| Class    : App\Console\Commands\AiParkingCheckCommand
+| Other project classes used by this file:
+|   App\Models\ParkingArea  →  app/Models/ParkingArea.php
+|   App\Services\AiCameraRegistry  →  app/Services/AiCameraRegistry.php
+|   App\Services\AiParkingHealthService  →  app/Services/AiParkingHealthService.php
+|   App\Services\AiParkingOccupancyService  →  app/Services/AiParkingOccupancyService.php
+| Public methods on this class: handle
+|
+|
+| How to follow this file
+| Class: App\Console\Commands\AiParkingCheckCommand.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Console\Commands;
 
@@ -14,6 +33,13 @@ class AiParkingCheckCommand extends Command
 
     protected $description = 'Verify YOLOv9 multi-camera AI parking CCTV connection';
 
+    /**
+     * Class: App\Console\Commands\AiParkingCheckCommand.
+     *
+     * handle — Runs before the page.
+     *
+     * Lets the request through, or stops it.
+     */
     public function handle(
         AiParkingHealthService $health,
         AiParkingOccupancyService $occupancy,

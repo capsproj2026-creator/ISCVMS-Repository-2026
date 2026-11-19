@@ -1,4 +1,39 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/ViolationEnforcementService.php
+| Class    : App\Services\ViolationEnforcementService
+| Other project classes used by this file:
+|   App\Models\Notification  →  app/Models/Notification.php
+|   App\Models\SanctionEndorsement  →  app/Models/SanctionEndorsement.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Models\UserSuspension  →  app/Models/UserSuspension.php
+|   App\Models\ViolationLog  →  app/Models/ViolationLog.php
+|   App\Notifications\AccountLockedNotification  →  app/Notifications/AccountLockedNotification.php
+|   App\Notifications\ParkingPermitSuspendedNotification  →  app/Notifications/ParkingPermitSuspendedNotification.php
+|   App\Services\NavigationService  →  app/Services/NavigationService.php
+|   App\Services\RegistrationAlertService  →  app/Services/RegistrationAlertService.php
+| Other files that mention this class (10 of 10):
+|   app/Http/Controllers/Admin/EndorsementController.php
+|   app/Http/Controllers/Auth/GoogleAuthController.php
+|   app/Http/Controllers/Auth/LoginController.php
+|   app/Http/Controllers/Guard/ViolationController.php
+|   app/Http/Controllers/Vpaf/EndorsementController.php
+|   app/Services/AiParkingViolationService.php
+|   app/Services/ExpandMultiTypeViolationLogs.php
+|   app/Services/ViolationPlateLinkService.php
+|   app/Support/ViolationSanctionPresenter.php
+|   tests/Feature/ParkingPolicyWorkflowTest.php
+| Public methods on this class: reconcileFromViolationHistory, syncOpenEndorsements, syncStrikesFromLogs, endorsementsEnabled, gsuDecideSecondOffense, gsuDecideThirdOffense, vpafDecideThirdOffense
+|
+|
+| How to follow this file
+| Class: App\Services\ViolationEnforcementService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
@@ -15,10 +50,12 @@ use Illuminate\Support\Facades\Cache;
 use InvalidArgumentException;
 
 /**
- * CSPC Ref. No. 2026-021 offense ladder:
- *   1st offense — warning ticket only.
- *   2nd offense — Security endorses to the GSU; once the GSU approves, the parking permit is suspended for six months.
- *   3rd offense — the GSU verifies and endorses to the VPAF; once the VPAF approves, parking privileges are revoked.
+ * offense — warning ticket only.
+ *
+ * CSPC Ref. No. 2026-021 offense ladder: 1st . 2nd offense — Security endorses to the GSU;
+ * once the GSU approves, the parking permit is suspended for six months. 3rd offense — the
+ * GSU verifies and endorses to the VPAF; once the VPAF approves, parking privileges are
+ * revoked.
  */
 class ViolationEnforcementService
 {
@@ -27,7 +64,14 @@ class ViolationEnforcementService
     public const SUSPENSION_MONTHS = 6;
 
     /**
-     * Sync strike_count from violation logs (fixes records logged before enforcement was wired).
+     * Class: App\Services\ViolationEnforcementService.
+     *
+     * reconcileFromViolationHistory — Sync strike_count from violation logs (fixes records
+     * strike_count from violation logs (fixes records logged before enforcement was wired).
+     *
+     * logged before enforcement was wired).
+     *
+     * Used by: GoogleAuthController.php, LoginController.php.
      */
     public function reconcileFromViolationHistory(User $user): void
     {
@@ -45,8 +89,14 @@ class ViolationEnforcementService
     }
 
     /**
-     * Open GSU cases for people who already have 2 or 3 citations.
+     * Class: App\Services\ViolationEnforcementService.
+     *
+     * syncOpenEndorsements — Open GSU cases for people who already have 2 or 3 citations.
+     * people who already have 2 or 3 citations.
+     *
      * The old 3-strike lock skipped this, so those accounts never reached the queue.
+     *
+     * Used by: EndorsementController.php.
      */
     public function syncOpenEndorsements(): void
     {
@@ -71,7 +121,17 @@ class ViolationEnforcementService
     }
 
     /**
-     * Set strike_count from the number of violation logs and open any endorsement the new count calls for.
+     * Class: App\Services\ViolationEnforcementService.
+     *
+     * syncStrikesFromLogs — Set strike_count from the number of violation logs and open any
+     * from the number of violation logs and open any endorsement the new count calls for.
+     *
+     * endorsement the new count calls for.
+     *
+     * ExpandMultiTypeViolationLogs.php and 2 more.
+     *
+     * Used by: ViolationController.php, AiParkingViolationService.php,
+     * ExpandMultiTypeViolationLogs.php, and 2 more.
      */
     public function syncStrikesFromLogs(User $user, ?ViolationLog $latest = null, ?string $endorsedBy = null): int
     {
@@ -82,11 +142,26 @@ class ViolationEnforcementService
         return $strikes;
     }
 
+    /**
+     * Class: App\Services\ViolationEnforcementService.
+     *
+     * endorsementsEnabled — Endorsements Enabled.
+     * enabled.
+     *
+     * Used by: EndorsementController.php, ViolationController.php,
+     * ViolationSanctionPresenter.php.
+     */
     public function endorsementsEnabled(): bool
     {
         return app(SystemSettingService::class)->bool('auto_lock_on_3rd_violation', true);
     }
 
+    /**
+     * Class: App\Services\ViolationEnforcementService.
+     *
+     * applyStrikes — Applies the strikes.
+     *
+     */
     private function applyStrikes(User $user, int $strikes, ?ViolationLog $latest, ?string $endorsedBy): void
     {
         $user->update(['strike_count' => $strikes]);
@@ -121,6 +196,13 @@ class ViolationEnforcementService
         }
     }
 
+    /**
+     * Class: App\Services\ViolationEnforcementService.
+     *
+     * ensureEndorsement — Makes sure the
+     * endorsement.
+     *
+     */
     private function ensureEndorsement(User $user, int $level, ?ViolationLog $latest, ?string $endorsedBy): void
     {
         $exists = SanctionEndorsement::query()
@@ -150,7 +232,12 @@ class ViolationEnforcementService
     }
 
     /**
-     * Withdraw a level's endorsements and lift its sanction (used when citations are removed).
+     * Class: App\Services\ViolationEnforcementService.
+     *
+     * closeLevel — Withdraw a level's endorsements and lift its sanction (used when citations
+     * endorsements and lift its sanction (used when citations are removed).
+     *
+     * are removed).
      */
     private function closeLevel(User $user, int $level): void
     {
@@ -182,7 +269,14 @@ class ViolationEnforcementService
     }
 
     /**
-     * GSU decision on a 2nd-offense endorsement (approve = six-month suspension).
+     * Class: App\Services\ViolationEnforcementService.
+     *
+     * gsuDecideSecondOffense — GSU decision on a 2nd-offense endorsement (approve =.
+     * 2nd-offense endorsement (approve =.
+     *
+     * Six-month suspension).
+     *
+     * Used by: EndorsementController.php, ParkingPolicyWorkflowTest.php.
      */
     public function gsuDecideSecondOffense(SanctionEndorsement $endorsement, bool $approve, int $reviewerId, ?string $remarks): void
     {
@@ -239,7 +333,14 @@ class ViolationEnforcementService
     }
 
     /**
-     * GSU decision on a 3rd-offense endorsement (approve = forward to the VPAF).
+     * Class: App\Services\ViolationEnforcementService.
+     *
+     * gsuDecideThirdOffense — GSU decision on a 3rd-offense endorsement (approve = forward to
+     * 3rd-offense endorsement (approve = forward to the VPAF).
+     *
+     * the VPAF).
+     *
+     * Used by: EndorsementController.php, ParkingPolicyWorkflowTest.php.
      */
     public function gsuDecideThirdOffense(SanctionEndorsement $endorsement, bool $endorseToVpaf, int $reviewerId, ?string $remarks): void
     {
@@ -271,7 +372,14 @@ class ViolationEnforcementService
     }
 
     /**
-     * VPAF decision recorded on a 3rd-offense endorsement (approve = revoke parking privileges).
+     * Class: App\Services\ViolationEnforcementService.
+     *
+     * vpafDecideThirdOffense — VPAF decision recorded on a 3rd-offense endorsement.
+     * recorded on a 3rd-offense endorsement.
+     *
+     * (approve = revoke parking privileges).
+     *
+     * Used by: EndorsementController.php, ParkingPolicyWorkflowTest.php.
      */
     public function vpafDecideThirdOffense(SanctionEndorsement $endorsement, bool $approve, int $reviewerId, ?string $remarks): void
     {
@@ -317,6 +425,16 @@ class ViolationEnforcementService
         $this->mail($user, new AccountLockedNotification((int) ($user->strike_count ?? 0)));
     }
 
+    /**
+     * Class: App\Services\ViolationEnforcementService.
+     *
+     * assertStatus — Checks the status.
+     *
+     * GateMonitorRealtimeTest.php and 3 more.
+     *
+     * Used by: CampusIdScanTest.php, DatabaseUnavailableHandlerTest.php,
+     * GateMonitorRealtimeTest.php, and 3 more.
+     */
     private function assertStatus(SanctionEndorsement $endorsement, int $level, string $status): void
     {
         if ((int) $endorsement->offense_level !== $level || $endorsement->status !== $status) {
@@ -324,6 +442,13 @@ class ViolationEnforcementService
         }
     }
 
+    /**
+     * Class: App\Services\ViolationEnforcementService.
+     *
+     * notify — Notifies the this.
+     *
+     * Used by: SanctionEndorsementService.php.
+     */
     private function notify(User $user, string $title, string $message): void
     {
         if (! app(SystemSettingService::class)->bool('send_violation_notifications', true)) {
@@ -344,8 +469,13 @@ class ViolationEnforcementService
     }
 
     /**
-     * The previous rule locked the account at 3 citations. That lock is not a VPAF decision,
-     * so it is lifted and the case is left for GSU review.
+     * Class: App\Services\ViolationEnforcementService.
+     *
+     * releaseLegacyAutomaticSanction — The previous rule locked the account at 3.
+     * previous rule locked the account at 3.
+     *
+     * Citations. That lock is not a VPAF decision, so it is lifted and the case is left for GSU
+     * review.
      */
     private function releaseLegacyAutomaticSanction(User $user): void
     {
@@ -385,6 +515,11 @@ class ViolationEnforcementService
         }
     }
 
+    /**
+     * Class: App\Services\ViolationEnforcementService.
+     *
+     * mail — Mail.
+     */
     private function mail(User $user, \Illuminate\Notifications\Notification $notification): void
     {
         $email = strtolower(trim((string) ($user->email ?? '')));

@@ -1,4 +1,31 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/AiParkingViolationService.php
+| Class    : App\Services\AiParkingViolationService
+| Other project classes used by this file:
+|   App\Events\AiParkingRealtime  →  app/Events/AiParkingRealtime.php
+|   App\Mail\VehicleViolationMail  →  app/Mail/VehicleViolationMail.php
+|   App\Models\Notification  →  app/Models/Notification.php
+|   App\Models\ParkingArea  →  app/Models/ParkingArea.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Models\ViolationLog  →  app/Models/ViolationLog.php
+|   App\Support\PlateLookup  →  app/Support/PlateLookup.php
+| Other files that mention this class (4 of 4):
+|   app/Http/Controllers/Api/AiParkingController.php
+|   app/Services/AiParkingOccupancyService.php
+|   resources/views/admin/violations.blade.php
+|   resources/views/user/violations.blade.php
+| Public methods on this class: processEvents, unauthorizedFromDetections, wrongParkingFromDetections
+|
+|
+| How to follow this file
+| Class: App\Services\AiParkingViolationService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
@@ -51,8 +78,11 @@ class AiParkingViolationService
     ];
 
     /**
-     * @param  list<array<string, mixed>>  $events
-     * @return list<array<string, mixed>>
+     * Class: App\Services\AiParkingViolationService.
+     *
+     * processEvents — Process Events.
+     *
+     * Used by: AiParkingController.php, AiParkingOccupancyService.php.
      */
     public function processEvents(array $events, string $cameraId = 'CAM-AI-1'): array
     {
@@ -75,8 +105,9 @@ class AiParkingViolationService
     }
 
     /**
-     * @param  array<string, mixed>  $event
-     * @return array<string, mixed>
+     * Class: App\Services\AiParkingViolationService.
+     *
+     * handleOne — Handle One.
      */
     private function handleOne(array $event, string $cameraId): array
     {
@@ -438,6 +469,13 @@ class AiParkingViolationService
         ];
     }
 
+    /**
+     * Class: App\Services\AiParkingViolationService.
+     *
+     * shouldLimitOncePerDay — Answers whether this is about limit once per day.
+     * is about limit once per day.
+     *
+     */
     private function shouldLimitOncePerDay(string $violationType): bool
     {
         if (! filter_var(config('services.ai_parking.violation_once_per_day', true), FILTER_VALIDATE_BOOLEAN)) {
@@ -447,6 +485,12 @@ class AiParkingViolationService
         return in_array($violationType, self::ONCE_PER_DAY_TYPES, true);
     }
 
+    /**
+     * Class: App\Services\AiParkingViolationService.
+     *
+     * alreadyCitedToday — Already Cited Today.
+     * today.
+     */
     private function alreadyCitedToday(int $userId, string $plate, string $violationType): bool
     {
         $start = now()->startOfDay();
@@ -464,7 +508,12 @@ class AiParkingViolationService
     }
 
     /**
-     * Notify all active guards (type Parking so it appears in guard notification UI).
+     * Class: App\Services\AiParkingViolationService.
+     *
+     * notifyGuards — Notify all active guards (type Parking so it appears in guard notification
+     * (type Parking so it appears in guard notification UI).
+     *
+     * UI).
      */
     private function notifyGuards(string $title, string $message, ?string $violationLogId = null): void
     {
@@ -488,7 +537,12 @@ class AiParkingViolationService
     }
 
     /**
-     * Guard alert for plates without a citation (unknown / unregistered), once per day.
+     * Class: App\Services\AiParkingViolationService.
+     *
+     * notifyGuardsOncePerDay — Guard alert for plates without a citation (unknown unregistered),
+     * plates without a citation (unknown unregistered), once per day.
+     *
+     * once per day.
      */
     private function notifyGuardsOncePerDay(
         string $plate,
@@ -508,6 +562,12 @@ class AiParkingViolationService
         return true;
     }
 
+    /**
+     * Class: App\Services\AiParkingViolationService.
+     *
+     * storeEvidenceJpeg — Saves the evidence jpeg.
+     *
+     */
     private function storeEvidenceJpeg(mixed $base64): ?string
     {
         if (! is_string($base64) || trim($base64) === '') {
@@ -543,10 +603,12 @@ class AiParkingViolationService
     }
 
     /**
-     * Infer unauthorized events from detections that include plates.
+     * Class: App\Services\AiParkingViolationService.
      *
-     * @param  list<array<string, mixed>>  $detections
-     * @return list<array<string, mixed>>
+     * unauthorizedFromDetections — Handles
+     * unauthorized from detections.
+     *
+     * Used by: AiParkingOccupancyService.php.
      */
     public function unauthorizedFromDetections(array $detections, string $cameraId): array
     {
@@ -621,7 +683,10 @@ class AiParkingViolationService
     }
 
     /**
-     * @param  array<string, mixed>  $event
+     * Class: App\Services\AiParkingViolationService.
+     *
+     * buildDescription — Builds the description.
+     *
      */
     private function buildDescription(array $event, string $cameraId): string
     {
@@ -656,10 +721,12 @@ class AiParkingViolationService
     }
 
     /**
-     * Role / vehicle-type wrong-parking from enriched detections vs parking area rules.
+     * Class: App\Services\AiParkingViolationService.
      *
-     * @param  list<array<string, mixed>>  $detections
-     * @return list<array<string, mixed>>
+     * wrongParkingFromDetections — Wrong Parking From Detections.
+     * parking from detections.
+     *
+     * Used by: AiParkingOccupancyService.php.
      */
     public function wrongParkingFromDetections(array $detections, string $cameraId, ?int $areaId = null): array
     {

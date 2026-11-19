@@ -1,4 +1,20 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : config/services.php
+| Type: Laravel config. This file has no class. It is not a page or a controller.
+| Read in PHP as config('services....') .
+| Feature classes live in app/. Routes live in routes/web.php and routes/api.php. Screens live in resources/views. Hardware lives in hardware/.
+| Third-party and capstone keys (AI parking, camera, mail, and others) are loaded here from .env.
+| Used by classes in app/Services (AiCameraRegistry, WebRtcStream, and others).
+|
+|
+| How to follow this file
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 return [
 
@@ -74,11 +90,20 @@ return [
         'remedial_one_entry' => filter_var(env('REGISTRATION_REMEDIAL_ONE_ENTRY', true), FILTER_VALIDATE_BOOLEAN),
     ],
 
+    /*
+    | CCTV / AI Parking (Live Cameras + guard AI monitor)
+    | ----------------------------------------------------
+    | Campus PC runs hardware/ai_parking/ai_parking_service.py on AI_STREAM_PORT.
+    | VPS should set AI_PARKING_PUBLIC_STREAM_BASE=/cctv so browsers never hit 127.0.0.1.
+    | Camera IPs/passwords stay in .env for Python; Laravel only needs stream URLs + area_id.
+    | After .env edits: php artisan config:clear
+    */
     'ai_parking' => [
         'api_token' => env('AI_PARKING_API_TOKEN'),
-        // Legacy single-stream keys (CAM-AI-1 / primary)
+        // Legacy single-stream keys (CAM-AI-1 / primary) — prefer AI_CAMERA_1_STREAM_URL
         'stream_url' => env('AI_PARKING_STREAM_URL', 'http://127.0.0.1:8090/stream.mjpg'),
         'stream_browser_url' => env('AI_PARKING_STREAM_BROWSER_URL'),
+        // Must match campus AI_STREAM_PORT (8091 if 8090 is blocked on Windows).
         'stream_base' => env('AI_PARKING_STREAM_BASE', 'http://127.0.0.1:8090'),
         // Same-origin path on the public site, for example /cctv. Empty keeps direct 127.0.0.1 URLs.
         'public_stream_base' => rtrim((string) env('AI_PARKING_PUBLIC_STREAM_BASE', ''), '/'),
@@ -107,7 +132,7 @@ return [
                 'id' => env('AI_CAMERA_1_ID', env('AI_CAMERA_ID', 'CAM-AI-1')),
                 'name' => env('AI_CAMERA_1_NAME', 'Duran Hall Front'),
                 'location' => env('AI_CAMERA_1_LOCATION', 'Duran Hall Front'),
-                'area_id' => (int) env('AI_CAMERA_1_AREA_ID', env('AI_PARKING_AREA_ID', 4)),
+                'area_id' => (int) env('AI_CAMERA_1_AREA_ID', env('AI_PARKING_AREA_ID', 3)),
                 'stream_path' => env('AI_CAMERA_1_STREAM_PATH', '/stream.mjpg'),
                 'stream_url' => env('AI_CAMERA_1_STREAM_URL', env('AI_PARKING_STREAM_BROWSER_URL', env('AI_PARKING_STREAM_URL'))),
                 'ai_stream_path' => env('AI_CAMERA_1_AI_STREAM_PATH'),
@@ -118,7 +143,7 @@ return [
                 'id' => env('AI_CAMERA_2_ID', 'CAM-AI-2'),
                 'name' => env('AI_CAMERA_2_NAME', 'Duran Hall Front'),
                 'location' => env('AI_CAMERA_2_LOCATION', 'Duran Hall Front'),
-                'area_id' => (int) env('AI_CAMERA_2_AREA_ID', 3),
+                'area_id' => (int) env('AI_CAMERA_2_AREA_ID', 20),
                 'stream_path' => env('AI_CAMERA_2_STREAM_PATH'),
                 'stream_url' => env('AI_CAMERA_2_STREAM_URL'),
                 'ai_stream_path' => env('AI_CAMERA_2_AI_STREAM_PATH'),
@@ -132,7 +157,7 @@ return [
                 'id' => env('AI_CAMERA_3_ID', 'CAM-AI-3'),
                 'name' => env('AI_CAMERA_3_NAME', 'Administration Building'),
                 'location' => env('AI_CAMERA_3_LOCATION', 'Administration Building'),
-                'area_id' => (int) env('AI_CAMERA_3_AREA_ID', 9),
+                'area_id' => (int) env('AI_CAMERA_3_AREA_ID', 19),
                 'stream_path' => env('AI_CAMERA_3_STREAM_PATH'),
                 'stream_url' => env('AI_CAMERA_3_STREAM_URL'),
                 'ai_stream_path' => env('AI_CAMERA_3_AI_STREAM_PATH'),

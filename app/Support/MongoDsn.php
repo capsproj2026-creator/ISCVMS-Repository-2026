@@ -1,4 +1,21 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Support/MongoDsn.php
+| Class    : App\Support\MongoDsn
+| Other files that mention this class (3 of 3):
+|   app/Support/OfflineMode.php
+|   config/database.php
+|   scripts/_check_dual_mode.php
+|
+|
+| How to follow this file
+| Class: App\Support\MongoDsn.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Support;
 
@@ -7,6 +24,12 @@ namespace App\Support;
  */
 class MongoDsn
 {
+    /**
+     * Class: App\Support\MongoDsn.
+     *
+     * resolve — Finds the this.
+     *
+     */
     public static function resolve(): string
     {
         $mode = strtolower(trim((string) env('MONGODB_MODE', 'local')));
@@ -26,6 +49,13 @@ class MongoDsn
         return 'mongodb://127.0.0.1:27017';
     }
 
+    /**
+     * Class: App\Support\MongoDsn.
+     *
+     * hasAtlasCredentials — Answers whether this has atlas
+     * credentials.
+     *
+     */
     public static function hasAtlasCredentials(): bool
     {
         return trim((string) env('MONGODB_ATLAS_USER', '')) !== ''
@@ -33,6 +63,12 @@ class MongoDsn
             && trim((string) env('MONGODB_ATLAS_HOST', '')) !== '';
     }
 
+    /**
+     * Class: App\Support\MongoDsn.
+     *
+     * buildAtlasUri — Builds the atlas uri.
+     *
+     */
     public static function buildAtlasUri(): ?string
     {
         $user = trim((string) env('MONGODB_ATLAS_USER', ''));
@@ -56,6 +92,12 @@ class MongoDsn
         );
     }
 
+    /**
+     * Class: App\Support\MongoDsn.
+     *
+     * isPlaceholderUri — Answers whether this is a placeholder uri.
+     *
+     */
     public static function isPlaceholderUri(string $uri): bool
     {
         $lower = strtolower($uri);
@@ -67,7 +109,14 @@ class MongoDsn
     }
 
     /**
-     * Which endpoint resolve() is effectively using (for offline/online UI).
+     * Class: App\Support\MongoDsn.
+     *
+     * resolvedSource — Which endpoint resolve() is effectively using (for offline/online.
+     * (for offline/online.
+     *
+     * UI).
+     *
+     * Used by: OfflineMode.php, _check_dual_mode.php.
      */
     public static function resolvedSource(): string
     {
@@ -84,6 +133,13 @@ class MongoDsn
         return 'custom';
     }
 
+    /**
+     * Class: App\Support\MongoDsn.
+     *
+     * withTlsParams — With Tls Params.
+     *
+     * Used by: database.php.
+     */
     public static function withTlsParams(string $dsn): string
     {
         if (! str_starts_with($dsn, 'mongodb+srv://')) {

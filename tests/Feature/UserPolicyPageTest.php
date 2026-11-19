@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\UserPolicyPageTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -9,6 +17,12 @@ use Tests\TestCase;
 
 class UserPolicyPageTest extends TestCase
 {
+    /**
+     * Class: Tests\Feature\UserPolicyPageTest.
+     *
+     * grantedStudentOrSkip — Granted Student Or Skip.
+     * skip.
+     */
     private function grantedStudentOrSkip(): User
     {
         try {
@@ -31,6 +45,13 @@ class UserPolicyPageTest extends TestCase
         return $user;
     }
 
+    /**
+     * Class: Tests\Feature\UserPolicyPageTest test_user_sidebar_lists_policy_under_dashboard —
+     * Test user sidebar lists policy under dashboard.
+     *
+     * test_user_sidebar_lists_policy_under_dashboard — Test user sidebar lists policy under
+     * dashboard.
+     */
     public function test_user_sidebar_lists_policy_under_dashboard(): void
     {
         $routes = NavigationService::routesForRole('student');
@@ -41,6 +62,13 @@ class UserPolicyPageTest extends TestCase
         $this->assertSame('user.policy', $routes[1]['route'] ?? null);
     }
 
+    /**
+     * Class: Tests\Feature\UserPolicyPageTest
+     * test_policy_page_shows_official_titles_without_section_prefix — Test policy page shows
+     * official titles without section prefix.
+     *
+     * official titles without section prefix.
+     */
     public function test_policy_page_shows_official_titles_without_section_prefix(): void
     {
         $user = $this->grantedStudentOrSkip();
@@ -67,6 +95,13 @@ class UserPolicyPageTest extends TestCase
             ->assertDontSee('Section 15');
     }
 
+    /**
+     * Class: Tests\Feature\UserPolicyPageTest test_admin_and_guard_cannot_open_user_policy —
+     * Test admin and guard cannot open user policy.
+     *
+     * test_admin_and_guard_cannot_open_user_policy — Test admin and guard cannot open user
+     * policy.
+     */
     public function test_admin_and_guard_cannot_open_user_policy(): void
     {
         try {

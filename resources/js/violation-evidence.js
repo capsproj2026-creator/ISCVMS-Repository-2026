@@ -1,6 +1,17 @@
+// FILE MAP — where this file lives and which classes it connects to
+// Location : resources/js/violation-evidence.js
+// Mentioned or imported by:
+//   resources/js/app.js
+//   resources/views/admin/violations.blade.php
+//   resources/views/guard/violations.blade.php
+//   resources/views/components/violation/evidence-panel.blade.php
+//   resources/views/partials/violation/evidence-modal.blade.php
 /**
  * Violation evidence lightbox with multi-image browsing.
  */
+// initViolationEvidence — a function in this file, not a class method.
+// Init Violation Evidence.
+
 function initViolationEvidence(root = document) {
     const modal = document.getElementById('violation-evidence-modal');
     if (!modal || modal.dataset.bound === '1') {
@@ -22,6 +33,7 @@ function initViolationEvidence(root = document) {
 
     let urls = [];
     let index = 0;
+
 
     const render = () => {
         if (!urls.length || !imageEl) {
@@ -68,6 +80,7 @@ function initViolationEvidence(root = document) {
         }
     };
 
+
     const open = (nextUrls, title = 'Violation Evidence') => {
         urls = Array.isArray(nextUrls) ? nextUrls.filter(Boolean) : [];
         if (!urls.length) {
@@ -85,6 +98,7 @@ function initViolationEvidence(root = document) {
         document.body.classList.add('overflow-hidden');
         window.dispatchEvent(new Event('portal:collapse-sidebar'));
     };
+
 
     const close = () => {
         modal.classList.add('hidden');

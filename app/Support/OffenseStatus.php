@@ -1,4 +1,26 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Support/OffenseStatus.php
+| Class    : App\Support\OffenseStatus
+| Other project classes used by this file:
+|   App\Models\SanctionEndorsement  →  app/Models/SanctionEndorsement.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Models\UserSuspension  →  app/Models/UserSuspension.php
+| Other files that mention this class (4 of 4):
+|   app/Http/Controllers/Admin/ViolationController.php
+|   resources/views/admin/violations.blade.php
+|   resources/views/user/violations.blade.php
+|   tests/Feature/ParkingPolicyWorkflowTest.php
+|
+|
+| How to follow this file
+| Class: App\Support\OffenseStatus.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Support;
 
@@ -27,8 +49,11 @@ class OffenseStatus
     }
 
     /**
-     * @param  Collection<int, User>  $users
-     * @return array<int, Status>
+     * Class: App\Support\OffenseStatus.
+     *
+     * forUsers — For Users.
+     *
+     * Used by: ViolationController.php.
      */
     public static function forUsers(Collection $users): array
     {
@@ -72,8 +97,10 @@ class OffenseStatus
     }
 
     /**
-     * @param  Collection<int, SanctionEndorsement>  $endorsements
-     * @return Status|null
+     * Class: App\Support\OffenseStatus.
+     *
+     * resolve — Finds the this.
+     *
      */
     private static function resolve(User $user, ?UserSuspension $sanction, Collection $endorsements): ?array
     {
@@ -145,6 +172,61 @@ class OffenseStatus
         ];
     }
 
+    /**
+     * Class: App\Support\OffenseStatus.
+     *
+     * forStrikeLevel — Ladder status for one citation's strike number (1–3), used on past
+     * number (1–3), used on past violation cards so older records do not jump forward when the
+     * user gets another strike.
+     *
+     * violation cards so older records do not jump forward when the user gets another strike.
+     *
+     * @return Status|null.
+     *
+     * Used by: violations.blade.php.
+     */
+    public static function forStrikeLevel(int $strikes): ?array
+    {
+        $strikes = max(0, min(3, $strikes));
+        if ($strikes <= 0) {
+            return null;
+        }
+
+        if ($strikes === 1) {
+            return [
+                'label' => ViolationSanctionPresenter::nameForStrike(1) ?? '1st Offense — warning ticket',
+                'detail' => ViolationSanctionPresenter::descriptionForStrike(1) ?? 'Warning only. No sanction applies.',
+                'tone' => 'amber',
+                'icon' => 'alert-triangle',
+            ];
+        }
+
+        if ($strikes === 2) {
+            return [
+                'label' => ViolationSanctionPresenter::nameForStrike(2) ?? '2nd Offense',
+                'detail' => ViolationSanctionPresenter::descriptionForStrike(2)
+                    ?? 'Six-month parking permit suspension pending GSU review.',
+                'tone' => 'orange',
+                'icon' => 'scale',
+            ];
+        }
+
+        return [
+            'label' => ViolationSanctionPresenter::nameForStrike(3) ?? '3rd Offense',
+            'detail' => ViolationSanctionPresenter::descriptionForStrike(3)
+                ?? 'Parking privilege revocation pending GSU endorsement to the VPAF.',
+            'tone' => 'red',
+            'icon' => 'ban',
+        ];
+    }
+
+    /**
+     * Class: App\Support\OffenseStatus.
+     *
+     * toneClasses — Tone Classes.
+     *
+     * Used by: violations.blade.php.
+     */
     public static function toneClasses(string $tone): string
     {
         return match ($tone) {

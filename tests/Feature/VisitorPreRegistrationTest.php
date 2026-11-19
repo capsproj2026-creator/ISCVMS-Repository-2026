@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\VisitorPreRegistrationTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -15,6 +23,12 @@ class VisitorPreRegistrationTest extends TestCase
     /** @var list<int> */
     private array $visitorIds = [];
 
+    /**
+     * Class: Tests\Feature\VisitorPreRegistrationTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -39,6 +53,11 @@ class VisitorPreRegistrationTest extends TestCase
         }
     }
 
+    /**
+     * Class: Tests\Feature\VisitorPreRegistrationTest.
+     *
+     * tearDown — Cleans up after this test.
+     */
     protected function tearDown(): void
     {
         foreach ($this->visitorIds as $id) {
@@ -48,6 +67,13 @@ class VisitorPreRegistrationTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Class: Tests\Feature\VisitorPreRegistrationTest
+     * test_public_pre_register_form_loads_without_auth — Test public pre register form loads
+     * without auth.
+     *
+     * without auth.
+     */
     public function test_public_pre_register_form_loads_without_auth(): void
     {
         $this->get(route('visitor.pre-register'))
@@ -56,6 +82,13 @@ class VisitorPreRegistrationTest extends TestCase
             ->assertSee('Submit Pre-Registration', false);
     }
 
+    /**
+     * Class: Tests\Feature\VisitorPreRegistrationTest
+     * test_post_creates_waiting_visitor_with_confirmation_code — Test post creates waiting
+     * visitor with confirmation code.
+     *
+     * visitor with confirmation code.
+     */
     public function test_post_creates_waiting_visitor_with_confirmation_code(): void
     {
         $exitAt = now()->addHours(4)->format('Y-m-d\TH:i');
@@ -104,6 +137,12 @@ class VisitorPreRegistrationTest extends TestCase
             ->assertSee('Registration details', false);
     }
 
+    /**
+     * Class: Tests\Feature\VisitorPreRegistrationTest test_post_rejects_past_expected_exit_at —
+     * Test post rejects past expected exit at.
+     *
+     * test_post_rejects_past_expected_exit_at — Test post rejects past expected exit at.
+     */
     public function test_post_rejects_past_expected_exit_at(): void
     {
         $this->post(route('visitor.pre-register.store'), [
@@ -119,6 +158,13 @@ class VisitorPreRegistrationTest extends TestCase
         ])->assertSessionHasErrors('expected_exit_at');
     }
 
+    /**
+     * Class: Tests\Feature\VisitorPreRegistrationTest
+     * test_confirmation_code_appears_in_guard_active_search — Test confirmation code appears in
+     * guard active search.
+     *
+     * guard active search.
+     */
     public function test_confirmation_code_appears_in_guard_active_search(): void
     {
         $visitor = app(VisitorService::class)->preRegister([
@@ -142,6 +188,12 @@ class VisitorPreRegistrationTest extends TestCase
             ->assertSee('QR code', false);
     }
 
+    /**
+     * Class: Tests\Feature\VisitorPreRegistrationTest test_qr_route_requires_guard_or_admin_auth
+     * — Test qr route requires guard or admin auth.
+     *
+     * test_qr_route_requires_guard_or_admin_auth — Test qr route requires guard or admin auth.
+     */
     public function test_qr_route_requires_guard_or_admin_auth(): void
     {
         $this->get(route('visitor.pre-register.qr'))
@@ -154,6 +206,13 @@ class VisitorPreRegistrationTest extends TestCase
             ->assertHeader('Content-Type', 'image/svg+xml');
     }
 
+    /**
+     * Class: Tests\Feature\VisitorPreRegistrationTest
+     * test_form_updates_inside_visitor_within_five_hours — Test form updates inside visitor
+     * within five hours.
+     *
+     * within five hours.
+     */
     public function test_form_updates_inside_visitor_within_five_hours(): void
     {
         $plate = 'IN'.random_int(1000, 9999);
@@ -196,6 +255,12 @@ class VisitorPreRegistrationTest extends TestCase
         $this->assertSame(1, Visitor::query()->where('plate_number', strtoupper($plate))->count());
     }
 
+    /**
+     * Class: Tests\Feature\VisitorPreRegistrationTest test_form_rejected_five_hours_after_entry
+     * — Test form rejected five hours after entry.
+     *
+     * test_form_rejected_five_hours_after_entry — Test form rejected five hours after entry.
+     */
     public function test_form_rejected_five_hours_after_entry(): void
     {
         $plate = 'EX'.random_int(1000, 9999);

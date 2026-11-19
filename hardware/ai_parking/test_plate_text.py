@@ -1,3 +1,10 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/test_plate_text.py
+# Classes in this file: PlateTextTest
+# Type: test, probe, or helper script. This is not the always-running service.
+# Live AI service: hardware/ai_parking/ai_parking_service.py
+# Local Python modules used by this file:
+#   hardware/ai_parking/plate_text.py
 """Unit tests for plate_text.py — run: python test_plate_text.py"""
 
 from __future__ import annotations
@@ -14,20 +21,35 @@ from plate_text import (
 )
 
 
+# Class PlateTextTest in test_plate_text.py.
+# The methods indented under this class belong to it.
+
 class PlateTextTest(unittest.TestCase):
+    # Class: PlateTextTest.
+    # test_parse_car_plate — Test parse car plate.
+
     def test_parse_car_plate(self):
         self.assertEqual(parse_plate_candidate("abc 1234"), ("ABC1234", True))
         self.assertEqual(parse_plate_candidate("NAA-5678"), ("NAA5678", True))
         self.assertEqual(parse_plate_candidate("NAR 6011"), ("NAR6011", True))
 
+    # Class: PlateTextTest.
+    # test_parse_motorcycle_plate — Test parse motorcycle plate.
+
     def test_parse_motorcycle_plate(self):
         self.assertEqual(parse_plate_candidate("0501-0401328"), ("05010401328", True))
         self.assertTrue(is_ph_motorcycle_plate("05010401328"))
+
+    # Class: PlateTextTest.
+    # test_ocr_corrections — Test ocr corrections.
 
     def test_ocr_corrections(self):
         variants = correction_variants("AB81234")
         self.assertIn("AB81234", variants)
         self.assertTrue(any(v.startswith("AB") and v.endswith("1234") for v in variants))
+
+    # Class: PlateTextTest.
+    # test_position_correct — Test position correct.
 
     def test_position_correct(self):
         parsed, known = parse_plate_candidate("AB01234")
@@ -35,15 +57,24 @@ class PlateTextTest(unittest.TestCase):
         corrected = correction_variants("AB01234")
         self.assertTrue(any(is_ph_car_plate(v) for v in corrected))
 
+    # Class: PlateTextTest.
+    # test_car_format — Test car format.
+
     def test_car_format(self):
         self.assertTrue(is_ph_car_plate("ABC1234"))
         self.assertTrue(is_ph_car_plate("NAR6011"))
         self.assertFalse(is_ph_car_plate("AB12345"))
 
+    # Class: PlateTextTest.
+    # test_score_prefers_valid_car — Test score prefers valid car.
+
     def test_score_prefers_valid_car(self):
         car_score = score_candidate("ABC1234", True, 0.5)
         junk_score = score_candidate("AB12", False, 0.5)
         self.assertGreater(car_score, junk_score)
+
+    # Class: PlateTextTest.
+    # test_parse_embedded_car_plate — Test parse embedded car plate.
 
     def test_parse_embedded_car_plate(self):
         # Direct parse may accept generic alphanumeric; substring logic in best_from_results
@@ -51,6 +82,9 @@ class PlateTextTest(unittest.TestCase):
         parsed, known = parse_plate_candidate("ABC1234")
         self.assertEqual(parsed, "ABC1234")
         self.assertTrue(known)
+
+    # Class: PlateTextTest.
+    # test_joins_split_ocr_fragments — Test joins split ocr fragments.
 
     def test_joins_split_ocr_fragments(self):
         """EasyOCR often returns letter block + digit block separately."""
@@ -62,6 +96,9 @@ class PlateTextTest(unittest.TestCase):
         plate, score, _any = best_from_results(results, min_conf=0.28)
         self.assertEqual(plate, "NAR6011")
         self.assertGreaterEqual(score, 0.55)
+
+    # Class: PlateTextTest.
+    # test_prefers_plate_over_brand_text — Test prefers plate over brand text.
 
     def test_prefers_plate_over_brand_text(self):
         """Multicab crops often include ISUZU / PHILIPPINES above the real plate."""
@@ -75,9 +112,15 @@ class PlateTextTest(unittest.TestCase):
         self.assertEqual(plate, "EBD814")
         self.assertGreater(score, 0.7)
 
+    # Class: PlateTextTest.
+    # test_ebd814_is_known_car — Test ebd814 is known car.
+
     def test_ebd814_is_known_car(self):
         self.assertTrue(is_ph_car_plate("EBD814"))
         self.assertEqual(parse_plate_candidate("EBD 814"), ("EBD814", True))
+
+    # Class: PlateTextTest.
+    # test_reconcile_bullbar_partials — Test reconcile bullbar partials.
 
     def test_reconcile_bullbar_partials(self):
         from plate_text import reconcile_partial_plates
@@ -91,6 +134,9 @@ class PlateTextTest(unittest.TestCase):
         best, score, _ = best_from_results(results, 0.15)
         self.assertEqual(best, "EBD814")
         self.assertGreaterEqual(score, 0.5)
+
+    # Class: PlateTextTest.
+    # test_prefer_stable_over_extra_digit — Test prefer stable over extra digit.
 
     def test_prefer_stable_over_extra_digit(self):
         from plate_text import prefer_stable_car_plate
@@ -108,6 +154,9 @@ class PlateTextTest(unittest.TestCase):
         best, score, _ = best_from_results(results, 0.15)
         self.assertEqual(best, "EBD814")
 
+    # Class: PlateTextTest.
+    # test_prefer_full_3plus4_over_truncated — Test prefer full 3plus4 over truncated.
+
     def test_prefer_full_3plus4_over_truncated(self):
         from plate_text import prefer_stable_car_plate, score_candidate
 
@@ -119,6 +168,9 @@ class PlateTextTest(unittest.TestCase):
             score_candidate("NNV1234", True, 0.5),
             score_candidate("NNV123", True, 0.6),
         )
+
+    # Class: PlateTextTest.
+    # test_prefer_complete_over_truncated_prefix — Test prefer complete over truncated prefix.
 
     def test_prefer_complete_over_truncated_prefix(self):
         from plate_text import prefer_complete_car_plate, score_candidate

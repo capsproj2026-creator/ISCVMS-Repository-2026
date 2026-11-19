@@ -1,4 +1,24 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/IncidentClipService.php
+| Class    : App\Services\IncidentClipService
+| Other project classes used by this file:
+|   App\Models\CameraClip  →  app/Models/CameraClip.php
+| Other files that mention this class (3 of 3):
+|   app/Http/Controllers/CameraClipController.php
+|   app/Services/AiParkingViolationService.php
+|   tests/Unit/IncidentClipServiceTest.php
+| Public methods on this class: failureMessage, capture
+|
+|
+| How to follow this file
+| Class: App\Services\IncidentClipService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
@@ -11,11 +31,25 @@ class IncidentClipService
 {
     private ?string $failureMessage = null;
 
+    /**
+     * Class: App\Services\IncidentClipService.
+     *
+     * failureMessage — Failure Message.
+     *
+     * Used by: CameraClipController.php, IncidentClipServiceTest.php.
+     */
     public function failureMessage(): ?string
     {
         return $this->failureMessage;
     }
 
+    /**
+     * Class: App\Services\IncidentClipService.
+     *
+     * capture — Capture.
+     *
+     * Used by: CameraClipController.php, AiParkingViolationService.php, index.php.
+     */
     public function capture(string $cameraId, ?string $violationLogId = null, string $source = 'manual', ?int $savedBy = null): ?CameraClip
     {
         $this->failureMessage = null;
@@ -108,7 +142,9 @@ class IncidentClipService
     }
 
     /**
-     * @param  array<string, string>  $headers
+     * Class: App\Services\IncidentClipService.
+     *
+     * pullClipFromAi — Pull Clip From Ai.
      */
     private function pullClipFromAi(string $base, string $storedName, string $localPath, array $headers): bool
     {

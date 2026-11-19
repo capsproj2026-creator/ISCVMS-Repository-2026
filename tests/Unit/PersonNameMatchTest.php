@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Unit\PersonNameMatchTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Unit;
 
@@ -13,6 +21,12 @@ class PersonNameMatchTest extends TestCase
 {
     private RegistrationCredentialVerifier $verifier;
 
+    /**
+     * Class: Tests\Unit\PersonNameMatchTest.
+     *
+     * setUp — Prepares this test.
+     *
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -25,6 +39,13 @@ class PersonNameMatchTest extends TestCase
     }
 
     #[DataProvider('samePersonNames')]
+    /**
+     * Class: Tests\Unit\PersonNameMatchTest.
+     *
+     * test_accepts_same_name_in_different_orders — Test accepts same name in different orders.
+     * accepts same name in different orders.
+     *
+     */
     public function test_accepts_same_name_in_different_orders(string $left, string $right): void
     {
         $this->assertTrue(
@@ -38,7 +59,11 @@ class PersonNameMatchTest extends TestCase
     }
 
     /**
-     * @return list<array{0: string, 1: string}>
+     * Class: Tests\Unit\PersonNameMatchTest.
+     *
+     * samePersonNames — @return list<array{0: string, 1:
+     * string}>.
+     *
      */
     public static function samePersonNames(): array
     {
@@ -73,6 +98,13 @@ class PersonNameMatchTest extends TestCase
     }
 
     #[DataProvider('differentPeople')]
+    /**
+     * Class: Tests\Unit\PersonNameMatchTest.
+     *
+     * test_rejects_different_people — Test rejects different people.
+     * different people.
+     *
+     */
     public function test_rejects_different_people(string $left, string $right): void
     {
         $this->assertFalse(
@@ -82,7 +114,11 @@ class PersonNameMatchTest extends TestCase
     }
 
     /**
-     * @return list<array{0: string, 1: string}>
+     * Class: Tests\Unit\PersonNameMatchTest.
+     *
+     * differentPeople — @return list<array{0: string, 1:
+     * string}>.
+     *
      */
     public static function differentPeople(): array
     {

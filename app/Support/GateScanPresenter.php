@@ -1,4 +1,25 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Support/GateScanPresenter.php
+| Class    : App\Support\GateScanPresenter
+| Other project classes used by this file:
+|   App\Models\GateLog  →  app/Models/GateLog.php
+|   App\Models\ViolationLog  →  app/Models/ViolationLog.php
+|   App\Services\GateLogService  →  app/Services/GateLogService.php
+| Other files that mention this class (3 of 3):
+|   app/Events/GateScanProcessed.php
+|   app/Http/Controllers/Guard/GateMonitorController.php
+|   resources/views/guard/gate-monitor.blade.php
+|
+|
+| How to follow this file
+| Class: App\Support\GateScanPresenter.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Support;
 
@@ -10,7 +31,11 @@ use Illuminate\Support\Facades\Cache;
 class GateScanPresenter
 {
     /**
-     * @return array<string, mixed>
+     * Class: App\Support\GateScanPresenter.
+     *
+     * fromLog — From Log.
+     *
+     * Used by: GateScanProcessed.php, GateMonitorController.php.
      */
     public static function fromLog(GateLog $log, bool $withStats = true): array
     {
@@ -134,13 +159,12 @@ class GateScanPresenter
     }
 
     /**
-     * Compact feed item for the Live Gate Monitor In/Out Logs panel.
+     * Class: App\Support\GateScanPresenter.
      *
-     * @return array{
-     *   id: string, name: string, role: string|null, time: string|null, timestamp: string|null,
-     *   action: string|null, plate_number: string|null, vehicle_type: string|null,
-     *   granted: bool, is_unauthorized: bool, result: string|null, status_label: string|null
-     * }
+     * feedItem — Compact feed item for the Live Gate Monitor In/Out Logs panel.
+     * Monitor In/Out Logs panel.
+     *
+     * Used by: GateMonitorController.php.
      */
     public static function feedItem(GateLog $log): array
     {
@@ -163,16 +187,11 @@ class GateScanPresenter
     }
 
     /**
-     * Active / historic violations for the person on the gate card.
+     * Class: App\Support\GateScanPresenter.
      *
-     * @return array{
-     *   strike_count: int,
-     *   has_violations: bool,
-     *   violation_count: int,
-     *   violation_label: string|null,
-     *   latest_violation_type: string|null,
-     *   latest_violation_at: string|null
-     * }
+     * violationInfoForScan — Active historic violations for the person on the gate card.
+     * the person on the gate card.
+     *
      */
     private static function violationInfoForScan(?int $userId, ?string $plate, int $strikeCount): array
     {
@@ -189,14 +208,13 @@ class GateScanPresenter
     }
 
     /**
-     * @return array{
-     *   strike_count: int,
-     *   has_violations: bool,
-     *   violation_count: int,
-     *   violation_label: string|null,
-     *   latest_violation_type: string|null,
-     *   latest_violation_at: string|null
-     * }
+     * Class: App\Support\GateScanPresenter.
+     *
+     * computeViolationInfo — @return array{ strike_count: int, has_violations: bool,.
+     * int, has_violations: bool,.
+     *
+     * Violation_count: int, violation_label: string|null, latest_violation_type: string|null,
+     * latest_violation_at: string|null }.
      */
     private static function computeViolationInfo(?int $userId, ?string $plate, string $plateNorm, int $strikeCount): array
     {

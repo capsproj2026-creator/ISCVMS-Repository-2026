@@ -1,3 +1,16 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/partials/violation/evidence-modal.blade.php
+Blade view name in PHP: view('partials.violation.evidence-modal')
+Opened or included by:
+  resources/views/layouts/app.blade.php
+
+
+How to follow this screen
+This is the HTML for view('partials.violation.evidence-modal'). It is not a PHP class.
+Opened by resources/views/layouts/app.blade.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 <div
     id="violation-evidence-modal"
     class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/70 p-4 backdrop-blur-[1px]"

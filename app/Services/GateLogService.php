@@ -1,4 +1,32 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/GateLogService.php
+| Class    : App\Services\GateLogService
+| Other project classes used by this file:
+|   App\Events\GateScanProcessed  →  app/Events/GateScanProcessed.php
+|   App\Models\GateLog  →  app/Models/GateLog.php
+|   App\Models\ParkingSlot  →  app/Models/ParkingSlot.php
+|   App\Models\RegisteredPlate  →  app/Models/RegisteredPlate.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Models\UserVehicle  →  app/Models/UserVehicle.php
+|   App\Models\Visitor  →  app/Models/Visitor.php
+|   App\Support\PlateLookup  →  app/Support/PlateLookup.php
+| Other files that mention this class (4 of 4):
+|   app/Http/Controllers/Guard/GateMonitorController.php
+|   app/Support/GateScanPresenter.php
+|   tests/Feature/ManualPlateGateTest.php
+|   tests/Feature/ParkingPolicyWorkflowTest.php
+| Public methods on this class: inferNextAction, recordByPlate, vehiclesCurrentlyInside, todayCount
+|
+|
+| How to follow this file
+| Class: App\Services\GateLogService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
@@ -16,6 +44,11 @@ use InvalidArgumentException;
 
 class GateLogService
 {
+    /**
+     * Class: App\Services\GateLogService.
+     *
+     * inferNextAction — Infer Next Action.
+     */
     public function inferNextAction(User $user): string
     {
         $last = GateLog::query()
@@ -35,18 +68,16 @@ class GateLogService
     }
 
     /**
-     * Guard fallback when the RFID reader is down. Uses the same grant rules as a card tap
-     * when the vehicle has an RFID on file, and always writes an Access Log.
+     * Class: App\Services\GateLogService.
      *
-     * @return array{
-     *     log: GateLog,
-     *     action: string,
-     *     user: User|null,
-     *     visitor: Visitor|null,
-     *     name: string,
-     *     plate: string,
-     *     boom_online: bool
-     * }
+     * recordByPlate — Guard fallback when the RFID reader is
+     * down.
+     *
+     * Uses the same grant rules as a card tap when the vehicle has an RFID on file, and always
+     * writes an Access Log. ParkingPolicyWorkflowTest.php.
+     *
+     * Used by: GateMonitorController.php, ManualPlateGateTest.php,
+     * ParkingPolicyWorkflowTest.php.
      */
     public function recordByPlate(string $plateNumber, ?string $forcedAction = null): array
     {
@@ -139,7 +170,11 @@ class GateLogService
     }
 
     /**
-     * @return array{0: User|null, 1: Visitor|null, 2: string}
+     * Class: App\Services\GateLogService.
+     *
+     * resolveRegisteredPlate — @return array{0: User|null, 1: Visitor|null, 2: string}.
+     * Visitor|null, 2: string}.
+     *
      */
     private function resolveRegisteredPlate(string $plateNumber): array
     {
@@ -198,6 +233,11 @@ class GateLogService
         return [$user, $visitor, $display !== '' ? $display : $normalized];
     }
 
+    /**
+     * Class: App\Services\GateLogService.
+     *
+     * rfidUidFor — Rfid Uid For.
+     */
     private function rfidUidFor(?User $user, ?Visitor $visitor): string
     {
         if ($user) {
@@ -209,6 +249,13 @@ class GateLogService
         return trim((string) ($visitor?->rfidCard?->rfid_uid ?: $visitor?->rfid_uid ?: ''));
     }
 
+    /**
+     * Class: App\Services\GateLogService.
+     *
+     * assertManualAccessAllowed — Checks the manual access
+     * allowed.
+     *
+     */
     private function assertManualAccessAllowed(?User $user, ?Visitor $visitor, string $action): void
     {
         if ($user) {
@@ -243,6 +290,11 @@ class GateLogService
         }
     }
 
+    /**
+     * Class: App\Services\GateLogService.
+     *
+     * lastGrantedAction — Last Granted Action.
+     */
     private function lastGrantedAction(string $column, mixed $id): ?string
     {
         $last = GateLog::query()
@@ -260,6 +312,12 @@ class GateLogService
         return $last ? (string) $last : null;
     }
 
+    /**
+     * Class: App\Services\GateLogService.
+     *
+     * forgetTodayCountCache — Forget Today Count Cache.
+     * cache.
+     */
     private function forgetTodayCountCache(): void
     {
         $today = Carbon::today()->toDateString();
@@ -267,6 +325,12 @@ class GateLogService
         Cache::forget("gate_log:today_count:Exit:{$today}");
     }
 
+    /**
+     * Class: App\Services\GateLogService.
+     *
+     * syncParkingOccupancy — Syncs the parking occupancy.
+     *
+     */
     private function syncParkingOccupancy(User $user, string $action): void
     {
         $slot = ParkingSlot::query()->where('parked_user_id', $user->id)->first();
@@ -280,16 +344,28 @@ class GateLogService
         }
     }
 
+    /**
+     * Class: App\Services\GateLogService.
+     *
+     * vehiclesCurrentlyInside — Vehicles Currently Inside.
+     * inside.
+     */
     public function vehiclesCurrentlyInside(): int
     {
         return ParkingSlot::query()->where('status', 'Occupied')->count();
     }
 
     /**
-     * Today's Entry/Exit count. The Live Gate Monitor polls this endpoint every
-     * few seconds from every open guard workstation, so the raw count query is
-     * cached for a couple of seconds to avoid hammering MongoDB with identical
-     * aggregation queries for data that only changes on an actual gate scan.
+     * Class: App\Services\GateLogService.
+     *
+     * todayCount — Today's Entry/Exit count.
+     *
+     * The Live Gate Monitor polls this endpoint every few seconds from every open guard
+     * workstation, so the raw count query is cached for a couple of seconds to avoid hammering
+     * MongoDB with identical aggregation queries for data that only changes on an actual gate
+     * scan.
+     *
+     * Used by: GateMonitorController.php, GateScanPresenter.php.
      */
     public function todayCount(string $action): int
     {

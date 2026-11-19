@@ -1,3 +1,20 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/guard/plate-lookup.blade.php
+Blade view name in PHP: view('guard.plate-lookup')
+Opened or included by:
+  app/Http/Controllers/Guard/PlateLookupController.php
+Layout this view extends (@extends): layouts.guard
+Partials included by this view:
+  partials.shell.page-header  →  resources/views/partials/shell/page-header.blade.php
+  guard.partials.plate-lookup-result  →  resources/views/guard/partials/plate-lookup-result.blade.php
+
+
+How to follow this screen
+This is the HTML for view('guard.plate-lookup'). It is not a PHP class.
+Opened by app/Http/Controllers/Guard/PlateLookupController.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 @extends('layouts.guard')
 
 @section('title', 'Plate Lookup')

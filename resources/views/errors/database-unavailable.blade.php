@@ -1,3 +1,18 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/errors/database-unavailable.blade.php
+Blade view name in PHP: view('errors.database-unavailable')
+Opened or included by:
+  bootstrap/app.php
+Partials included by this view:
+  partials.favicon  →  resources/views/partials/favicon.blade.php
+
+
+How to follow this screen
+This is the HTML for view('errors.database-unavailable'). It is not a PHP class.
+Opened by bootstrap/app.php. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 <!DOCTYPE html>
 <html lang="en">
 <head>

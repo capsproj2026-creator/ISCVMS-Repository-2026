@@ -1,4 +1,15 @@
-"""Laravel plate → owner lookup for overlay cache (non-blocking)."""
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/plate_owner_lookup.py
+# Mentioned by:
+#   hardware/ai_parking/ai_parking_service.py
+#   hardware/ai_parking/plate_ocr.py
+#   hardware/ai_parking/plate_text.py
+# Connects to the Laravel API: routes/api.php (prefix /api) → classes in app/Http/Controllers/Api/.
+"""Laravel plate → owner lookup for overlay cache (non-blocking).
+
+Uses AI_LARAVEL_API_BASE + AI_PARKING_API_TOKEN (prefer https://iscvms.com, not www).
+Failures are soft — overlay still shows plate text without owner name.
+"""
 
 from __future__ import annotations
 
@@ -13,6 +24,8 @@ if TYPE_CHECKING:
     from parking_rules import TrackMemory
 
 API_BASE = os.getenv("AI_LARAVEL_API_BASE", "http://127.0.0.1:8000").rstrip("/")
+if API_BASE in {"https://www.iscvms.com", "http://www.iscvms.com"}:
+    API_BASE = "https://iscvms.com"
 AI_API_TOKEN = os.getenv("AI_PARKING_API_TOKEN", "").strip() or os.getenv(
     "AI_API_TOKEN", ""
 ).strip()
@@ -21,6 +34,8 @@ LOOKUP_TIMEOUT_SEC = float(os.getenv("AI_PARKING_LOOKUP_TIMEOUT_SEC", "2.0"))
 _logged_fail = False
 _fail_lock = threading.Lock()
 
+
+# lookup_plate — Looks up the plate.
 
 def lookup_plate(plate: str) -> Optional[dict]:
     """Synchronous POST /api/ai-parking/plate-lookup. Returns identity dict or None."""
@@ -53,6 +68,8 @@ def lookup_plate(plate: str) -> Optional[dict]:
         return None
 
 
+# lookup_plate_async — Looks up the plate async.
+
 def lookup_plate_async(mem: "TrackMemory", on_done: Optional[Callable[[], None]] = None) -> None:
     """Fire-and-forget owner lookup once plate is locked on a track."""
     if not mem.needs_owner_lookup():
@@ -61,6 +78,8 @@ def lookup_plate_async(mem: "TrackMemory", on_done: Optional[Callable[[], None]]
     if not plate:
         return
     mem.lookup_pending = True
+
+    # _run — Run.
 
     def _run():
         try:

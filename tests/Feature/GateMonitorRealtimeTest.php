@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\GateMonitorRealtimeTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -7,6 +15,13 @@ use Tests\TestCase;
 
 class GateMonitorRealtimeTest extends TestCase
 {
+    /**
+     * Class: Tests\Feature\GateMonitorRealtimeTest
+     * test_live_gate_page_boots_echo_and_waiting_state — Test live gate page boots echo and
+     * waiting state.
+     *
+     * waiting state.
+     */
     public function test_live_gate_page_boots_echo_and_waiting_state(): void
     {
         try {
@@ -43,6 +58,12 @@ class GateMonitorRealtimeTest extends TestCase
             ->assertDontSee('setInterval(poll', false);
     }
 
+    /**
+     * Class: Tests\Feature\GateMonitorRealtimeTest test_guard_can_authorize_gate_scans_channel —
+     * Test guard can authorize gate scans channel.
+     *
+     * test_guard_can_authorize_gate_scans_channel — Test guard can authorize gate scans channel.
+     */
     public function test_guard_can_authorize_gate_scans_channel(): void
     {
         try {
@@ -90,6 +111,13 @@ class GateMonitorRealtimeTest extends TestCase
         $this->assertArrayHasKey('auth', $json);
     }
 
+    /**
+     * Class: Tests\Feature\GateMonitorRealtimeTest
+     * test_guard_can_queue_emergency_open_and_student_cannot — Test guard can queue emergency
+     * open and student cannot.
+     *
+     * open and student cannot.
+     */
     public function test_guard_can_queue_emergency_open_and_student_cannot(): void
     {
         \Illuminate\Support\Facades\Event::fake();
@@ -143,6 +171,13 @@ class GateMonitorRealtimeTest extends TestCase
             ->delete();
     }
 
+    /**
+     * Class: Tests\Feature\GateMonitorRealtimeTest
+     * test_access_logs_page_does_not_poll_events_endpoint — Test access logs page does not poll
+     * events endpoint.
+     *
+     * events endpoint.
+     */
     public function test_access_logs_page_does_not_poll_events_endpoint(): void
     {
         try {

@@ -1,20 +1,25 @@
 #!/bin/bash
-# Run on the VPS as root. Keeps the SSH tunnel (127.0.0.1:18090) as the first
-# choice for /cctv/ and falls back to the HTTPS uplink relay (127.0.0.1:18091).
+# FILE MAP — where this file lives and which classes it connects to
+# Location : scripts/install-camera-uplink.sh
+# Type: script outside the website (run in a terminal, not in the browser).
+# The web app lives in app/ and routes/. Camera and RFID hardware live in hardware/.
+# Run on the VPS as root. /cctv/ goes only to the relay on 127.0.0.1:18091.
+# The relay uses the SSH tunnel on 18090 when that tunnel answers, and the
+# HTTPS uplink when it does not. nginx must not connect to 18090 itself:
+# a dead forward accepts the connection and the page then stays blank.
 set -euo pipefail
-APP=/var/www/smart-campus
-SITE_CONF=/etc/nginx/sites-enabled/www.iscvms.com.conf
+APP=/home/iscvms/htdocs/iscvms.com
+SITE_CONF=/etc/nginx/sites-enabled/iscvms.com.conf
 FEED_CONF=/etc/nginx/sites-enabled/00-camera-feed.conf
 BACKUP_DIR=/root/nginx-backups
 STAMP=$(date +%Y%m%d-%H%M%S)
 
 mkdir -p "$BACKUP_DIR"
-cp -a "$SITE_CONF" "$BACKUP_DIR/www.iscvms.com.conf.$STAMP"
+cp -a "$SITE_CONF" "$BACKUP_DIR/iscvms.com.conf.$STAMP"
 
 cat > "$FEED_CONF" <<'NGINX'
 upstream camera_feed {
-    server 127.0.0.1:18090 max_fails=1 fail_timeout=3s;
-    server 127.0.0.1:18091 backup;
+    server 127.0.0.1:18091;
 }
 
 # Laravel reads camera health and crops here: tunnel first, uplink relay second.
@@ -101,7 +106,7 @@ print("nginx site updated")
 PY
 
 if ! nginx -t; then
-    cp -a "$BACKUP_DIR/www.iscvms.com.conf.$STAMP" "$SITE_CONF"
+    cp -a "$BACKUP_DIR/iscvms.com.conf.$STAMP" "$SITE_CONF"
     rm -f "$FEED_CONF"
     echo "nginx test failed; restored the previous config" >&2
     exit 1
@@ -116,7 +121,7 @@ Description=Campus camera uplink relay
 After=network.target
 
 [Service]
-ExecStart=/usr/bin/python3 /var/www/smart-campus/scripts/camera_uplink_relay.py
+ExecStart=/usr/bin/python3 /home/iscvms/htdocs/iscvms.com/scripts/camera_uplink_relay.py
 Restart=always
 RestartSec=2
 User=iscvms
@@ -147,10 +152,10 @@ fi
 sed -i 's#^AI_PARKING_STREAM_BASE=.*#AI_PARKING_STREAM_BASE=http://127.0.0.1:18089#' "$APP/.env"
 cd "$APP"
 sudo -u iscvms php artisan config:cache >/dev/null
-systemctl restart php8.2-fpm php8.4-fpm
+systemctl reload php8.3-fpm
 
 sleep 2
 echo "relay: $(systemctl is-active camera-uplink.service)"
 curl -sS -m 6 -o /dev/null -w "feed_health:%{http_code}\n" http://127.0.0.1:18089/health || true
-curl -sS -m 4 -o /dev/null -w "uplink_get_push:%{http_code}\n" https://www.iscvms.com/camera-uplink/push || true
-curl -sS -m 4 -o /dev/null -w "uplink_status_no_token:%{http_code}\n" https://www.iscvms.com/camera-uplink/status || true
+curl -sS -m 4 -o /dev/null -w "uplink_get_push:%{http_code}\n" https://iscvms.com/camera-uplink/push || true
+curl -sS -m 4 -o /dev/null -w "uplink_status_no_token:%{http_code}\n" https://iscvms.com/camera-uplink/status || true

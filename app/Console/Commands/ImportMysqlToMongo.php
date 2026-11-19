@@ -1,4 +1,35 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Console/Commands/ImportMysqlToMongo.php
+| Class    : App\Console\Commands\ImportMysqlToMongo
+| Other project classes used by this file:
+|   App\Models\Department  →  app/Models/Department.php
+|   App\Models\GateLog  →  app/Models/GateLog.php
+|   App\Models\GeneralInformation  →  app/Models/GeneralInformation.php
+|   App\Models\Notification  →  app/Models/Notification.php
+|   App\Models\ParkingArea  →  app/Models/ParkingArea.php
+|   App\Models\ParkingRule  →  app/Models/ParkingRule.php
+|   App\Models\ParkingSlot  →  app/Models/ParkingSlot.php
+|   App\Models\StalledVehicle  →  app/Models/StalledVehicle.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Models\UserRole  →  app/Models/UserRole.php
+|   App\Models\UserSuspension  →  app/Models/UserSuspension.php
+|   App\Models\Vehicle  →  app/Models/Vehicle.php
+|   App\Models\ViolationLog  →  app/Models/ViolationLog.php
+|   App\Models\ViolationSanction  →  app/Models/ViolationSanction.php
+|   App\Models\ViolationType  →  app/Models/ViolationType.php
+|   App\Services\SequenceService  →  app/Services/SequenceService.php
+| Public methods on this class: handle
+|
+|
+| How to follow this file
+| Class: App\Console\Commands\ImportMysqlToMongo.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Console\Commands;
 
@@ -51,6 +82,13 @@ class ImportMysqlToMongo extends Command
         'user_suspensions' => UserSuspension::class,
     ];
 
+    /**
+     * Class: App\Console\Commands\ImportMysqlToMongo.
+     *
+     * handle — Runs before the page.
+     *
+     * Lets the request through, or stops it.
+     */
     public function handle(): int
     {
         $this->info('Capstone MySQL → MongoDB import');
@@ -84,6 +122,12 @@ class ImportMysqlToMongo extends Command
         return self::SUCCESS;
     }
 
+    /**
+     * Class: App\Console\Commands\ImportMysqlToMongo.
+     *
+     * importTable — Imports the table.
+     *
+     */
     private function importTable(string $table, string $modelClass, int $chunk): void
     {
         $total = DB::connection('mysql_import')->table($table)->count();
@@ -118,8 +162,10 @@ class ImportMysqlToMongo extends Command
     }
 
     /**
-     * @param  array<string, mixed>  $row
-     * @return array<string, mixed>
+     * Class: App\Console\Commands\ImportMysqlToMongo.
+     *
+     * normalizeRow — Cleans the row.
+     *
      */
     private function normalizeRow(array $row): array
     {
@@ -152,6 +198,12 @@ class ImportMysqlToMongo extends Command
         return $row;
     }
 
+    /**
+     * Class: App\Console\Commands\ImportMysqlToMongo.
+     *
+     * dropMongoCollections — Drop Mongo Collections.
+     * collections.
+     */
     private function dropMongoCollections(): void
     {
         $database = DB::connection('mongodb')->getMongoDB();

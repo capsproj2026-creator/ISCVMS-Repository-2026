@@ -1,4 +1,26 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Support/ViolationSanctionPresenter.php
+| Class    : App\Support\ViolationSanctionPresenter
+| Other project classes used by this file:
+|   App\Models\ViolationSanction  →  app/Models/ViolationSanction.php
+| Other files that mention this class (6 of 6):
+|   app/Http/Controllers/Guard/ViolationController.php
+|   app/Services/AiParkingViolationService.php
+|   app/Support/OffenseStatus.php
+|   resources/views/emails/violation.blade.php
+|   resources/views/guard/violations.blade.php
+|   scripts/_patch_strike_overview.py
+|
+|
+| How to follow this file
+| Class: App\Support\ViolationSanctionPresenter.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Support;
 
@@ -8,7 +30,9 @@ use Illuminate\Support\Collection;
 class ViolationSanctionPresenter
 {
     /**
-     * @return Collection<int, ViolationSanction>
+     * Class: App\Support\ViolationSanctionPresenter.
+     *
+     * all — All.
      */
     public static function all(): Collection
     {
@@ -19,7 +43,12 @@ class ViolationSanctionPresenter
     }
 
     /**
-     * Description for strike level 1–3 from seeded violation_sanctions.
+     * Class: App\Support\ViolationSanctionPresenter.
+     *
+     * descriptionForStrike — Description for strike level 1–3 from seeded violation_sanctions.
+     * strike level 1–3 from seeded violation_sanctions.
+     *
+     * Used by: OffenseStatus.php, violations.blade.php.
      */
     public static function descriptionForStrike(int $strike): ?string
     {
@@ -28,6 +57,13 @@ class ViolationSanctionPresenter
         return $sanction?->description ? trim((string) $sanction->description) : null;
     }
 
+    /**
+     * Class: App\Support\ViolationSanctionPresenter.
+     *
+     * nameForStrike — Name For Strike.
+     *
+     * Used by: OffenseStatus.php, violations.blade.php.
+     */
     public static function nameForStrike(int $strike): ?string
     {
         $sanction = self::sanctionForStrike($strike);
@@ -36,7 +72,14 @@ class ViolationSanctionPresenter
     }
 
     /**
-     * Short line for UI: "1st Offense — Issuance of warning ticket…"
+     * Class: App\Support\ViolationSanctionPresenter.
+     *
+     * labelForStrike — Short line for UI: "1st
+     * Offense — Issuance of warning ticket…".
+     *
+     * labelForStrike — Short line for UI: "1st Offense — Issuance of warning ticket…".
+     *
+     * Used by: violation.blade.php.
      */
     public static function labelForStrike(int $strike): ?string
     {
@@ -55,7 +98,14 @@ class ViolationSanctionPresenter
     }
 
     /**
-     * Sentence added to the owner's citation notice for the offense this citation reached.
+     * Class: App\Support\ViolationSanctionPresenter.
+     *
+     * citationNotice — Sentence added to the owner's citation notice for the offense this
+     * owner's citation notice for the offense this citation reached.
+     *
+     * citation reached.
+     *
+     * Used by: ViolationController.php, AiParkingViolationService.php.
      */
     public static function citationNotice(int $strikes): string
     {
@@ -74,6 +124,12 @@ class ViolationSanctionPresenter
         return '3rd Offense — your case is endorsed to the GSU, which reviews it and endorses it to the VPAF for revocation of parking privileges. Nothing changes until the VPAF approves it.';
     }
 
+    /**
+     * Class: App\Support\ViolationSanctionPresenter.
+     *
+     * sanctionForStrike — Sanction For Strike.
+     * strike.
+     */
     public static function sanctionForStrike(int $strike): ?ViolationSanction
     {
         $strike = max(1, min(3, $strike));

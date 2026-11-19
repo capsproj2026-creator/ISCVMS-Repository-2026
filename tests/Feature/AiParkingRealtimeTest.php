@@ -1,4 +1,12 @@
 <?php
+/*
+|
+|
+| How to follow this file
+| Class: Tests\Feature\AiParkingRealtimeTest.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace Tests\Feature;
 
@@ -9,6 +17,13 @@ use Tests\TestCase;
 
 class AiParkingRealtimeTest extends TestCase
 {
+    /**
+     * Class: Tests\Feature\AiParkingRealtimeTest.
+     *
+     * test_event_serializes_consistent_payload — Test event serializes consistent payload.
+     * event serializes consistent payload.
+     *
+     */
     public function test_event_serializes_consistent_payload(): void
     {
         $event = new AiParkingRealtime(
@@ -33,6 +48,13 @@ class AiParkingRealtimeTest extends TestCase
         $this->assertSame(17, $payload['data']['trackingId']);
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingRealtimeTest.
+     *
+     * test_emit_dispatches_broadcast_event — Test emit dispatches broadcast event.
+     * emit dispatches broadcast event.
+     *
+     */
     public function test_emit_dispatches_broadcast_event(): void
     {
         Event::fake([AiParkingRealtime::class]);
@@ -49,6 +71,12 @@ class AiParkingRealtimeTest extends TestCase
         });
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingRealtimeTest test_guard_can_authorize_ai_parking_channel —
+     * Test guard can authorize ai parking channel.
+     *
+     * test_guard_can_authorize_ai_parking_channel — Test guard can authorize ai parking channel.
+     */
     public function test_guard_can_authorize_ai_parking_channel(): void
     {
         try {
@@ -92,6 +120,13 @@ class AiParkingRealtimeTest extends TestCase
         $this->assertArrayHasKey('auth', $json);
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingRealtimeTest
+     * test_student_cannot_authorize_ai_parking_channel — Test student cannot authorize ai
+     * parking channel.
+     *
+     * parking channel.
+     */
     public function test_student_cannot_authorize_ai_parking_channel(): void
     {
         try {
@@ -135,6 +170,12 @@ class AiParkingRealtimeTest extends TestCase
         $this->assertFalse($response->isSuccessful(), 'Students must not subscribe to ai.parking');
     }
 
+    /**
+     * Class: Tests\Feature\AiParkingRealtimeTest test_ai_parking_monitor_boots_echo_channel —
+     * Test ai parking monitor boots echo channel.
+     *
+     * test_ai_parking_monitor_boots_echo_channel — Test ai parking monitor boots echo channel.
+     */
     public function test_ai_parking_monitor_boots_echo_channel(): void
     {
         try {

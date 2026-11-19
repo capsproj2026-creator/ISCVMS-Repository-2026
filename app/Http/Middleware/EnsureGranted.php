@@ -1,4 +1,20 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Middleware/EnsureGranted.php
+| Class    : App\Http\Middleware\EnsureGranted
+| Other files that mention this class (1 of 1):
+|   bootstrap/app.php
+| Public methods on this class: handle
+|
+|
+| How to follow this file
+| Class: App\Http\Middleware\EnsureGranted.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Middleware;
 
@@ -9,6 +25,13 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureGranted
 {
+    /**
+     * Class: App\Http\Middleware\EnsureGranted.
+     *
+     * handle — Laravel runs this before the controller.
+     *
+     * It either lets the request continue or stops it.
+     */
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();

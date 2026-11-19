@@ -1,3 +1,15 @@
+{{--
+FILE MAP — where this file lives and which classes it connects to
+Location : resources/views/partials/admin/settings-vpaf.blade.php
+Blade view name in PHP: view('partials.admin.settings-vpaf')
+No view() or @include caller was found. The view name may be dynamic, or this file is used only through @extends.
+
+
+How to follow this screen
+This is the HTML for view('partials.admin.settings-vpaf'). It is not a PHP class.
+A controller returns this view. The variables used below are the ones that controller passes in.
+The @extends line is the shared layout. @include lines pull in smaller partials.
+--}}
 <div class="mb-5 flex max-w-3xl items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
     <i data-lucide="shield-alert" class="mt-0.5 h-5 w-5 shrink-0"></i>
     <div>

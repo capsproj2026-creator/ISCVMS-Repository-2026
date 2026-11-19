@@ -1,4 +1,22 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Models/OvernightPermit.php
+| Class    : App\Models\OvernightPermit
+| Other files that mention this class (3 of 3):
+|   app/Http/Controllers/Admin/OvernightPermitController.php
+|   app/Http/Controllers/User/OvernightPermitController.php
+|   app/Support/PlateLookup.php
+| Public methods on this class: user, coversNow
+|
+|
+| How to follow this file
+| Class: App\Models\OvernightPermit.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Models;
 
@@ -29,6 +47,11 @@ class OvernightPermit extends MongoModel
         'created_at',
     ];
 
+    /**
+     * Class: App\Models\OvernightPermit.
+     *
+     * casts — Tells Laravel how to read these saved fields.
+     */
     protected function casts(): array
     {
         return [
@@ -40,11 +63,25 @@ class OvernightPermit extends MongoModel
         ];
     }
 
+    /**
+     * Class: App\Models\OvernightPermit.
+     *
+     * user — Links this record to its User.
+     *
+     * Use it when you need that related record.
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Class: App\Models\OvernightPermit.
+     *
+     * coversNow — Covers now.
+     *
+     * Used by: PlateLookup.php.
+     */
     public function coversNow(): bool
     {
         if ($this->status !== self::STATUS_APPROVED || $this->starts_at === null || $this->ends_at === null) {

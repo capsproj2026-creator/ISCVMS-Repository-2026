@@ -1,4 +1,29 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/Admin/NotificationController.php
+| Class    : App\Http\Controllers\Admin\NotificationController
+| URLs that call this class (open the route file and find the path):
+|   GET /admin/notifications → index() | name: admin.notifications | role: Admin | routes/web.php
+|   POST /admin/notifications/{action} → action() | name: admin.notifications.action | role: Admin | routes/web.php
+|   GET /vpaf/notifications → index() | name: vpaf.notifications | role: VPAF | routes/web.php
+|   POST /vpaf/notifications/{action} → action() | name: vpaf.notifications.action | role: VPAF | routes/web.php
+| Other project classes used by this file:
+|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
+|   App\Models\Notification  →  app/Models/Notification.php
+|   App\Services\NavigationService  →  app/Services/NavigationService.php
+|   App\Support\SearchHelper  →  app/Support/SearchHelper.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\Admin\NotificationController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers\Admin;
 
@@ -14,11 +39,29 @@ use Illuminate\View\View;
 
 class NotificationController extends Controller
 {
+    /**
+     * Class: App\Http\Controllers\Admin\NotificationController.
+     *
+     * index — Shows the main page for this section.
+     *
+     * Route: GET /admin/notifications (admin.notifications), Admin only.
+     *
+     * Route: GET /vpaf/notifications (vpaf.notifications), VPAF only.
+     */
     public function index(Request $request): View
     {
         return $this->render($request, $this->routeName());
     }
 
+    /**
+     * Class: App\Http\Controllers\Admin\NotificationController.
+     *
+     * action — Saves the notifications form.
+     *
+     * Route: POST /admin/notifications/{action} (admin.notifications.action), Admin only.
+     *
+     * Route: POST /vpaf/notifications/{action} (vpaf.notifications.action), VPAF only.
+     */
     public function action(Request $request, string $action): RedirectResponse|JsonResponse
     {
         if (! in_array($action, ['mark_all_read', 'clear_all', 'mark_read'], true)) {
@@ -53,6 +96,13 @@ class NotificationController extends Controller
             ->with('success', $action === 'clear_all' ? 'Notifications cleared.' : 'Notifications marked as read.');
     }
 
+    /**
+     * Class: App\Http\Controllers\Admin\NotificationController.
+     *
+     * render — Render.
+     *
+     * Returns a page.
+     */
     private function render(Request $request, string $routeName): View
     {
         $userId = Auth::id();
@@ -92,6 +142,11 @@ class NotificationController extends Controller
         ]);
     }
 
+    /**
+     * Class: App\Http\Controllers\Admin\NotificationController.
+     *
+     * routeName — Route Name.
+     */
     private function routeName(): string
     {
         return Auth::user()?->user_role_id === NavigationService::ROLE_VPAF

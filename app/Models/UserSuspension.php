@@ -1,4 +1,27 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Models/UserSuspension.php
+| Class    : App\Models\UserSuspension
+| Other files that mention this class (8 of 8):
+|   app/Console/Commands/ImportMysqlToMongo.php
+|   app/Console/Commands/PurgeUserDataCommand.php
+|   app/Models/User.php
+|   app/Services/SanctionEndorsementService.php
+|   app/Services/ViolationEnforcementService.php
+|   app/Support/OffenseStatus.php
+|   app/Support/ParkingSanctions.php
+|   tests/Feature/ParkingPolicyWorkflowTest.php
+| Public methods on this class: isRevocation, isActive, user
+|
+|
+| How to follow this file
+| Class: App\Models\UserSuspension.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Models;
 
@@ -24,6 +47,11 @@ class UserSuspension extends MongoModel
         'starts_at',
     ];
 
+    /**
+     * Class: App\Models\UserSuspension.
+     *
+     * casts — Tells Laravel how to read these saved fields.
+     */
     protected function casts(): array
     {
         return [
@@ -36,6 +64,13 @@ class UserSuspension extends MongoModel
         ];
     }
 
+    /**
+     * Class: App\Models\UserSuspension.
+     *
+     * isRevocation — Answers whether this is a revocation.
+     *
+     * Used by: User.php, ViolationEnforcementService.php, OffenseStatus.php, and 1 more.
+     */
     public function isRevocation(): bool
     {
         if ((string) ($this->kind ?? '') === 'revocation') {
@@ -47,6 +82,12 @@ class UserSuspension extends MongoModel
             && (string) ($this->kind ?? '') !== 'suspension';
     }
 
+    /**
+     * Class: App\Models\UserSuspension.
+     *
+     * isActive — Answers whether this is a active.
+     *
+     */
     public function isActive(): bool
     {
         if (! $this->is_suspended) {
@@ -60,6 +101,13 @@ class UserSuspension extends MongoModel
         return $this->suspended_until->gte(now());
     }
 
+    /**
+     * Class: App\Models\UserSuspension.
+     *
+     * user — Links this record to its User.
+     *
+     * Use it when you need that related record.
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

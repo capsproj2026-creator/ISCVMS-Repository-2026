@@ -1,5 +1,9 @@
-# Calibrate CAM-1 (Prototype) parking slots on the LIVE YOLO main RTSP frame.
-# Draw EACH bay (PT-1 .. PT-5) along the yellow lines - not one big row.
+# FILE MAP — where this file lives and which classes it connects to
+# Location : scripts/calibrate-cam1.ps1
+# Type: script outside the website (run in a terminal, not in the browser).
+# The web app lives in app/ and routes/. Camera and RFID hardware live in hardware/.
+﻿# Calibrate CAM-1 (Duran Front 1) parking slots on the LIVE YOLO main RTSP frame.
+# Draw EACH bay (D1-1 .. D1-5) along the painted lines — not one big row.
 #
 #   powershell -ExecutionPolicy Bypass -File .\scripts\calibrate-cam1.ps1
 #   powershell -ExecutionPolicy Bypass -File .\scripts\calibrate-cam1.ps1 -Fresh
@@ -14,7 +18,7 @@ Set-Location $AiDir
 
 $pyArgs = @(
     "calibrate_zones.py",
-    "--zones", "zones_prototype.json",
+    "--zones", "zones_duran1.json",
     "--live",
     "--camera", "1",
     "--slots", "5"
@@ -22,6 +26,6 @@ $pyArgs = @(
 if ($Fresh) { $pyArgs += "--fresh" }
 
 $env:PYTHONUNBUFFERED = "1"
-Write-Host "CAM-1 live calibration - click yellow-line corners for each slot (PT-1..PT-5)." -ForegroundColor Cyan
+Write-Host "CAM-1 live calibration - click corners for each Duran Front 1 bay (D1-1..D1-5)." -ForegroundColor Cyan
 Write-Host "Keys: click=add  U=undo  C=commit  N/P=next/prev  F=refresh  S=save  Q=quit" -ForegroundColor DarkGray
 python @pyArgs

@@ -1,4 +1,35 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/NavigationService.php
+| Class    : App\Services\NavigationService
+| Other project classes used by this file:
+|   App\Models\User  →  app/Models/User.php
+| Other files that mention this class (14 of 36):
+|   app/Http/Controllers/Admin/GuardRegistrationController.php
+|   app/Http/Controllers/Admin/NotificationController.php
+|   app/Http/Controllers/Admin/RegistrationController.php
+|   app/Http/Controllers/Admin/RfidController.php
+|   app/Http/Controllers/Admin/SettingsController.php
+|   app/Http/Controllers/Admin/VpafAccountController.php
+|   app/Http/Controllers/Auth/EmailVerificationController.php
+|   app/Http/Controllers/Auth/GoogleAuthController.php
+|   app/Http/Controllers/Auth/LoginController.php
+|   app/Http/Controllers/Auth/RegisterController.php
+|   app/Http/Controllers/Guard/UserMonitorController.php
+|   app/Http/Controllers/ProfileController.php
+|   app/Http/Controllers/StalledVehicleController.php
+|   app/Http/Controllers/User/OvernightParkingController.php
+|   … +22 more files (search the project for this class name)
+|
+|
+| How to follow this file
+| Class: App\Services\NavigationService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
@@ -20,6 +51,14 @@ class NavigationService
 
     public const ROLE_VPAF = 6;
 
+    /**
+     * Class: App\Services\NavigationService.
+     *
+     * routesForRole — RolePortalWalkthroughTest.php and 1 more.
+     *
+     * Used by: sidebar-nav.blade.php, PortalShellNavTest.php, RolePortalWalkthroughTest.php, and
+     * 1 more.
+     */
     public static function routesForRole(?string $roleName): array
     {
         $role = strtolower($roleName ?? 'user');
@@ -91,7 +130,12 @@ class NavigationService
     }
 
     /**
-     * Named route for the signed-in user's portal dashboard.
+     * Class: App\Services\NavigationService.
+     *
+     * dashboardRouteFor — Named route for the signed-in user's portal dashboard.
+     * user's portal dashboard.
+     *
+     * Used by: ProfileController.php.
      */
     public static function dashboardRouteFor(?User $user = null): string
     {
@@ -121,19 +165,40 @@ class NavigationService
     }
 
     /**
-     * Full URL path for the user's dashboard (/admin, /guard, or /user).
+     * Class: App\Services\NavigationService.
+     *
+     * dashboardUrlFor — Full URL path for the user's dashboard (/admin,guard, oruser).
+     * dashboard (/admin,guard, oruser).
+     *
+     * LoginController.php and 4 more.
+     *
+     * Used by: EmailVerificationController.php, GoogleAuthController.php, LoginController.php,
+     * and 4 more.
      */
     public static function dashboardUrlFor(?User $user = null): string
     {
         return route(self::dashboardRouteFor($user));
     }
 
-    /** @deprecated Use dashboardRouteFor() */
+    /**
+     * Class: App\Services\NavigationService.
+     *
+     * dashboardRouteForUser — Dashboard Route For User.
+     * user.
+     */
     public static function dashboardRouteForUser(): string
     {
         return self::dashboardRouteFor();
     }
 
+    /**
+     * Class: App\Services\NavigationService.
+     *
+     * notificationsRouteFor — Notifications Route For.
+     * for.
+     *
+     * Used by: AppServiceProvider.php.
+     */
     public static function notificationsRouteFor(?User $user = null): ?string
     {
         $user ??= Auth::user();
@@ -163,6 +228,15 @@ class NavigationService
         return null;
     }
 
+    /**
+     * Class: App\Services\NavigationService.
+     *
+     * navActiveClassForRole — Nav Active Class For Role.
+     *
+     * Returns. 'portal-nav-item--active'.
+     *
+     * Used by: sidebar-nav.blade.php.
+     */
     public static function navActiveClassForRole(?string $roleName): string
     {
         // Shared active pill: medium blue (#5D9FD1) with white text.

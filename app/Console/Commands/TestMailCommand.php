@@ -1,4 +1,21 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Console/Commands/TestMailCommand.php
+| Class    : App\Console\Commands\TestMailCommand
+| Other project classes used by this file:
+|   App\Mail\RegistrationStatusMail  →  app/Mail/RegistrationStatusMail.php
+|   App\Mail\VehicleViolationMail  →  app/Mail/VehicleViolationMail.php
+| Public methods on this class: handle
+|
+|
+| How to follow this file
+| Class: App\Console\Commands\TestMailCommand.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Console\Commands;
 
@@ -15,6 +32,13 @@ class TestMailCommand extends Command
 
     protected $description = 'Send a test email through Brevo SMTP (avoids Tinker paste issues)';
 
+    /**
+     * Class: App\Console\Commands\TestMailCommand.
+     *
+     * handle — Runs before the page.
+     *
+     * Lets the request through, or stops it.
+     */
     public function handle(): int
     {
         $email = $this->argument('email');

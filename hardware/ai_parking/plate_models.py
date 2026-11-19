@@ -1,3 +1,8 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/plate_models.py
+# Mentioned by:
+#   hardware/ai_parking/download_plate_model.py
+#   hardware/ai_parking/plate_detector.py
 """Pretrained license-plate YOLO models for tighter OCR crops."""
 
 from __future__ import annotations
@@ -44,6 +49,8 @@ PLATE_MODEL_VARIANTS: dict[str, dict[str, str]] = {
 }
 
 
+# normalize_variant — Cleans the variant.
+
 def normalize_variant(name: str | None) -> str:
     raw = (name or DEFAULT_VARIANT).strip().lower()
     if raw.endswith(".pt"):
@@ -56,9 +63,13 @@ def normalize_variant(name: str | None) -> str:
     return raw
 
 
+# resolve_variant — Finds the variant.
+
 def resolve_variant() -> str:
     return normalize_variant(os.getenv("AI_PARKING_PLATE_MODEL_VARIANT", DEFAULT_VARIANT))
 
+
+# default_plate_path — Default plate path.
 
 def default_plate_path() -> Path:
     custom = os.getenv("AI_PARKING_PLATE_MODEL", "").strip()
@@ -69,6 +80,8 @@ def default_plate_path() -> Path:
         return path
     return MODELS_DIR / DEFAULT_DEST_NAME
 
+
+# ensure_plate_model — Makes sure the plate model.
 
 def ensure_plate_model(variant: str | None = None, force: bool = False) -> Path:
     """Download pretrained plate YOLO weights to models/plate.pt (or AI_PARKING_PLATE_MODEL path)."""
@@ -86,6 +99,8 @@ def ensure_plate_model(variant: str | None = None, force: bool = False) -> Path:
     print(f"Downloading {meta['label']} ({key})...")
     print(f"  Source: {url}")
     print(f"  Dest:   {dest}")
+
+    # _report — Report.
 
     def _report(block_num: int, block_size: int, total_size: int) -> None:
         if total_size <= 0:
@@ -112,6 +127,8 @@ def ensure_plate_model(variant: str | None = None, force: bool = False) -> Path:
     print(f"Saved plate model to {dest} ({size_mb} MB)")
     return dest
 
+
+# list_variants — Lists the variants.
 
 def list_variants() -> str:
     lines = ["Available pretrained plate YOLO models:"]

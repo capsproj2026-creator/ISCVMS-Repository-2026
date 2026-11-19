@@ -1,3 +1,12 @@
+# FILE MAP — where this file lives and which classes it connects to
+# Location : hardware/ai_parking/test_rtsp.py
+# Type: test, probe, or helper script. This is not the always-running service.
+# Live AI service: hardware/ai_parking/ai_parking_service.py
+# Local Python modules used by this file:
+#   hardware/ai_parking/camera_registry.py
+#   hardware/ai_parking/load_env.py
+# Mentioned by:
+#   scripts/test-cameras.ps1
 """Quick RTSP probe for one camera (Tapo/Dahua). Does not start YOLO.
 
 Usage:
@@ -20,6 +29,8 @@ from camera_registry import load_cameras
 from load_env import load_project_env
 
 
+# try_url — Try url.
+
 def try_url(url: str, label: str) -> bool:
     safe = url
     if "@" in url:
@@ -41,6 +52,8 @@ def try_url(url: str, label: str) -> bool:
     print(f"  OK: {frame.shape[1]}x{frame.shape[0]}")
     return True
 
+
+# main — Starts the program. Follow the lines below from top to bottom.
 
 def main() -> int:
     load_project_env()

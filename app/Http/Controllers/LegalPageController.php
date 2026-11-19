@@ -1,4 +1,28 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/LegalPageController.php
+| Class    : App\Http\Controllers\LegalPageController
+| URLs that call this class (open the route file and find the path):
+|   GET /privacy → privacy() | name: legal.privacy | routes/web.php
+|   GET /terms → terms() | name: legal.terms | routes/web.php
+|   GET /campus-policy → policy() | name: legal.policy | routes/web.php
+|   GET /accessibility → accessibility() | name: legal.accessibility | routes/web.php
+| Views or Blade templates this class opens or includes:
+|   legal.page  →  resources/views/legal/page.blade.php
+| Other project classes used by this file:
+|   App\Support\CampusParkingPolicy  →  app/Support/CampusParkingPolicy.php
+| Other files that mention this class (1 of 1):
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\LegalPageController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers;
 
@@ -7,6 +31,15 @@ use Illuminate\View\View;
 
 class LegalPageController extends Controller
 {
+    /**
+     * Class: App\Http\Controllers\LegalPageController.
+     *
+     * privacy — Loads the privacy data.
+     *
+     * Used by: web.php.
+     *
+     * Route: GET /privacy (legal.privacy).
+     */
     public function privacy(): View
     {
         return $this->page(
@@ -55,6 +88,15 @@ class LegalPageController extends Controller
         );
     }
 
+    /**
+     * Class: App\Http\Controllers\LegalPageController.
+     *
+     * terms — Loads the terms data.
+     *
+     * Used by: web.php.
+     *
+     * Route: GET /terms (legal.terms).
+     */
     public function terms(): View
     {
         return $this->page(
@@ -84,6 +126,15 @@ class LegalPageController extends Controller
         );
     }
 
+    /**
+     * Class: App\Http\Controllers\LegalPageController.
+     *
+     * policy — Loads the campus policy data.
+     *
+     * Used by: web.php.
+     *
+     * Route: GET /campus-policy (legal.policy).
+     */
     public function policy(): View
     {
         return $this->page(
@@ -121,6 +172,15 @@ class LegalPageController extends Controller
         );
     }
 
+    /**
+     * Class: App\Http\Controllers\LegalPageController.
+     *
+     * accessibility — Loads the accessibility data.
+     *
+     * Used by: web.php.
+     *
+     * Route: GET /accessibility (legal.accessibility).
+     */
     public function accessibility(): View
     {
         return $this->page(
@@ -144,7 +204,9 @@ class LegalPageController extends Controller
     }
 
     /**
-     * @param  list<array{heading: string, paragraphs: list<string>}>  $sections
+     * Class: App\Http\Controllers\LegalPageController.
+     *
+     * page — Page.
      */
     private function page(string $title, string $intro, array $sections): View
     {

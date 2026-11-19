@@ -1,4 +1,48 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Http/Controllers/LiveCameraController.php
+| Class    : App\Http\Controllers\LiveCameraController
+| URLs that call this class (open the route file and find the path):
+|   GET /admin/parking/status → status() | name: admin.parking.status | role: Admin | routes/web.php
+|   GET /admin/live-cameras → index() | name: admin.live-cameras | role: Admin | routes/web.php
+|   GET /admin/ai-parking/stream/{camera?} → stream() | name: admin.ai-parking.stream | role: Admin | routes/web.php
+|   GET /guard/parking/status → status() | name: guard.parking.status | role: Guard | routes/web.php
+|   GET /guard/live-cameras → index() | name: guard.live-cameras | role: Guard | routes/web.php
+|   GET /guard/ai-parking → aiMonitor() | name: guard.ai-parking | role: Guard | routes/web.php
+|   POST /guard/ai-parking/correct-plate → correctPlate() | name: guard.ai-parking.correct-plate | role: Guard | routes/web.php
+|   POST /guard/ai-parking/test-scan → testScan() | name: guard.ai-parking.test-scan | role: Guard | routes/web.php
+|   GET /guard/ai-parking/plate-crop/{camera}/{track} → plateCrop() | name: guard.ai-parking.plate-crop | role: Guard | routes/web.php
+|   GET /guard/ai-parking/vehicle-crop/{camera}/{track} → vehicleCrop() | name: guard.ai-parking.vehicle-crop | role: Guard | routes/web.php
+|   GET /guard/ai-parking/stream/{camera?} → stream() | name: guard.ai-parking.stream | role: Guard | routes/web.php
+| Views or Blade templates this class opens or includes:
+|   cameras.live  →  resources/views/cameras/live.blade.php
+|   guard.ai-parking-monitor  →  resources/views/guard/ai-parking-monitor.blade.php
+| Other project classes used by this file:
+|   App\Events\AiParkingRealtime  →  app/Events/AiParkingRealtime.php
+|   App\Models\ParkingArea  →  app/Models/ParkingArea.php
+|   App\Services\AiCameraRegistry  →  app/Services/AiCameraRegistry.php
+|   App\Services\AiParkingHealthService  →  app/Services/AiParkingHealthService.php
+|   App\Services\AiParkingOccupancyService  →  app/Services/AiParkingOccupancyService.php
+|   App\Services\WebRtcStream  →  app/Services/WebRtcStream.php
+|   App\Support\PlateLookup  →  app/Support/PlateLookup.php
+| Other files that mention this class (7 of 7):
+|   app/Http/Controllers/Api/AiParkingController.php
+|   app/Http/Controllers/ParkingController.php
+|   app/Services/WebRtcStream.php
+|   hardware/ai_parking/monitor_scan.py
+|   resources/views/cameras/live.blade.php
+|   resources/views/guard/ai-parking-monitor.blade.php
+|   routes/web.php
+|
+|
+| How to follow this file
+| Class: App\Http\Controllers\LiveCameraController.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Http\Controllers;
 
@@ -17,8 +61,24 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/**
+ * Class: App\Http\Controllers\LiveCameraController.
+ *
+ * Pages for Live Cameras and the AI Parking Monitor.
+ * Do not probe the MJPEG stream inside index(). That can block the page for a long time.
+ * Prefer the nginx /cctv path. PHP stream() is only a fallback.
+ * Video path: camera RTSP, then ai_parking_service.py, then the public /cctv address.
+ * See AiParkingHealthService, AiCameraRegistry, and hardware/README.md.
+ */
 class LiveCameraController extends Controller
 {
+    /**
+     * Class: App\Http\Controllers\LiveCameraController.
+     *
+     * index — Shows the main page for this
+     * section.
+     *
+     */
     public function index(
         AiParkingOccupancyService $ai,
         AiParkingHealthService $health,
@@ -29,6 +89,7 @@ class LiveCameraController extends Controller
         $layout = $isGuard ? 'layouts.guard' : 'layouts.portal';
 
         $cameras = [];
+        // Area names for tile titles — mapped from AI_CAMERA_N_AREA_ID in .env
         $areaIds = collect($registry->cameras())->pluck('area_id')->filter()->unique()->values()->all();
         $areasById = $areaIds === []
             ? collect()
@@ -38,8 +99,14 @@ class LiveCameraController extends Controller
 
         foreach ($registry->cameras() as $cam) {
             // Do not probe MJPEG here — that blocked Live Cameras for 60s+.
-            // Clean MJPEG for Live Cameras (no YOLO overlay).
+            // Prefer WebRTC (MEDIAMTX_WHEP_BASE) when the browser can reach it; else MJPEG.
             $whepUrl = $webrtc->whepUrl($cam['id']);
+            // Public iscvms.com cannot open campus-PC MediaMTX at 127.0.0.1 — fall back to /cctv MJPEG.
+            if (is_string($whepUrl) && $health->viewerIsRemote()
+                && preg_match('#://(127\.0\.0\.1|localhost)(:|/|$)#i', $whepUrl)) {
+                $whepUrl = null;
+            }
+            // withAiOverlay=false → clean live path (.../stream.mjpg), not .../ai/stream.mjpg
             $streamUrl = $whepUrl
                 ? null
                 : ($health->streamBrowserUrl($cam['id'], false) ?? ($cam['stream_url'] ?? null));
@@ -50,8 +117,7 @@ class LiveCameraController extends Controller
                 : route('admin.parking', ['zone_id' => $cam['area_id']]);
 
             $hasStream = filled($whepUrl) || filled($streamUrl);
-            // Live only when the AI service reports RTSP online for this camera.
-            // Blank placeholder MJPEG frames must not count as online.
+            // Online = Python /health says RTSP connected. Placeholder "RTSP reconnecting" frames ≠ online.
             $online = $health->isCameraOnline($cam['id']);
             $ingestActive = $health->isIngestActive($cam['id']);
 
@@ -83,6 +149,8 @@ class LiveCameraController extends Controller
         $streamUrl = $health->streamBrowserUrl($primary);
         $aiHealth = $health->statusFast($isGuard, $primary);
 
+        $cameras = $this->swapCameraPositions($cameras, 'CAM-1', 'CAM-3');
+
         $total = count($cameras);
         $online = collect($cameras)->where('online', true)->count();
 
@@ -110,6 +178,13 @@ class LiveCameraController extends Controller
         ]);
     }
 
+    /**
+     * Class: App\Http\Controllers\LiveCameraController.
+     *
+     * aiMonitor — Ai Monitor.
+     *
+     * Used by: web.php.
+     */
     public function aiMonitor(
         AiParkingOccupancyService $ai,
         AiParkingHealthService $health,
@@ -127,7 +202,7 @@ class LiveCameraController extends Controller
             'aiHealth' => $aiHealth,
             'aiCameras' => $ai->allSnapshots(),
             'aiCamerasHealth' => $health->statusAll(true, false),
-            'registryCameras' => $registry->cameras(),
+            'registryCameras' => $this->swapCameraPositions($registry->cameras(), 'CAM-1', 'CAM-3'),
             'aiAreaId' => $areaId,
             'aiAreaName' => $area?->area_name ?? 'Parking area',
             'statusUrl' => route('guard.parking.status'),
@@ -138,20 +213,63 @@ class LiveCameraController extends Controller
         ]);
     }
 
+    /**
+     * Class: App\Http\Controllers\LiveCameraController.
+     *
+     * swapCameraPositions — Swap Camera Positions.
+     * positions.
+     */
+    private function swapCameraPositions(array $cameras, string $leftId, string $rightId): array
+    {
+        $indexOf = function (string $id) use ($cameras): ?int {
+            $needle = strtoupper($id);
+            foreach ($cameras as $index => $row) {
+                $rowId = strtoupper((string) ($row['camera_id'] ?? $row['id'] ?? ''));
+                if ($rowId === $needle) {
+                    return $index;
+                }
+            }
+
+            return null;
+        };
+
+        $left = $indexOf($leftId);
+        $right = $indexOf($rightId);
+        if ($left === null || $right === null) {
+            return $cameras;
+        }
+
+        [$cameras[$left], $cameras[$right]] = [$cameras[$right], $cameras[$left]];
+
+        return array_values($cameras);
+    }
+
+    /**
+     * Class: App\Http\Controllers\LiveCameraController.
+     *
+     * stream — Fallback video proxy when /cctv is not available.
+     * On this laptop it sends the browser to the local AI stream port.
+     * On the public site it copies the upstream video through PHP.
+     * Prefer the nginx /cctv path for normal tiles. ?ai=0 is the clean camera. ?ai=1 is the overlay.
+     *
+     * Route: GET /admin/ai-parking/stream/{camera} (admin.ai-parking.stream), Admin only.
+     *
+     * Route: GET /guard/ai-parking/stream/{camera} (guard.ai-parking.stream), Guard only.
+     */
     public function stream(AiParkingHealthService $health, ?string $camera = null): RedirectResponse|StreamedResponse|Response
     {
         $withAi = request()->boolean('ai', true);
         $upstream = $this->localAiUrl($health->upstreamStreamUrl($camera, $withAi), 'AI parking stream');
 
-        // On this PC, send the browser straight to port 8090 so php artisan serve
-        // is not stuck on one endless video. On iscvms.com the browser cannot
-        // open that address, so this site relays the frames.
+        // Local laptop: redirect to 127.0.0.1:AI_STREAM_PORT so artisan is not stuck on MJPEG.
+        // Remote (iscvms.com): relay bytes (or better: browser uses /cctv from streamBrowserUrl).
         if (! $health->viewerIsRemote()) {
             return redirect()->away($upstream);
         }
 
         return response()->stream(function () use ($upstream) {
             $handle = $this->openUpstream($upstream);
+            // If SSH tunnel (18090) is down, try uplink relay port 18091 when configured.
             if ($handle === false) {
                 $uplink = preg_replace('#://(127\.0\.0\.1|localhost):18090(?=/|$)#', '://127.0.0.1:18091', $upstream);
                 if (is_string($uplink) && $uplink !== $upstream) {
@@ -181,7 +299,10 @@ class LiveCameraController extends Controller
     }
 
     /**
-     * @return resource|false
+     * Class: App\Http\Controllers\LiveCameraController.
+     *
+     * openUpstream — Opens the upstream.
+     *
      */
     private function openUpstream(string $upstream)
     {
@@ -190,6 +311,11 @@ class LiveCameraController extends Controller
         ]));
     }
 
+    /**
+     * Class: App\Http\Controllers\LiveCameraController.
+     *
+     * status — Status.
+     */
     public function status(AiParkingOccupancyService $ai): JsonResponse
     {
         // Release the file session lock before the occupancy read. Otherwise this
@@ -204,6 +330,17 @@ class LiveCameraController extends Controller
         return response()->json($ai->statusPayload($zoneId, request()->boolean('lite')));
     }
 
+    /**
+     * Class: App\Http\Controllers\LiveCameraController.
+     *
+     * correctPlate — Guard manual plate correction on AI
+     *
+     * Parking Monitor. Validates camera_id against registry; requires track_id or
+     * recognition_session_id. Emits AiParkingRealtime EVENT_PLATE_MANUAL_ENTRY. Does not re-open
+     * only updates occupancy identity in Laravel/Mongo.
+     *
+     * Route: POST /guard/ai-parking/correct-plate.
+     */
     public function correctPlate(Request $request, AiParkingOccupancyService $ai, AiCameraRegistry $registry): JsonResponse
     {
         $validated = $request->validate([
@@ -261,7 +398,15 @@ class LiveCameraController extends Controller
     }
 
     /**
-     * Zoom-region plate OCR for monitor testing. Looks up the owner in memory only — never writes Mongo.
+     * Class: App\Http\Controllers\LiveCameraController.
+     *
+     * testScan — Zoom-region plate OCR for monitor testing. Looks
+     *
+     * up the owner in memory never writes Mongo.
+     *
+     * Route: POST /guard/ai-parking/test-scan.
+     *
+     * Used by: web.php, routes/web.php.
      */
     public function testScan(Request $request, AiCameraRegistry $registry, AiParkingHealthService $health): JsonResponse
     {
@@ -359,18 +504,43 @@ class LiveCameraController extends Controller
         ]);
     }
 
+    /**
+     * Class: App\Http\Controllers\LiveCameraController.
+     *
+     * plateCrop — Loads the ai parking plate crop data.
+     *
+     * Used by: web.php.
+     *
+     * Route: GET /guard/ai-parking/plate-crop/{camera}/{track} (guard.ai-parking.plate-crop),
+     * Guard only.
+     */
     public function plateCrop(string $camera, int $track, AiCameraRegistry $registry, AiParkingHealthService $health): RedirectResponse|Response
     {
         return $this->redirectTrackCrop($camera, $track, 'plate-crop', $registry, $health);
     }
 
+    /**
+     * Class: App\Http\Controllers\LiveCameraController.
+     *
+     * vehicleCrop — Loads the ai parking vehicle crop data.
+     *
+     * Used by: web.php.
+     *
+     * Route: GET /guard/ai-parking/vehicle-crop/{camera}/{track} (guard.ai-parking.vehicle-crop),
+     * Guard only.
+     */
     public function vehicleCrop(string $camera, int $track, AiCameraRegistry $registry, AiParkingHealthService $health): RedirectResponse|Response
     {
         return $this->redirectTrackCrop($camera, $track, 'vehicle-crop', $registry, $health);
     }
 
     /**
-     * Redirect to the local AI JPEG — never proxy through php artisan serve
+     * Class: App\Http\Controllers\LiveCameraController.
+     *
+     * redirectTrackCrop — Redirect to the local AI JPEG — never proxy through php artisan serve
+     * AI JPEG — never proxy through php artisan serve (monitor polls crops every second and that
+     * freezes occupancy/status).
+     *
      * (monitor polls crops every second and that freezes occupancy/status).
      */
     private function redirectTrackCrop(
@@ -414,6 +584,11 @@ class LiveCameraController extends Controller
         ]);
     }
 
+    /**
+     * Class: App\Http\Controllers\LiveCameraController.
+     *
+     * localAiUrl — Local Ai Url.
+     */
     private function localAiUrl(?string $upstream, string $label): string
     {
         if ($upstream === null || trim($upstream) === '') {

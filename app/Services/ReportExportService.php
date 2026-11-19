@@ -1,4 +1,27 @@
 <?php
+/*
+|--------------------------------------------------------------------------
+| FILE MAP — where this file lives and which classes it connects to
+|--------------------------------------------------------------------------
+| Location : app/Services/ReportExportService.php
+| Class    : App\Services\ReportExportService
+| Other project classes used by this file:
+|   App\Models\GateLog  →  app/Models/GateLog.php
+|   App\Models\ParkingArea  →  app/Models/ParkingArea.php
+|   App\Models\ParkingSlot  →  app/Models/ParkingSlot.php
+|   App\Models\User  →  app/Models/User.php
+|   App\Models\ViolationLog  →  app/Models/ViolationLog.php
+|   App\Support\SimpleXlsxWriter  →  app/Support/SimpleXlsxWriter.php
+| Other files that mention this class (1 of 1):
+|   app/Http/Controllers/Admin/ReportController.php
+| Public methods on this class: normalizeType, label, fileSlug, build, excelSheets, toXlsxBinary
+|
+|
+| How to follow this file
+| Class: App\Services\ReportExportService.
+| Each method note below names the class, says what the method does, and lists who calls it.
+| The lines of code under that note are the exact steps.
+*/
 
 namespace App\Services;
 
@@ -41,10 +64,22 @@ class ReportExportService
         self::TYPE_ACCESS => 'access_report',
     ];
 
+    /**
+     * Class: App\Services\ReportExportService.
+     *
+     * __construct — Sets up a new ReportExportService object with the values passed in.
+     */
     public function __construct(
         private readonly DashboardStatsService $stats,
     ) {}
 
+    /**
+     * Class: App\Services\ReportExportService.
+     *
+     * normalizeType — Cleans the type.
+     *
+     * Used by: ReportController.php.
+     */
     public function normalizeType(?string $type): string
     {
         $type = strtolower(trim((string) $type));
@@ -52,11 +87,23 @@ class ReportExportService
         return array_key_exists($type, self::LABELS) ? $type : self::TYPE_ALL;
     }
 
+    /**
+     * Class: App\Services\ReportExportService.
+     *
+     * label — Label.
+     */
     public function label(string $type): string
     {
         return self::LABELS[$this->normalizeType($type)];
     }
 
+    /**
+     * Class: App\Services\ReportExportService.
+     *
+     * fileSlug — File Slug.
+     *
+     * Used by: ReportController.php.
+     */
     public function fileSlug(string $type, bool $withTimestamp = true): string
     {
         $slug = self::FILE_SLUGS[$this->normalizeType($type)];
@@ -69,8 +116,10 @@ class ReportExportService
     }
 
     /**
-     * @param  array{from?: Carbon|null, to?: Carbon|null}  $range
-     * @return array<string, mixed>
+     * Class: App\Services\ReportExportService.
+     *
+     * build — Builds the this.
+     *
      */
     public function build(string $type, array $range = []): array
     {
@@ -149,7 +198,11 @@ class ReportExportService
     }
 
     /**
-     * @return list<array{name: string, rows: list<list<scalar|null>>}>
+     * Class: App\Services\ReportExportService.
+     *
+     * excelSheets — @return list<array{name: string, rows: list<list<scalar|null>>}>.
+     * rows: list<list<scalar|null>>}>.
+     *
      */
     public function excelSheets(array $payload): array
     {
@@ -318,13 +371,25 @@ class ReportExportService
         return $sheets !== [] ? $sheets : [['name' => 'Report', 'rows' => $metaRows]];
     }
 
+    /**
+     * Class: App\Services\ReportExportService.
+     *
+     * toXlsxBinary — To Xlsx Binary.
+     *
+     * Used by: ReportController.php.
+     */
     public function toXlsxBinary(array $payload): string
     {
         return (new SimpleXlsxWriter)->build($this->excelSheets($payload));
     }
 
     /**
-     * @return list<array{name: string, capacity: int, occupied: int, available: int, utilization: int}>
+     * Class: App\Services\ReportExportService.
+     *
+     * parkingAreaSnapshot — @return list<array{name: string, capacity: int, occupied: int,.
+     * string, capacity: int, occupied: int,.
+     *
+     * Available: int, utilization: int}>.
      */
     private function parkingAreaSnapshot(): array
     {
