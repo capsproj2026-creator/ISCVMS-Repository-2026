@@ -33,6 +33,7 @@ except ImportError as exc:  # pragma: no cover - runtime dependency check
                 "message": f"Missing OCR dependency: {exc}. Run scripts/setup-campus-id-ocr.ps1",
             }
         )
+    )
     sys.exit(1)
 
 

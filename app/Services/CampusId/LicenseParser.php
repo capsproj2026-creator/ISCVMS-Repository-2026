@@ -434,20 +434,16 @@ class LicenseParser
     {
         $parts = $this->collectLabeledAddressParts($lines);
 
-        if ($parts === []) {
+        if (! $this->addressPartsAreUseful($parts)) {
+            $parts = $this->collectStrongAddressLines($lines);
+        }
+
+        if (! $this->addressPartsAreUseful($parts)) {
             $parts = $this->collectAddressAfterName($lines, $fullName);
         }
 
-        if ($parts === []) {
-            foreach ($lines as $line) {
-                $stripped = $this->stripAddressLabel($line);
-                if ($stripped === '' || $this->isLastFirstNameLine($stripped) || $this->isAddressStopLine($stripped)) {
-                    continue;
-                }
-                if ($this->looksLikeAddressLine($stripped)) {
-                    $parts[] = $stripped;
-                }
-            }
+        if (! $this->addressPartsAreUseful($parts)) {
+            $parts = $this->collectStrongAddressLines($lines);
         }
 
         return $this->composeAddress($parts);
@@ -844,7 +840,7 @@ class LicenseParser
      */
     private function looksLikeAddressLine(string $line): bool
     {
-        if ($this->isAddressStopLine($line)) {
+        if ($this->isAddressStopLine($line) || $this->isFieldLabelFragment($line)) {
             return false;
         }
 
@@ -871,13 +867,172 @@ class LicenseParser
      */
     private function looksLikePlaceLine(string $line): bool
     {
-        if ($this->isAddressStopLine($line) || preg_match('/\d{2}[\/\-]\d{2}/', $line)) {
+        if ($this->isAddressStopLine($line) || $this->isFieldLabelFragment($line) || preg_match('/\d{2}[\/\-]\d{2}/', $line)) {
             return false;
         }
 
         $words = str_word_count($line);
 
         return $words >= 1 && $words <= 8 && (bool) preg_match('/^[A-Za-z][A-Za-z\s.,\'-]{2,}$/u', $line);
+    }
+
+    /**
+     * Field captions on a Philippine license ("Last Name", "Nationality", "License")
+     * are not an address, even when OCR keeps only part of the word.
+     */
+    private function isFieldLabelFragment(string $line): bool
+    {
+        $compact = strtoupper(preg_replace('/[^A-Za-z]/u', '', $line) ?? '');
+        if ($compact === '') {
+            return false;
+        }
+
+        $labels = [
+            'LASTNAME', 'FIRSTNAME', 'MIDDLENAME', 'NATIONALITY', 'NATION', 'LICENSE',
+            'LICENSENO', 'LICENSEE', 'ADDRESS', 'SEX', 'EYECOLOR', 'EYESCOLOR',
+            'BLOODTYPE', 'CONDITIONS', 'CONDITION', 'AGENCYCODE', 'WEIGHT', 'HEIGHT',
+            'EXPIRATION', 'SIGNATURE', 'ASSISTANT', 'SECRETARY', 'NONE', 'BLACK',
+            'DATEOFBIRTH',
+        ];
+        if (in_array($compact, $labels, true)) {
+            return true;
+        }
+
+        foreach (['LASTNAME', 'FIRSTNAME', 'MIDDLENAME', 'NATIONALITY', 'LICENSENO', 'LICENSE', 'EXPIRATION', 'SIGNATURE', 'AGENCYCODE', 'DATEOFBIRTH'] as $label) {
+            if (strlen($compact) >= 4 && strlen($compact) < strlen($label) && str_starts_with($label, $compact)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  list<string>  $parts
+     */
+    private function addressPartsAreUseful(array $parts): bool
+    {
+        if ($parts === []) {
+            return false;
+        }
+
+        $joined = strtoupper(implode(' ', $parts));
+
+        return (bool) preg_match('/\d|NABUA|CAMARINES|NAGA|IRIGA|PILI|STREET|PUROK|BARANGAY|MAGNOLIA|LOURDES|VILLAGE|ZONE/i', $joined);
+    }
+
+    /**
+     * @param  list<string>  $lines
+     * @return list<string>
+     */
+    private function collectStrongAddressLines(array $lines): array
+    {
+        $picked = [];
+
+        foreach ($lines as $line) {
+            $stripped = $this->stripAddressLabel($line);
+            if ($stripped === '' || $this->isLastFirstNameLine($stripped) || $this->isAddressStopLine($stripped) || $this->isFieldLabelFragment($stripped)) {
+                continue;
+            }
+
+            $human = $this->normalizeOcrAddressFragment($stripped);
+            if ($human === '' || $this->isFieldLabelFragment($human)) {
+                continue;
+            }
+
+            if (! $this->looksLikeAddressLine($stripped) && ! $this->looksLikeAddressLine($human)) {
+                continue;
+            }
+
+            $picked[] = [
+                'text' => $human,
+                'number' => $this->leadingHouseNumber($human),
+                'score' => $this->addressClarity($human),
+            ];
+        }
+
+        $kept = [];
+        foreach ($picked as $index => $row) {
+            $worseDuplicate = false;
+            foreach ($picked as $otherIndex => $other) {
+                if ($index === $otherIndex || $row['number'] === null || $row['number'] !== $other['number']) {
+                    continue;
+                }
+                if ($other['score'] > $row['score']) {
+                    $worseDuplicate = true;
+                    break;
+                }
+            }
+            if (! $worseDuplicate) {
+                $kept[] = $row;
+            }
+        }
+
+        $texts = array_map(fn (array $row) => $row['text'], $kept);
+        $blob = strtoupper(implode(' ', $texts));
+        $salvaged = [];
+        foreach ($picked as $row) {
+            if (in_array($row['text'], $texts, true)) {
+                continue;
+            }
+            foreach (preg_split('/[^A-Za-z0-9]+/u', strtoupper($row['text'])) ?: [] as $word) {
+                if ($word === '' || ! in_array($word, ['YOUNG', 'NABUA', 'LOURDES', 'MAGNOLIA'], true)) {
+                    continue;
+                }
+                if (! str_contains($blob, $word)) {
+                    $salvaged[] = $word;
+                    $blob .= ' '.$word;
+                }
+            }
+        }
+
+        if ($salvaged !== []) {
+            $insertAt = count($texts);
+            foreach ($texts as $index => $text) {
+                if (preg_match('/CAMARINES|\b\d{4}\b/i', $text)) {
+                    $insertAt = $index;
+                    break;
+                }
+            }
+            array_splice($texts, $insertAt, 0, $salvaged);
+        }
+
+        return $texts;
+    }
+
+    private function leadingHouseNumber(string $line): ?string
+    {
+        if (preg_match('/\b(\d{1,5})\b/u', $line, $match) && ! preg_match('/^\d{4}$/', $match[1])) {
+            return $match[1];
+        }
+
+        return null;
+    }
+
+    private function addressClarity(string $line): int
+    {
+        $score = 0;
+        $upper = strtoupper($line);
+        foreach (['MAGNOLIA', 'LOURDES', 'YOUNG', 'NABUA', 'CAMARINES', 'NAGA', 'IRIGA', 'PILI', 'STREET', 'PUROK', 'BARANGAY', 'VILLAGE'] as $token) {
+            if (str_contains($upper, $token)) {
+                $score += 3;
+            }
+        }
+        if (preg_match('/\b\d{4}\b/', $line)) {
+            $score += 2;
+        }
+
+        foreach (preg_split('/[^A-Za-z]+/u', $upper) ?: [] as $word) {
+            if (strlen($word) < 4) {
+                continue;
+            }
+            $known = ['MAGNOLIA', 'LOURDES', 'YOUNG', 'NABUA', 'CAMARINES', 'NAGA', 'IRIGA', 'PILI', 'STREET', 'PUROK', 'BARANGAY', 'VILLAGE', 'SUR', 'CITY', 'ZONE'];
+            if (! in_array($word, $known, true)) {
+                $score -= 4;
+            }
+        }
+
+        return $score;
     }
 
     /**

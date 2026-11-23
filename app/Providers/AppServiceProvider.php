@@ -25,6 +25,7 @@
 
 namespace App\Providers;
 
+use App\Filesystem\BackingLocalFilesystemAdapter;
 use App\Models\GateLog;
 use App\Models\Notification;
 use App\Models\UserRole;
@@ -37,11 +38,17 @@ use DateTimeZone;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
+use League\Flysystem\Filesystem as Flysystem;
+use League\Flysystem\Local\LocalFilesystemAdapter as LocalAdapter;
+use League\Flysystem\UnixVisibility\PortableVisibilityConverter;
+use League\Flysystem\Visibility;
 use Illuminate\Support\ServiceProvider;
 use Throwable;
 
@@ -66,6 +73,40 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Storage::extend('backing-local', function ($app, array $config) {
+            $visibility = PortableVisibilityConverter::fromArray(
+                $config['permissions'] ?? [],
+                $config['directory_visibility'] ?? $config['visibility'] ?? Visibility::PRIVATE
+            );
+
+            $links = ($config['links'] ?? null) === 'skip'
+                ? LocalAdapter::SKIP_LINKS
+                : LocalAdapter::DISALLOW_LINKS;
+
+            $adapter = new LocalAdapter(
+                $config['root'],
+                $visibility,
+                $config['lock'] ?? LOCK_EX,
+                $links
+            );
+
+            return (new BackingLocalFilesystemAdapter(
+                new Flysystem($adapter, Arr::only($config, [
+                    'directory_visibility',
+                    'disable_asserts',
+                    'retain_visibility',
+                    'temporary_url',
+                    'url',
+                    'visibility',
+                ])),
+                $adapter,
+                $config
+            ))->diskName((string) ($config['name'] ?? 'local'))->shouldServeSignedUrls(
+                $config['serve'] ?? false,
+                fn () => $app['url'],
+            );
+        });
+
         $this->configureApplicationTimezone();
         $this->ensureVpafRole();
 

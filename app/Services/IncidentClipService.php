@@ -23,6 +23,7 @@
 namespace App\Services;
 
 use App\Models\CameraClip;
+use App\Support\UploadBackup;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -129,6 +130,8 @@ class IncidentClipService
 
             return null;
         }
+
+        UploadBackup::copyInto('private', $relative, $localPath);
 
         return CameraClip::query()->create([
             'camera_id' => (string) ($response->json('camera_id') ?: $cameraId),

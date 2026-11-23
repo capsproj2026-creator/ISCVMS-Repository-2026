@@ -335,6 +335,8 @@ class ParkingPolicyWorkflowTest extends TestCase
         $request = OvernightParkingRequest::query()->where('user_id', $this->owner->id)->first();
         $this->assertSame(OvernightParkingRequest::STATUS_PENDING, $request->status);
 
+        Carbon::setTestNow(Carbon::parse($tonight.' 22:30', 'Asia/Manila'));
+
         GateLog::query()->create([
             'user_id' => $this->owner->id,
             'action' => 'Entry',
@@ -345,6 +347,7 @@ class ParkingPolicyWorkflowTest extends TestCase
         ]);
 
         $check = $service->overnightCheck();
+        $this->assertTrue($check['in_window']);
         $this->assertTrue($check['unapproved']->contains(fn ($row) => (int) $row['user']->id === (int) $this->owner->id));
 
         if ($this->admin) {
@@ -367,6 +370,13 @@ class ParkingPolicyWorkflowTest extends TestCase
         $check = $service->overnightCheck();
         $this->assertTrue($check['approved']->contains(fn ($row) => (int) $row['user']->id === (int) $this->owner->id));
         $this->assertFalse($check['unapproved']->contains(fn ($row) => (int) $row['user']->id === (int) $this->owner->id));
+
+        Carbon::setTestNow(Carbon::parse($tonight.' 15:00', 'Asia/Manila'));
+        $daytime = $service->overnightCheck();
+        $this->assertFalse($daytime['in_window']);
+        $this->assertTrue($daytime['unapproved']->isEmpty());
+        $this->assertTrue($daytime['approved']->isEmpty());
+        Carbon::setTestNow();
     }
 
     /**
@@ -407,7 +417,7 @@ class ParkingPolicyWorkflowTest extends TestCase
 
         if ($this->guard) {
             $this->flushSession();
-            $this->actingAs($this->guard)->get(route('guard.overnight-check'))->assertOk()->assertSee('Overnight check')->assertDontSee('Employee requests');
+            $this->actingAs($this->guard)->get(route('guard.overnight-check'))->assertOk()->assertSee('Approved to park overnight')->assertDontSee('Employee requests')->assertDontSee('without approval');
             $this->actingAs($this->guard)->get(route('guard.violations'))->assertOk();
         }
 

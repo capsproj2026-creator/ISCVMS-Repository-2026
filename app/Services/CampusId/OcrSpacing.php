@@ -64,7 +64,7 @@ final class OcrSpacing
         'SANDRA', 'SANTIAGO', 'SARAH', 'SERGIO', 'SIMON', 'SOFIA', 'SOPHIA',
         'STEVEN', 'SUSAN', 'TERENCE', 'THOMAS', 'TIMOTHY', 'TONY', 'VICTOR',
         'VINCE', 'VIRGINIA', 'WALTER', 'WILSON',
-        'CRUZ', 'FUERTES', 'SANTOS', 'REYES', 'GARCIA', 'LOPEZ', 'TORRES',
+        'CRUZ', 'FUERTES', 'SABATER', 'SANTOS', 'REYES', 'GARCIA', 'LOPEZ', 'TORRES',
         'RAMOS', 'MENDOZA', 'GONZALES', 'GONZALEZ', 'FLORES', 'RIVERA',
         'GOMEZ', 'DIAZ', 'MORALES', 'CASTRO', 'ORTIZ', 'RUIZ', 'JIMENEZ',
         'ALVAREZ', 'ROMERO', 'VARGAS', 'CASTILLO', 'FERNANDEZ', 'AQUINO',
@@ -221,6 +221,18 @@ final class OcrSpacing
         $upper = strtoupper($token);
         $tokens = self::ADDRESS_TOKENS;
         usort($tokens, fn (string $a, string $b): int => strlen($b) <=> strlen($a));
+
+        foreach ($tokens as $known) {
+            if ($upper === $known) {
+                return $token;
+            }
+
+            // "LOURDESY" is LOURDES plus one stray OCR letter.
+            if (strlen($known) >= 5 && str_starts_with($upper, $known) && strlen($upper) - strlen($known) === 1) {
+                return $known;
+            }
+        }
+
         $pieces = [];
         $guard = 0;
 

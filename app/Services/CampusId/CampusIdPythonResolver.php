@@ -116,14 +116,16 @@ class CampusIdPythonResolver
     {
         $candidates = [];
 
-        $projectVenv = base_path('.venv-campus-id-ocr/Scripts/python.exe');
-        if (is_file($projectVenv)) {
-            $candidates[] = $projectVenv;
-        }
-
-        $venvPython = base_path('hardware/ai_parking/.venv/Scripts/python.exe');
-        if (is_file($venvPython)) {
-            $candidates[] = $venvPython;
+        foreach ([
+            '.venv-campus-id-ocr/Scripts/python.exe',
+            '.venv-campus-id-ocr/bin/python',
+            'hardware/ai_parking/.venv/Scripts/python.exe',
+            'hardware/ai_parking/.venv/bin/python',
+        ] as $relative) {
+            $path = base_path($relative);
+            if (is_file($path)) {
+                $candidates[] = $path;
+            }
         }
 
         if (PHP_OS_FAMILY === 'Windows') {

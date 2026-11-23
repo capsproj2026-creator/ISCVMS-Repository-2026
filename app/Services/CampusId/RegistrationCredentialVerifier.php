@@ -65,7 +65,6 @@ class RegistrationCredentialVerifier
 
         $licenseFile = $request->file('driver_license');
         $idFile = $request->file('id_document');
-        $profileFile = $request->file('profile_pic');
         $orFile = $request->file('lto_or_photo');
         $crFile = $request->file('lto_cr_photo');
 
@@ -80,9 +79,9 @@ class RegistrationCredentialVerifier
             $errors['full_name'] = 'The name on the form does not match the driver\'s license.';
         }
 
-        if (($license['driver_license_number'] ?? null) !== null
-            && ! $this->licensesMatch($formLicense, (string) $license['driver_license_number'])) {
-            $errors['driver_license_number'] = 'The license number on the form does not match the driver\'s license photo.';
+        $licenseNumberError = $this->licenseNumberError($formLicense, $license['driver_license_number'] ?? null);
+        if ($licenseNumberError !== null) {
+            $errors['driver_license_number'] = $licenseNumberError;
         }
 
         $licensePlate = (string) ($license['plate_number'] ?? '');
@@ -115,18 +114,8 @@ class RegistrationCredentialVerifier
             $errors['driver_license_number'] = 'This driver\'s license number is already registered to another account.';
         }
 
-        $face = $this->compareFaces($profileFile, $idFile, $licenseFile);
-        if (! ($face['ok'] ?? false)) {
-            $errors['profile_pic'] = (string) ($face['message'] ?? 'The profile picture, school ID, and driver\'s license must show the same person.');
-        }
-
-        $reuse = $this->reusedPhotoError($face['hashes'] ?? [], $ignoreUserId);
-        if ($reuse !== null) {
-            $errors['profile_pic'] = $reuse;
-        }
-
-        $request->attributes->set('credential_photo_hashes', $this->collectSha256($face['hashes'] ?? []));
-        $request->attributes->set('credential_photo_ahashes', $this->collectAhashes($face['hashes'] ?? []));
+        $request->attributes->set('credential_photo_hashes', []);
+        $request->attributes->set('credential_photo_ahashes', []);
 
         return $errors;
     }
@@ -150,15 +139,16 @@ class RegistrationCredentialVerifier
 
         $owner = (string) ($doc['owner_name'] ?? '');
         $plate = (string) ($doc['plate_number'] ?? '');
-        if ($owner === '' || $plate === '') {
+        if ($owner === '') {
             return [
-                $field => "Could not read the plate or owner on the {$label}. Upload a clearer photo.",
+                $field => "Could not read the owner on the {$label}. Upload a clearer photo.",
             ];
         }
 
+        // The plate number comes from the OR only. A CR may show a different or blank plate.
         // The registered owner on an OR/CR may differ from the current rider
         // (sold, borrowed, or family motorcycle). Do not reject on that name.
-        if (PlateLookup::normalize($plate) !== PlateLookup::normalize($formPlate)) {
+        if ($kind === 'or' && $plate !== '' && PlateLookup::normalize($plate) !== PlateLookup::normalize($formPlate)) {
             return [
                 'plate_number' => "The plate on the {$label} does not match the plate on the form.",
             ];
@@ -215,15 +205,27 @@ class RegistrationCredentialVerifier
     }
 
     /**
-     * Class: App\Services\CampusId\RegistrationCredentialVerifier.
-     *
-     * licensesMatch — Handles
-     * licenses match.
+     * Reject a typed or saved license number that is not the number printed on the uploaded photo.
      */
+    public function licenseNumberError(string $expected, ?string $onPhoto): ?string
+    {
+        $onPhoto = trim((string) $onPhoto);
+        if ($onPhoto === '') {
+            return 'Could not read the driver\'s license number on the uploaded photo. Use a clear photo of the front of your license.';
+        }
+
+        $expected = trim($expected);
+        if ($expected !== '' && ! $this->licensesMatch($expected, $onPhoto)) {
+            return 'The driver\'s license number does not match the number on the uploaded photo.';
+        }
+
+        return null;
+    }
+
     private function licensesMatch(string $form, string $scanned): bool
     {
-        $a = strtoupper((string) preg_replace('/[^A-Z0-9]/', '', $form));
-        $b = strtoupper((string) preg_replace('/[^A-Z0-9]/', '', $scanned));
+        $a = strtoupper((string) preg_replace('/[^A-Z0-9]/', '', strtoupper($form)));
+        $b = strtoupper((string) preg_replace('/[^A-Z0-9]/', '', strtoupper($scanned)));
 
         return $a !== '' && $a === $b;
     }
@@ -236,7 +238,7 @@ class RegistrationCredentialVerifier
      */
     private function licenseTaken(string $license, ?int $ignoreUserId): bool
     {
-        $normalized = strtoupper((string) preg_replace('/[^A-Z0-9]/', '', $license));
+        $normalized = strtoupper((string) preg_replace('/[^A-Z0-9]/', '', strtoupper($license)));
         if (strlen($normalized) < 6) {
             return false;
         }
@@ -248,7 +250,7 @@ class RegistrationCredentialVerifier
                 if ($ignoreUserId !== null && (int) $user->id === $ignoreUserId) {
                     return false;
                 }
-                $other = strtoupper((string) preg_replace('/[^A-Z0-9]/', '', (string) $user->driver_license_number));
+                $other = strtoupper((string) preg_replace('/[^A-Z0-9]/', '', strtoupper((string) $user->driver_license_number)));
 
                 return $other !== '' && $other === $normalized;
             });
@@ -348,8 +350,11 @@ class RegistrationCredentialVerifier
         try {
             $images = [];
             foreach (['profile' => $profile, 'id' => $id, 'license' => $license] as $key => $file) {
+                if ($key === 'profile' && ! $file instanceof UploadedFile) {
+                    continue;
+                }
                 if (! $file instanceof UploadedFile || ! str_starts_with((string) $file->getMimeType(), 'image/')) {
-                    return ['ok' => false, 'message' => 'Upload a photo for the profile picture, school ID, and driver\'s license.'];
+                    return ['ok' => false, 'message' => 'Upload a photo for the school ID and driver\'s license.'];
                 }
                 $path = $this->copyTemp($file, $key);
                 $temps[] = $path;

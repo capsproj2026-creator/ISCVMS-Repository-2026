@@ -181,4 +181,96 @@ class OrCrDocumentParserTest extends TestCase
         $this->assertSame('WHITE', $result['vehicle_color']);
         $this->assertSame('AXY 789', $result['plate_number']);
     }
+
+    public function test_or_reads_plate_when_the_label_and_value_are_on_separate_lines(): void
+    {
+        $parser = new OrCrDocumentParser;
+        $result = $parser->parse([
+            ['text' => 'LAND TRANSPORTATION OFFICE'],
+            ['text' => 'OFFICIAL RECEIPT'],
+            ['text' => 'PLATE NUMBER'],
+            ['text' => 'NAB1234'],
+        ], 'or');
+
+        $this->assertSame('NAB 1234', $result['plate_number']);
+        $this->assertSame([], $result['warnings']);
+    }
+
+    public function test_or_reads_a_plate_glued_to_the_plate_number_label(): void
+    {
+        $parser = new OrCrDocumentParser;
+        $result = $parser->parse([
+            ['text' => 'LTO'],
+            ['text' => 'OFFICIAL RECEIPT'],
+            ['text' => 'PLATENUMBERABC1234'],
+        ], 'or');
+
+        $this->assertSame('ABC 1234', $result['plate_number']);
+    }
+
+    public function test_or_reads_a_six_digit_motorcycle_plate_instead_of_fuel_and_year(): void
+    {
+        $parser = new OrCrDocumentParser;
+        $result = $parser->parse([
+            ['text' => 'OFFICIAL RECEIPT'],
+            ['text' => 'LAND TRANSPORTATION OFFICE'],
+            ['text' => 'Plate No:'],
+            ['text' => 'Classification:'],
+            ['text' => 'Vehicle Type:'],
+            ['text' => 'Fuel Type:'],
+            ['text' => 'Year Model:'],
+            ['text' => 'Gas'],
+            ['text' => '2019'],
+            ['text' => '604584'],
+            ['text' => 'PAYMENT DETAILS'],
+            ['text' => 'Cash'],
+            ['text' => '050110'],
+            ['text' => 'Private-(PVT)'],
+            ['text' => 'File No:'],
+            ['text' => '050100000401328'],
+            ['text' => 'Motorcycle without Sidecar'],
+        ], 'or');
+
+        $this->assertSame('050110', $result['plate_number']);
+    }
+
+    public function test_cr_does_not_read_a_file_number_fragment_as_the_plate(): void
+    {
+        $parser = new OrCrDocumentParser;
+        $result = $parser->parse([
+            ['text' => 'CERTIFICATE OF REGISTRATION'],
+            ['text' => 'LAND TRANSPORTATION OFFICE'],
+            ['text' => 'MV FILE NO.'],
+            ['text' => '0501-00000401328'],
+            ['text' => 'PLATE NO.'],
+            ['text' => '401328'],
+            ['text' => 'MAKE'],
+            ['text' => 'Yamaha'],
+            ['text' => 'JAY ALMER FUERTES SABATER'],
+        ], 'cr', '050110');
+
+        $this->assertNull($result['plate_number']);
+        $this->assertFalse(collect($result['warnings'])->contains(
+            fn (string $warning) => str_contains($warning, 'does not match')
+        ));
+    }
+
+    public function test_or_reads_a_glued_matte_orange_and_black_color(): void
+    {
+        $parser = new OrCrDocumentParser;
+        $result = $parser->parse([
+            ['text' => 'LAND TRANSPORTATION OFFICE'],
+            ['text' => 'OFFICIAL RECEIPT'],
+            ['text' => 'Plate No:'],
+            ['text' => '050110'],
+            ['text' => 'Private-(PVT)'],
+            ['text' => 'Color:'],
+            ['text' => 'MATTEORANGE/BLACK'],
+            ['text' => 'Fuel Type:'],
+            ['text' => 'Gas'],
+        ], 'or');
+
+        $this->assertSame('050110', $result['plate_number']);
+        $this->assertSame('MATTE ORANGE/BLACK', $result['vehicle_color']);
+    }
 }

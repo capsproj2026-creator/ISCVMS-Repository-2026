@@ -163,6 +163,18 @@ class OvernightParkingService
     public function overnightCheck(): array
     {
         $night = $this->currentNight();
+        $inWindow = $this->isOvernightWindow();
+
+        // Daytime entries are not overnight stays. The check starts at 10:00 p.m.
+        if (! $inWindow) {
+            return [
+                'night' => $night,
+                'in_window' => false,
+                'approved' => collect(),
+                'unapproved' => collect(),
+            ];
+        }
+
         $approved = $this->approvedFor($night);
 
         $rows = $this->vehiclesInsideCampus()->map(function (array $row) use ($approved) {
@@ -173,7 +185,7 @@ class OvernightParkingService
 
         return [
             'night' => $night,
-            'in_window' => $this->isOvernightWindow(),
+            'in_window' => true,
             'approved' => $rows->filter(fn (array $row) => $row['request'] !== null)->values(),
             'unapproved' => $rows->filter(fn (array $row) => $row['request'] === null)->values(),
         ];

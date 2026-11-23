@@ -38,6 +38,8 @@ class CampusIdParser
         '/polytechnic/i',
         '/\bcolleges?\b/i',
         '/\bnabua\b/i',
+        '/magnolia/i',
+        '/\bstreet\b/i',
         '/\bdate\s*of\s*birth\b/i',
         '/\bsignature\b/i',
         '/\bzone\b/i',

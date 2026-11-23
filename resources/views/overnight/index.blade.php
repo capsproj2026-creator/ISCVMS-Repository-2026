@@ -115,67 +115,6 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
         </div>
     </section>
 
-    {{-- Overnight check --}}
-    <section class="mb-6 rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div class="flex flex-col gap-1 border-b border-gray-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-                <h2 class="text-base font-semibold text-gray-900">Overnight check — night of {{ ph_date($check['night'], 'M j, Y') }}</h2>
-                <p class="mt-0.5 text-xs text-gray-500">
-                    Registered vehicles whose last gate scan was an entry.
-                    @if ($check['in_window'])
-                        <strong class="text-red-700">The overnight window is in effect now.</strong>
-                    @else
-                        The overnight window starts at 10:00 p.m.
-                    @endif
-                </p>
-            </div>
-            <div class="flex gap-2 text-xs">
-                <span class="rounded-full border px-2.5 py-1 font-semibold {{ $check['unapproved']->isNotEmpty() ? 'bg-red-50 text-red-700 border-red-200' : 'bg-gray-50 text-gray-700 border-gray-200' }}">{{ $check['unapproved']->count() }} without approval</span>
-                <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700">{{ $check['approved']->count() }} approved</span>
-            </div>
-        </div>
-
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-                <thead class="border-b border-gray-200 bg-gray-50 text-gray-500">
-                    <tr>
-                        <th class="px-5 py-3 font-medium">Owner</th>
-                        <th class="px-5 py-3 font-medium">Plate</th>
-                        <th class="px-5 py-3 font-medium">Entered</th>
-                        <th class="px-5 py-3 font-medium">Overnight status</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100">
-                    @forelse ($check['unapproved']->concat($check['approved']) as $row)
-                        <tr>
-                            <td class="px-5 py-3">
-                                <p class="font-medium text-gray-900">{{ $row['user']->displayName() }}</p>
-                                <p class="text-xs text-gray-500">{{ $row['user']->displayRoleLabel() }}</p>
-                            </td>
-                            <td class="px-5 py-3"><code class="text-gray-700">{{ $row['user']->plate_number ?: '—' }}</code></td>
-                            <td class="px-5 py-3 text-gray-600">{{ $row['entered_at'] ? ph_datetime($row['entered_at'], 'M j, g:i A') : '—' }} <span class="text-xs text-gray-400">{{ $row['gate'] }}</span></td>
-                            <td class="px-5 py-3">
-                                @if ($row['request'])
-                                    <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Approved</span>
-                                    @if ($row['request']->area_name)
-                                        <span class="ml-1 text-xs text-gray-500">{{ $row['request']->area_name }}</span>
-                                    @endif
-                                    @if ($row['request']->proof_path)
-                                        <a href="{{ route($isAdmin ? 'admin.overnight-parking.proof' : 'guard.overnight-parking.proof', $row['request']->id) }}" target="_blank" class="ml-2 text-xs font-semibold text-blue-700 hover:underline">Proof</a>
-                                    @endif
-                                @else
-                                    <span class="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">No approval</span>
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="4" class="px-5 py-10 text-center text-sm text-gray-500">No registered vehicles are inside campus right now.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </section>
-
     @if ($isAdmin)
         {{-- GSU approval queue --}}
         <section class="rounded-xl border border-gray-200 bg-white shadow-sm">

@@ -104,6 +104,7 @@ OCR_MAX_ATTEMPTS = int(
         "AI_PARKING_OCR_MAX_ATTEMPTS",
         os.getenv("AI_PARKING_MAX_OCR_ATTEMPTS", "10"),
     )
+)
 OCR_PENDING_TIMEOUT_SEC = float(os.getenv("AI_PARKING_OCR_PENDING_TIMEOUT_SEC", "12"))
 # A "PLATE NOT READ" vehicle that is still sitting in frame gets another OCR pass
 # after this cooldown, instead of staying stuck forever. Bounded by MAX_REOPENS so
@@ -131,6 +132,7 @@ MOTION_SPEED_THRESH = float(
         "AI_PARKING_MOTION_SPEED_THRESH",
         os.getenv("AI_PARKING_MOVEMENT_THRESHOLD", "0.12"),
     )
+)
 MOTION_PARK_SEC = float(os.getenv("AI_PARKING_MOTION_PARK_SEC", "0.8"))
 MOTION_SMOOTH_ALPHA = float(os.getenv("AI_PARKING_MOTION_SMOOTH_ALPHA", "0.35"))
 # Require N consecutive above-threshold frames before MOVING (rejects single-frame jitter).

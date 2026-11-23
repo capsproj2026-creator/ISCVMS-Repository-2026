@@ -42,6 +42,12 @@ return [
     'uploads_root' => \App\Support\UploadsRoot::path(),
 
     /*
+    | A second copy of every upload, outside the live folder.
+    | Leave empty to use {uploads root}-backup, for example ../iscvms-uploads-backup.
+    */
+    'uploads_backup' => env('ISCVMS_UPLOADS_BACKUP', ''),
+
+    /*
     |--------------------------------------------------------------------------
     | Filesystem Disks
     |--------------------------------------------------------------------------
@@ -50,7 +56,8 @@ return [
     'disks' => [
 
         'local' => [
-            'driver' => 'local',
+            'driver' => 'backing-local',
+            'name' => 'local',
             'root' => \App\Support\UploadsRoot::privatePath(),
             'serve' => true,
             'throw' => false,
@@ -59,7 +66,8 @@ return [
 
         // Alias used by violation evidence uploads (non-public).
         'private' => [
-            'driver' => 'local',
+            'driver' => 'backing-local',
+            'name' => 'private',
             'root' => \App\Support\UploadsRoot::privatePath(),
             'visibility' => 'private',
             'serve' => true,
@@ -68,7 +76,8 @@ return [
         ],
 
         'public' => [
-            'driver' => 'local',
+            'driver' => 'backing-local',
+            'name' => 'public',
             'root' => \App\Support\UploadsRoot::publicPath(),
             'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
             'visibility' => 'public',

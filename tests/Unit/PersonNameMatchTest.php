@@ -97,14 +97,20 @@ class PersonNameMatchTest extends TestCase
         ];
     }
 
+    public function test_license_number_must_match_the_uploaded_photo(): void
+    {
+        $this->assertNull($this->verifier->licenseNumberError('N01-12-345678', 'n0112345678'));
+        $this->assertSame(
+            'The driver\'s license number does not match the number on the uploaded photo.',
+            $this->verifier->licenseNumberError('N01-12-345678', 'N03-99-000001')
+        );
+        $this->assertSame(
+            'Could not read the driver\'s license number on the uploaded photo. Use a clear photo of the front of your license.',
+            $this->verifier->licenseNumberError('N01-12-345678', null)
+        );
+    }
+
     #[DataProvider('differentPeople')]
-    /**
-     * Class: Tests\Unit\PersonNameMatchTest.
-     *
-     * test_rejects_different_people — Test rejects different people.
-     * different people.
-     *
-     */
     public function test_rejects_different_people(string $left, string $right): void
     {
         $this->assertFalse(

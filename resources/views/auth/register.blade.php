@@ -159,7 +159,7 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
                             <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">2</span>
                             <div>
                                 <h2 class="text-base font-semibold text-gray-900">Your information</h2>
-                                <p class="mt-0.5 text-sm text-gray-600">Photos, contact details, and campus account. The name and face on your profile, school ID, and license must match — another person&rsquo;s photos cannot be used.</p>
+                                <p class="mt-0.5 text-sm text-gray-600">Contact details and campus account. The name on your school ID and license must match. A profile photo is optional.</p>
                             </div>
                         </div>
                     </div>
@@ -170,9 +170,9 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
                                 name="profile_pic"
                                 id="profile_pic"
                                 label="Profile Picture"
-                                required
                                 accept="image/*"
                             />
+                            <p class="mt-1 text-xs text-gray-500">Optional. A clear photo of your face.</p>
                             @error('profile_pic')
                                 <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
                             @enderror
@@ -185,7 +185,7 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
                                 required
                                 accept="image/*"
                             />
-                            <p class="mt-1 text-xs text-gray-500">Clear photo of your school ID. We scan the name and SN and check that the face matches your profile and license.</p>
+                            <p class="mt-1 text-xs text-gray-500">Clear photo of your school ID. We scan the name and SN.</p>
                             <p id="id_scan_status" class="mt-1 hidden text-xs"></p>
                             @error('id_document')
                                 <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
@@ -279,7 +279,7 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
                             label="Password"
                             required
                             autocomplete="new-password"
-                            placeholder="{{ $passwordHint ?? '15–50 characters, mixed case, number, symbol' }}"
+                            placeholder="{{ $passwordHint ?? '8–50 characters, mixed case, number, symbol' }}"
                         />
                         <x-auth.password-input
                             name="password_confirmation"
@@ -505,6 +505,35 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
                 );
             };
 
+            const normalizeDocValue = (value) => String(value || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+
+            const warnIfEdited = (field, label) => {
+                if (!field) return () => false;
+                let note = field.parentElement?.querySelector('[data-doc-mismatch]');
+                if (!note) {
+                    note = document.createElement('p');
+                    note.dataset.docMismatch = '1';
+                    note.className = 'mt-1 hidden text-xs text-red-600';
+                    field.parentElement?.appendChild(note);
+                }
+                const check = () => {
+                    const scanned = normalizeDocValue(field.dataset.scanned);
+                    const current = normalizeDocValue(field.value);
+                    if (scanned && current && scanned !== current) {
+                        note.textContent = 'This ' + label + ' does not match the uploaded document (' + field.dataset.scanned + ').';
+                        note.classList.remove('hidden');
+                        return true;
+                    }
+                    note.classList.add('hidden');
+                    return false;
+                };
+                field.addEventListener('input', check);
+                return check;
+            };
+            const idMismatch = warnIfEdited(document.getElementById('id_number'), 'ID number');
+            const licenseMismatch = warnIfEdited(document.getElementById('driver_license_number'), 'license number');
+            const plateMismatch = warnIfEdited(document.getElementById('plate_number'), 'plate number');
+
             form?.addEventListener('submit', (event) => {
                 const password = document.getElementById('password');
                 const confirm = document.getElementById('password_confirmation');
@@ -513,6 +542,14 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
                     confirm.setCustomValidity('Passwords do not match.');
                     confirm.reportValidity();
                     confirm.setCustomValidity('');
+                    return;
+                }
+
+                const licenseField = document.getElementById('driver_license_number');
+                const plateField = document.getElementById('plate_number');
+                if (licenseMismatch() || idMismatch() || plateMismatch()) {
+                    event.preventDefault();
+                    (licenseMismatch() ? licenseField : idMismatch() ? document.getElementById('id_number') : plateField)?.focus();
                 }
             });
 
@@ -524,29 +561,12 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
                 field.dispatchEvent(new Event('change', { bubbles: true }));
             };
 
-            const warnIfEdited = (field, label) => {
-                if (!field) return;
-                let note = field.parentElement?.querySelector('[data-doc-mismatch]');
-                if (!note) {
-                    note = document.createElement('p');
-                    note.dataset.docMismatch = '1';
-                    note.className = 'mt-1 hidden text-xs text-amber-700';
-                    field.parentElement?.appendChild(note);
+
+            document.getElementById('plate_number')?.addEventListener('input', function () {
+                if (!normalizeDocValue(this.value)) {
+                    delete this.dataset.plateSource;
                 }
-                const check = () => {
-                    const scanned = String(field.dataset.scanned || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-                    const current = String(field.value || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-                    if (scanned && current && scanned !== current) {
-                        note.textContent = 'This ' + label + ' does not match the uploaded document (' + field.dataset.scanned + ').';
-                        note.classList.remove('hidden');
-                    } else {
-                        note.classList.add('hidden');
-                    }
-                };
-                field.addEventListener('input', check);
-            };
-            warnIfEdited(document.getElementById('id_number'), 'ID number');
-            warnIfEdited(document.getElementById('driver_license_number'), 'license number');
+            });
 
             document.getElementById('address')?.addEventListener('input', function () {
                 const start = this.selectionStart;
@@ -623,7 +643,14 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
                 if (/^09\d{9}$/.test(String(data.phone_number || ''))) {
                     fillField(document.getElementById('phone_number'), data.phone_number);
                 }
-                fillField(document.getElementById('driver_license_number'), data.driver_license_number, true);
+                const licenseField = document.getElementById('driver_license_number');
+                if (licenseField && data.driver_license_number) {
+                    licenseField.dataset.scanned = String(data.driver_license_number);
+                    if (!normalizeDocValue(licenseField.value)) {
+                        fillField(licenseField, data.driver_license_number);
+                    }
+                    licenseField.dispatchEvent(new Event('input', { bubbles: true }));
+                }
                 if (data.plate_number) {
                     fillField(document.getElementById('plate_number'), data.plate_number);
                 }
@@ -640,6 +667,11 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
 
             const licensePreview = document.getElementById('license-preview');
             licenseInput?.addEventListener('change', () => {
+                const licenseField = document.getElementById('driver_license_number');
+                if (licenseField) {
+                    delete licenseField.dataset.scanned;
+                    licenseField.dispatchEvent(new Event('input', { bubbles: true }));
+                }
                 const file = licenseInput.files?.[0];
                 if (file && file.type.startsWith('image/') && licensePreview) {
                     licensePreview.src = URL.createObjectURL(file);
@@ -697,19 +729,30 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
                         return;
                     }
                     const warnings = Array.isArray(data.warnings) ? data.warnings.filter(Boolean) : [];
-                    if (warnings.length) {
-                        setStatus(statusEl, warnings.join(' '), 'warning');
-                    } else if (kind === 'cr' && (data.vehicle_model || data.vehicle_color || data.plate_number)) {
-                        setStatus(statusEl, 'Model, color, and plate were filled from the CR. Please review them.', 'success');
-                    } else {
-                        setStatus(statusEl, data.message || 'Document looks like an LTO file. Please still review before submitting.', 'success');
+                    if (kind === 'or' && data.plate_number) {
+                        const plateField = document.getElementById('plate_number');
+                        fillField(plateField, data.plate_number, true);
+                        if (plateField) plateField.dataset.plateSource = 'or';
+                    }
+                    if (kind === 'or' && data.vehicle_color) {
+                        fillField(document.getElementById('vehicle_color'), data.vehicle_color);
                     }
                     if (kind === 'cr') {
                         if (data.vehicle_model) fillField(document.getElementById('vehicle_model'), data.vehicle_model);
-                        if (data.vehicle_color) fillField(document.getElementById('vehicle_color'), data.vehicle_color);
-                        if (data.plate_number) fillField(document.getElementById('plate_number'), data.plate_number);
-                    } else if (data.plate_number && !document.getElementById('plate_number')?.value) {
-                        fillField(document.getElementById('plate_number'), data.plate_number);
+                        const colorField = document.getElementById('vehicle_color');
+                        if (data.vehicle_color && colorField && !String(colorField.value || '').trim()) {
+                            fillField(colorField, data.vehicle_color);
+                        }
+                    }
+                    if (warnings.length) {
+                        setStatus(statusEl, warnings.join(' '), 'warning');
+                    } else if (kind === 'or' && (data.plate_number || data.vehicle_color)) {
+                        const filled = [data.plate_number ? 'plate number' : '', data.vehicle_color ? 'color' : ''].filter(Boolean).join(' and ');
+                        setStatus(statusEl, 'The ' + filled + ' was filled from the OR. Please review it.', 'success');
+                    } else if (kind === 'cr' && (data.vehicle_model || data.vehicle_color)) {
+                        setStatus(statusEl, 'Model and color were filled from the CR. Please review them.', 'success');
+                    } else {
+                        setStatus(statusEl, data.message || 'Document looks like an LTO file. Please still review before submitting.', 'success');
                     }
                 }).catch(() => {
                     setStatus(statusEl, 'Could not auto-check this file. Review it manually before submitting.', 'warning');

@@ -21,6 +21,7 @@
 /storage/app/mediamtx/mediamtx.exe
 /storage/app/mediamtx/*.zip
 /storage/pail
+/storage/app-backup/
 /storage/*.php
 !/storage/app/
 !/storage/framework/

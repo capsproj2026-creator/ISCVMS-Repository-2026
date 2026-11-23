@@ -31,12 +31,16 @@ namespace App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use App\Models\Notification;
 use App\Models\User;
+use App\Services\CampusId\LicenseOcrService;
+use App\Services\CampusId\RegistrationCredentialVerifier;
 use App\Services\RegistrationAlertService;
 use App\Support\SafeUpload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Throwable;
 
 class RegistrationResubmitController extends Controller
 {
@@ -86,6 +90,26 @@ class RegistrationResubmitController extends Controller
             'lto_cr_photo.required' => 'Please upload your LTO Certificate of Registration (CR).',
             'id_document.required' => 'Please upload a valid ID document.',
         ]);
+
+        $licenseFile = $request->file('driver_license');
+        $scannedNumber = null;
+        if ($licenseFile && str_starts_with((string) $licenseFile->getMimeType(), 'image/')) {
+            try {
+                $scannedNumber = app(LicenseOcrService::class)->scan($licenseFile)['driver_license_number'] ?? null;
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
+        $licenseNumberError = app(RegistrationCredentialVerifier::class)->licenseNumberError(
+            (string) ($user->driver_license_number ?? ''),
+            $scannedNumber
+        );
+        if ($licenseNumberError !== null) {
+            throw ValidationException::withMessages([
+                'driver_license' => $licenseNumberError,
+            ]);
+        }
 
         $licenseFilename = SafeUpload::store(
             $request->file('driver_license'),

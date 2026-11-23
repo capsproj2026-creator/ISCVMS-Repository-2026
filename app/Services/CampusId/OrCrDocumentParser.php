@@ -59,12 +59,12 @@ class OrCrDocumentParser
 
         $ownerName = $this->extractOwnerName($raw);
         $cr = $kind === 'cr' ? $this->extractCrVehicle($normalized) : [];
-        $plate = $cr['plate'] ?? $this->extractPlateNumber($raw);
+        $plate = $cr['plate'] ?? $this->extractPlateFromLines($normalized);
         $make = $cr['make'] ?? null;
         $series = $cr['series'] ?? null;
         $body = $cr['body'] ?? null;
         $model = $this->composeVehicleModel($make, $series, $body);
-        $color = $cr['color'] ?? null;
+        $color = $cr['color'] ?? $this->extractDocumentColor($normalized);
         $warnings = [];
 
         if (! $hasLto) {
@@ -518,6 +518,76 @@ class OrCrDocumentParser
     }
 
     /**
+     * Official receipts print Color on its own line, and OCR often glues
+     * "MATTE ORANGE/BLACK" into one word.
+     *
+     * @param  list<string>  $lines
+     */
+    private function extractDocumentColor(array $lines): ?string
+    {
+        $best = null;
+        foreach ($lines as $line) {
+            $phrase = $this->colorPhrase($line);
+            if ($phrase !== null && ($best === null || strlen($phrase) > strlen($best))) {
+                $best = $phrase;
+            }
+        }
+
+        return $best;
+    }
+
+    private function colorPhrase(string $line): ?string
+    {
+        $compact = strtoupper(preg_replace('/[^A-Za-z]/', '', $line) ?? '');
+        $compact = preg_replace('/^COLOU?R/', '', $compact) ?? $compact;
+        if ($compact === '') {
+            return null;
+        }
+
+        $parts = [];
+        $guard = 0;
+        while ($compact !== '' && $guard++ < 8) {
+            $token = $this->takeColorToken($compact);
+            if ($token === null) {
+                return null;
+            }
+            $parts[] = $token;
+            $compact = substr($compact, strlen($token));
+        }
+
+        $colors = array_values(array_filter(
+            $parts,
+            fn (string $part): bool => ! in_array($part, ['MATTE', 'METALLIC', 'PEARL'], true)
+        ));
+        if ($colors === []) {
+            return null;
+        }
+
+        $prefix = [];
+        foreach ($parts as $part) {
+            if (! in_array($part, ['MATTE', 'METALLIC', 'PEARL'], true)) {
+                break;
+            }
+            $prefix[] = $part;
+        }
+
+        $body = count($colors) > 1 ? implode('/', $colors) : $colors[0];
+
+        return trim(implode(' ', [...$prefix, $body]));
+    }
+
+    private function takeColorToken(string $compact): ?string
+    {
+        foreach (['METALLIC', 'MATTE', 'PEARL', 'ORANGE', 'BLACK', 'WHITE', 'SILVER', 'YELLOW', 'BROWN', 'GREEN', 'MAROON', 'PURPLE', 'BEIGE', 'CREAM', 'GRAY', 'GREY', 'BLUE', 'GOLD', 'PINK', 'RED'] as $token) {
+            if (str_starts_with($compact, $token)) {
+                return $token;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Class: App\Services\CampusId\OrCrDocumentParser.
      *
      * plateFromText — Plate From Text.
@@ -532,12 +602,28 @@ class OrCrDocumentParser
             '/(?<![\dA-Z])([A-Z]{2})\s*-?\s*(\d{4})(?![\dA-Z])/',
         ];
         foreach ($patterns as $pattern) {
-            if (preg_match($pattern, $value, $match)) {
+            if (preg_match($pattern, $value, $match) && ! $this->isFalsePlateToken($match[1], $match[2])) {
                 return $match[1].' '.$match[2];
             }
         }
 
         return null;
+    }
+
+    /**
+     * "GAS 2019" is the fuel type and year model, not a plate.
+     */
+    private function isFalsePlateToken(string $left, string $right): bool
+    {
+        $letters = preg_match('/[A-Z]/', $left) ? $left : $right;
+        $blocked = [
+            'GAS', 'GASOLINE', 'DIESEL', 'PETROL', 'FUEL', 'YEAR', 'MODEL', 'COLOR', 'COLOUR',
+            'MATTE', 'ORANGE', 'BLACK', 'WHITE', 'PRIVATE', 'MOTOR', 'FILE', 'OFFICE', 'CASH',
+            'PESO', 'PHP', 'LTO', 'TIN', 'TYPE', 'MAKE', 'SERIES', 'BODY', 'GREEN', 'BLUE', 'RED',
+            'NO', 'MV', 'CR', 'OR', 'OF', 'ID',
+        ];
+
+        return in_array($letters, $blocked, true);
     }
 
     /**
@@ -548,18 +634,172 @@ class OrCrDocumentParser
      */
     public function extractPlateNumber(string $rawText): ?string
     {
-        $text = $this->normalizeCrLine($rawText);
-        if (preg_match_all('/\bPLATE\s*NO\.?\b[:#.\-\s]*/u', $text, $matches, PREG_OFFSET_CAPTURE)) {
-            foreach ($matches[0] as $match) {
-                $after = substr($text, $match[1] + strlen($match[0]), 40);
-                $plate = $this->plateFromText($after);
+        return $this->extractPlateFromLines([$rawText]);
+    }
+
+    /**
+     * Official receipts print "PLATE NO" or "PLATE NUMBER" on one line and the
+     * plate on the next, and OCR often glues them together as PLATENOABC1234.
+     *
+     * @param  list<string>  $lines
+     */
+    private function extractPlateFromLines(array $lines): ?string
+    {
+        $norm = [];
+        foreach ($lines as $line) {
+            $text = $this->preparePlateText($line);
+            if ($text !== '') {
+                $norm[] = $text;
+            }
+        }
+
+        foreach ($norm as $index => $line) {
+            if (! preg_match('/\bPLATE\s*NO\b[:#.\-\s]*(.*)$/u', $line, $match)) {
+                continue;
+            }
+
+            $inline = $this->plateFromText((string) ($match[1] ?? ''));
+            if ($inline !== null) {
+                return $inline;
+            }
+
+            for ($j = $index + 1; $j < count($norm) && $j <= $index + 6; $j++) {
+                if (preg_match('/\bPLATE\s*NO\b|\bFILE\s*NO\b/u', $norm[$j])) {
+                    continue;
+                }
+                $plate = $this->plateFromText($norm[$j]) ?? $this->numericPlateOnLine($norm[$j], $norm);
                 if ($plate !== null) {
                     return $plate;
                 }
             }
         }
 
-        return $this->plateFromText($text);
+        if ($this->linesMentionPlate($norm)) {
+            $numeric = $this->bestNumericPlate($norm);
+            if ($numeric !== null) {
+                return $numeric;
+            }
+        }
+
+        return $this->plateFromText(implode("\n", $norm));
+    }
+
+    /**
+     * Motorcycle official receipts use a 5- or 6-digit plate such as 050110.
+     * The photo is often sideways, so that number is not on the line under "Plate No."
+     *
+     * @param  list<string>  $lines
+     */
+    private function bestNumericPlate(array $lines): ?string
+    {
+        $best = null;
+        $bestScore = 0;
+
+        foreach ($lines as $index => $line) {
+            $number = $this->numericPlateOnLine($line, $lines);
+            if ($number === null) {
+                continue;
+            }
+
+            $window = implode(' ', array_slice($lines, max(0, $index - 2), 5));
+            $score = 1;
+            if (preg_match('/\bPLATE\s*NO\b/u', $line)) {
+                $score += 8;
+            }
+            if (preg_match('/PRIVATE|\bPVT\b|MOTORCYCLE|CLASSIFICATION|\bPLATE\b/u', $window)) {
+                $score += 4;
+            }
+            if (preg_match('/TRANSACTION|PAYMENT|\bTIN\b|CASHIER|AMOUNT|\bPHP\b|OFFICE\s*CODE/u', $window)) {
+                $score -= 3;
+            }
+
+            if ($score > $bestScore) {
+                $bestScore = $score;
+                $best = $number;
+            }
+        }
+
+        return $best;
+    }
+
+    /**
+     * @param  list<string>  $lines
+     */
+    private function numericPlateOnLine(string $line, array $lines = []): ?string
+    {
+        if (preg_match('/\bFILE\s*NO\b/u', $line)) {
+            return null;
+        }
+
+        if (! preg_match('/(?<!\d)(\d{5,6})(?!\d)/', $line, $match)) {
+            return null;
+        }
+
+        $rest = trim((string) preg_replace('/(?<!\d)'.$match[1].'(?!\d)/', ' ', $line, 1));
+        if (preg_match('/\d/', $rest)) {
+            return null;
+        }
+
+        if ($this->isFileNumberFragment($match[1], $lines)) {
+            return null;
+        }
+
+        return $match[1];
+    }
+
+    /**
+     * A CR often prints the MV file number beside an empty Plate No. box.
+     * OCR then offers the tail of 0501-00000401328 as if it were plate 401328.
+     *
+     * @param  list<string>  $lines
+     */
+    private function isFileNumberFragment(string $number, array $lines): bool
+    {
+        $blob = implode("\n", $lines);
+        $runs = [];
+        if (preg_match_all('/\b\d{3,4}\s*-\s*\d{6,}\b/', $blob, $matches)) {
+            foreach ($matches[0] as $match) {
+                $runs[] = preg_replace('/\D/', '', $match) ?? '';
+            }
+        }
+        foreach ($lines as $line) {
+            if (preg_match_all('/(?<!\d)(\d{12,})(?!\d)/', $line, $matches)) {
+                foreach ($matches[1] as $match) {
+                    $runs[] = $match;
+                }
+            }
+        }
+
+        foreach ($runs as $run) {
+            if ($run !== '' && $run !== $number && str_contains($run, $number)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  list<string>  $lines
+     */
+    private function linesMentionPlate(array $lines): bool
+    {
+        foreach ($lines as $line) {
+            if (preg_match('/\bPLATE\s*NO\b/u', $line)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function preparePlateText(string $rawText): string
+    {
+        $text = $this->normalizeCrLine($rawText);
+        $text = preg_replace('/PLATE\s*NUM(?:BER)?/u', 'PLATE NO ', $text) ?? $text;
+        $text = preg_replace('/\bPLATE\s*NO\.?/u', 'PLATE NO ', $text) ?? $text;
+
+        return trim((string) preg_replace('/\s+/u', ' ', $text));
     }
 
     /**

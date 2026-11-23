@@ -143,7 +143,10 @@ def main() -> int:
     out["same_person"] = bool(scores) and min(scores) >= 0.42 and (sum(scores) / len(scores)) >= 0.50
     if not out["same_person"]:
         out["ok"] = False
-        out["message"] = "The face on the profile picture, school ID, and driver's license must belong to the same person."
+        if "profile" in paths:
+            out["message"] = "The face on the profile picture, school ID, and driver's license must belong to the same person."
+        else:
+            out["message"] = "The face on the school ID and driver's license must belong to the same person."
     print(json.dumps(out))
     return 0
 

@@ -74,6 +74,7 @@ OCR_DEBUG_DIR = Path(
         "AI_PARKING_OCR_DEBUG_DIR",
         str(Path(__file__).resolve().parent / "debug_plates"),
     )
+)
 # Fast mode (default on CPU): fewer crops/variants so EasyOCR finishes and YOLO stays live.
 _fast_env = os.getenv("AI_PARKING_OCR_FAST", "").strip().lower()
 if _fast_env in ("1", "true", "yes", "on"):

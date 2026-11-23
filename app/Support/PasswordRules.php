@@ -29,7 +29,7 @@ class PasswordRules
     /**
      * Class: App\Support\PasswordRules.
      *
-     * required — 15–50 chars with upper, lower, number, and special character.
+     * required — 8–50 chars with upper, lower, number, and special character.
      * special character.
      *
      * Used by: ForgotPasswordController.php, RegisterController.php.
@@ -54,9 +54,9 @@ class PasswordRules
         return [
             'required',
             'string',
-            'min:15',
+            'min:8',
             'max:50',
-            Password::min(15)
+            Password::min(8)
                 ->max(50)
                 ->letters()
                 ->mixedCase()
@@ -74,6 +74,6 @@ class PasswordRules
      */
     public static function hint(): string
     {
-        return 'Minimum 15 characters, maximum 50, with uppercase, lowercase, a number, and a symbol';
+        return '8–50 characters, with uppercase, lowercase, a number, and a symbol';
     }
 }

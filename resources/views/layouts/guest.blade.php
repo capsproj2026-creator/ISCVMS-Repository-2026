@@ -103,6 +103,12 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
         html.dark .guest-card a {
             color: #93c5fd;
         }
+        html.dark body.guest-shell {
+            background: #0b1220 !important;
+        }
+        html.dark .guest-glow {
+            display: none;
+        }
         .delivery-checkin {
             background-color: #1A365D;
             color: #ffffff;
@@ -123,7 +129,7 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
     $useCampusBg = $hasCampusBg && (bool) trim($__env->yieldContent('use_campus_bg'));
 @endphp
 <body @class([
-    'min-h-screen font-sans antialiased',
+    'guest-shell min-h-screen font-sans antialiased',
     'relative' => $useCampusBg,
 ]) @if (! $useCampusBg) style="background: linear-gradient(160deg, #eff6ff 0%, #f8fafc 42%, #e2e8f0 100%);" @endif>
     @if ($useCampusBg)
@@ -131,7 +137,7 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
         <div class="fixed inset-0 -z-10 bg-slate-950/55"></div>
         <div class="fixed inset-0 -z-10 bg-gradient-to-br from-blue-950/40 via-transparent to-slate-900/50"></div>
     @else
-        <div class="pointer-events-none fixed inset-0 opacity-40" style="background-image: radial-gradient(circle at 12% 18%, rgba(37,99,235,.18), transparent 28%), radial-gradient(circle at 88% 10%, rgba(29,78,216,.12), transparent 24%), radial-gradient(circle at 70% 85%, rgba(59,130,246,.10), transparent 30%);"></div>
+        <div class="guest-glow pointer-events-none fixed inset-0 opacity-40" style="background-image: radial-gradient(circle at 12% 18%, rgba(37,99,235,.18), transparent 28%), radial-gradient(circle at 88% 10%, rgba(29,78,216,.12), transparent 24%), radial-gradient(circle at 70% 85%, rgba(59,130,246,.10), transparent 30%);"></div>
     @endif
 
     <div @class([

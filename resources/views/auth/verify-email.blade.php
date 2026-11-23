@@ -16,10 +16,12 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
 
 @section('title', 'Verify Email - Smart Campus VMS')
 
+@section('use_campus_bg', '1')
+
 @section('card_width', 'max-w-md')
 
 @section('content')
-    <div class="w-full overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lg">
+    <div class="guest-card w-full overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lg">
         <div class="bg-gradient-to-br from-blue-600 to-blue-800 px-6 py-8 text-center text-white">
             <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-white/20">
                 <i data-lucide="mail-check" class="h-6 w-6"></i>

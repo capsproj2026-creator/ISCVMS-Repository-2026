@@ -18,6 +18,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\UploadBackup;
 use App\Support\UploadsRoot;
 use Illuminate\Console\Command;
 
@@ -40,9 +41,11 @@ class EnsureUploadsCommand extends Command
     public function handle(): int
     {
         UploadsRoot::ensureDirectories();
+        $copied = UploadBackup::mirrorExisting();
 
         $root = UploadsRoot::path();
         $this->info('Uploads root: '.$root);
+        $this->info('Upload backup: '.UploadBackup::root().' ('.$copied.' files)');
         $this->line('  private: '.UploadsRoot::privatePath());
         $this->line('  public:  '.UploadsRoot::publicPath());
         $this->line('  external: '.(UploadsRoot::isExternal() ? 'yes' : 'no (using storage/app)'));
