@@ -673,10 +673,8 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function hasGateAccess(): bool
     {
-        if ($this->activeParkingSanction()) {
-            return false;
-        }
-
+        // Parking suspension/revocation is enforced separately on Entry only
+        // (see parkingSanctionReason), so Exit remains available for people already inside.
         return in_array($this->Gate_access ?? '', [
             self::GATE_ACCESS_GRANTED,
             self::GATE_ACCESS_LEGACY,

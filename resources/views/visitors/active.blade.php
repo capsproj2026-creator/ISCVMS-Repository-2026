@@ -194,6 +194,11 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
                 </tbody>
             </table>
         </div>
+        @if ($visitors instanceof \Illuminate\Contracts\Pagination\Paginator && $visitors->hasPages())
+            <div class="border-t border-gray-100 px-5 py-4 sm:px-6">
+                {{ $visitors->links() }}
+            </div>
+        @endif
     </div>
 
     <script>

@@ -73,8 +73,8 @@ class AiParkingRolePropagationTest extends TestCase
         ]);
 
         try {
-            $this->admin = User::query()->where('email', 'admin@my.cspc.edu.ph')->first();
-            $this->guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first();
+            $this->admin = User::query()->where('email', 'admin@cspc.edu.ph')->first();
+            $this->guard = User::query()->where('email', 'guard@cspc.edu.ph')->first();
             $this->staff = User::query()->where('user_role_id', 4)->orderBy('id')->first()
                 ?? User::query()->where('email', 'like', '%staff%')->first();
             $this->student = User::query()->where('user_role_id', 3)->orderBy('id')->first()

@@ -52,6 +52,7 @@ use App\Support\VisitorPreRegisterQr;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
@@ -154,9 +155,22 @@ class VisitorController extends Controller
         $canManage = $routePrefix === 'guard';
 
         $list = $this->visibleVisitors($visitors, $search, is_string($status) ? $status : null, $view);
+        $page = max(1, (int) $request->query('page', 1));
+        $perPage = 10;
+        $items = $list->slice(($page - 1) * $perPage, $perPage)->values();
+        $paginator = new LengthAwarePaginator(
+            $items,
+            $list->count(),
+            $perPage,
+            $page,
+            [
+                'path' => $request->url(),
+                'query' => $request->query(),
+            ]
+        );
 
         return view('visitors.active', [
-            'visitors' => $list,
+            'visitors' => $paginator,
             'statusFilter' => is_string($status) ? $status : 'All',
             'search' => is_string($search) ? $search : '',
             'viewFilter' => $view,
@@ -301,7 +315,7 @@ class VisitorController extends Controller
         }
 
         $page = max(1, (int) $request->query('page', 1));
-        $perPage = 15;
+        $perPage = 10;
         $total = $all->count();
         $items = $all->slice(($page - 1) * $perPage, $perPage)->values();
         $today = now()->toDateString();

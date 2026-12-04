@@ -36,7 +36,7 @@ Hardware map (gates, CCTV, enroll): **`hardware/README.md`**
 | **Symptom** | Stream unavailable tile / “RTSP reconnecting” |
 | **Likely cause** | RTSP credentials/IP; PoE/LAN; AI not running; SSH tunnel pointed at wrong port |
 | **Check** | `.env` `AI_CAMERA_*`; `curl http://127.0.0.1:8091/health`; `curl https://www.iscvms.com/cctv/stream.mjpg`; SSH `-R …:8091` not `:8090` |
-| **Fix** | Fix IP/user/pass/path; restart AI; free VPS port 18090 if tunnel errors; see `hardware/README.md` |
+| **Fix** | Prefer `.\scripts\start-cctv.ps1` (correct port + tunnel + uplink). For reboot: `.\scripts\install-cctv-autostart.ps1`. Fix IP/user/pass/path; see `hardware/README.md` |
 
 ## RFID gate / boom
 

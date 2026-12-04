@@ -85,7 +85,7 @@ class UserMonitorController extends Controller
         }
 
         return view('guard.user-monitor', [
-            'users' => $query->orderBy('fullname')->paginate(25)->withQueryString(),
+            'users' => $query->orderBy('fullname')->paginate(10)->withQueryString(),
             'search' => $search ?? '',
             'accessFilter' => $access ?? 'all',
         ]);

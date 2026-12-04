@@ -88,7 +88,7 @@ class NotificationController extends Controller
             });
         }
 
-        $notifications = $query->paginate(20)->withQueryString();
+        $notifications = $query->paginate(10)->withQueryString();
 
         $violationIds = $notifications->getCollection()
             ->pluck('violation_log_id')

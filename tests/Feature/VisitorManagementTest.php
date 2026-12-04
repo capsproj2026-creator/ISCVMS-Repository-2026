@@ -50,8 +50,8 @@ class VisitorManagementTest extends TestCase
         Config::set('services.rfid.api_token', self::TOKEN);
 
         try {
-            $this->admin = User::query()->where('email', 'admin@my.cspc.edu.ph')->first();
-            $this->guardUser = User::query()->where('email', 'guard@my.cspc.edu.ph')->first();
+            $this->admin = User::query()->where('email', 'admin@cspc.edu.ph')->first();
+            $this->guardUser = User::query()->where('email', 'guard@cspc.edu.ph')->first();
             $this->student = User::query()
                 ->where('user_role_id', 3)
                 ->where('status', User::STATUS_GRANTED)

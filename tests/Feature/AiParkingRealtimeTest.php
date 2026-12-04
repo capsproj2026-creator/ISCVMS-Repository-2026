@@ -80,7 +80,7 @@ class AiParkingRealtimeTest extends TestCase
     public function test_guard_can_authorize_ai_parking_channel(): void
     {
         try {
-            $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first()
+            $guard = User::query()->where('email', 'guard@cspc.edu.ph')->first()
                 ?? User::query()->where('user_role_id', 2)->first();
         } catch (\Throwable $e) {
             $this->markTestSkipped('MongoDB unavailable: '.$e->getMessage());
@@ -133,7 +133,7 @@ class AiParkingRealtimeTest extends TestCase
             $student = User::query()
                 ->where('user_role_id', 3)
                 ->where('status', User::STATUS_GRANTED)
-                ->where('email', '!=', 'guard@my.cspc.edu.ph')
+                ->where('email', '!=', 'guard@cspc.edu.ph')
                 ->first();
         } catch (\Throwable $e) {
             $this->markTestSkipped('MongoDB unavailable: '.$e->getMessage());
@@ -179,7 +179,7 @@ class AiParkingRealtimeTest extends TestCase
     public function test_ai_parking_monitor_boots_echo_channel(): void
     {
         try {
-            $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first()
+            $guard = User::query()->where('email', 'guard@cspc.edu.ph')->first()
                 ?? User::query()->where('user_role_id', 2)->first();
         } catch (\Throwable $e) {
             $this->markTestSkipped('MongoDB unavailable: '.$e->getMessage());

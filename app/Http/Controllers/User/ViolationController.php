@@ -50,7 +50,7 @@ class ViolationController extends Controller
         $logs = ViolationLog::query()
             ->where('user_id', $user->id)
             ->orderByDesc('created_at')
-            ->paginate(20);
+            ->paginate(10);
 
         return view('user.violations', [
             'user' => $user->load('role'),

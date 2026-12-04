@@ -34,7 +34,7 @@ class ManualPlateGateTest extends TestCase
         parent::setUp();
 
         try {
-            $this->guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first()
+            $this->guard = User::query()->where('email', 'guard@cspc.edu.ph')->first()
                 ?? User::query()->where('user_role_id', 2)->first();
 
             $this->owner = User::query()->create([

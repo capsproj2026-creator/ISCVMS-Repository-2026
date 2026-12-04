@@ -56,7 +56,9 @@ class EndorsementController extends Controller
             $tab = 'gsu';
         }
 
-        app(ViolationEnforcementService::class)->syncOpenEndorsements();
+        $enforcement = app(ViolationEnforcementService::class);
+        $enforcement->syncOpenEndorsements();
+        $enforcement->withdrawSupersededSuspensionEndorsements();
 
         $statusesFor = [
             'gsu' => [SanctionEndorsement::STATUS_PENDING_GSU],
@@ -77,7 +79,7 @@ class EndorsementController extends Controller
             ->with('user')
             ->whereIn('status', $statusesFor[$tab])
             ->orderBy('created_at', $tab === 'decided' ? 'desc' : 'asc')
-            ->paginate(20)
+            ->paginate(10)
             ->withQueryString();
 
         $userIds = $endorsements->getCollection()->pluck('user_id')->filter()->unique()->values()->all();
@@ -90,8 +92,9 @@ class EndorsementController extends Controller
                 ->groupBy(fn (ViolationLog $log) => (int) $log->user_id);
 
         $reviewerIds = $endorsements->getCollection()
-            ->flatMap(fn (SanctionEndorsement $e) => [$e->gsu_reviewed_by, $e->vpaf_reviewed_by])
-            ->filter()
+            ->flatMap(fn (SanctionEndorsement $e) => [$e->gsu_reviewed_by, $e->vpaf_reviewed_by, $e->endorsed_by])
+            ->filter(fn ($id) => is_numeric($id))
+            ->map(fn ($id) => (int) $id)
             ->unique()
             ->values()
             ->all();
@@ -107,6 +110,7 @@ class EndorsementController extends Controller
             'endorsements' => $endorsements,
             'citations' => $citations,
             'reviewers' => $reviewers,
+            'endorsers' => $reviewers,
             'endorsementsEnabled' => app(ViolationEnforcementService::class)->endorsementsEnabled(),
         ]);
     }
@@ -121,7 +125,7 @@ class EndorsementController extends Controller
     public function decide(Request $request, int $id, ViolationEnforcementService $enforcement): RedirectResponse
     {
         $data = $request->validate([
-            'decision' => ['required', 'in:approve,reject,vpaf_approve,vpaf_reject'],
+            'decision' => ['required', 'in:approve,reject'],
             'remarks' => ['nullable', 'string', 'max:500'],
         ]);
 
@@ -133,9 +137,8 @@ class EndorsementController extends Controller
         try {
             $message = match (true) {
                 $level === 2 && in_array($data['decision'], ['approve', 'reject'], true) => $this->secondOffense($enforcement, $endorsement, $data['decision'] === 'approve', $reviewerId, $remarks),
-                $level === 3 && in_array($data['decision'], ['approve', 'reject'], true) => $this->thirdOffenseGsu($enforcement, $endorsement, $data['decision'] === 'approve', $reviewerId, $remarks),
-                $level === 3 => $this->thirdOffenseVpaf($enforcement, $endorsement, $data['decision'] === 'vpaf_approve', $reviewerId, $remarks),
-                default => throw new InvalidArgumentException('That decision does not apply to this endorsement.'),
+                $level === 3 && $endorsement->status === SanctionEndorsement::STATUS_PENDING_GSU => $this->thirdOffenseGsu($enforcement, $endorsement, $data['decision'] === 'approve', $reviewerId, $remarks),
+                default => throw new InvalidArgumentException('That decision does not apply to this endorsement. The VPAF decides a 3rd offense after the GSU endorses it.'),
             };
         } catch (InvalidArgumentException $e) {
             return back()->with('error', $e->getMessage());
@@ -170,22 +173,7 @@ class EndorsementController extends Controller
         $s->gsuDecideThirdOffense($e, $approve, $reviewerId, $remarks);
 
         return $approve
-            ? 'Verified and endorsed to the VPAF. Record the VPAF decision under "Awaiting VPAF".'
+            ? 'Endorsed to the VPAF. They will approve or decline the revocation.'
             : 'Marked as not endorsed. Parking privileges stay in place.';
-    }
-
-    /**
-     * Class: App\Http\Controllers\Admin\EndorsementController.
-     *
-     * thirdOffenseVpaf — Third Offense Vpaf.
-     * offense vpaf.
-     */
-    private function thirdOffenseVpaf(ViolationEnforcementService $s, SanctionEndorsement $e, bool $approve, int $reviewerId, ?string $remarks): string
-    {
-        $s->vpafDecideThirdOffense($e, $approve, $reviewerId, $remarks);
-
-        return $approve
-            ? 'VPAF approval recorded. Parking privileges are revoked.'
-            : 'VPAF decision recorded. Revocation was not approved.';
     }
 }

@@ -49,7 +49,8 @@ class OvernightPermitController extends Controller
             'permits' => OvernightPermit::query()
                 ->where('user_id', $user->id)
                 ->orderByDesc('id')
-                ->get(),
+                ->paginate(10)
+                ->withQueryString(),
             'plate' => $user->plate_number,
         ]);
     }

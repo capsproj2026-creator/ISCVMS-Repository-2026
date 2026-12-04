@@ -63,7 +63,7 @@ class CameraClipController extends Controller
 
         return view('cameras.clips', [
             'layout' => $isGuard ? 'layouts.guard' : 'layouts.portal',
-            'clips' => CameraClip::query()->orderByDesc('created_at')->paginate(12),
+            'clips' => CameraClip::query()->orderByDesc('created_at')->paginate(10),
             'clipStats' => [
                 'total' => CameraClip::query()->count(),
                 'ai' => CameraClip::query()->where('source', 'ai')->count(),
@@ -133,16 +133,44 @@ class CameraClipController extends Controller
     public function play(int $id): BinaryFileResponse
     {
         $clip = CameraClip::query()->findOrFail($id);
-        $path = (string) $clip->file_path;
-        if ($path === '' || str_contains($path, '..') || ! str_starts_with($path, 'incident-clips/') || ! Storage::disk('private')->exists($path)) {
+        $absolute = $this->clipFile($clip->file_path);
+        if ($absolute === null) {
             abort(404);
         }
 
         // BinaryFileResponse honors Range so the scrubber can jump without re-downloading.
-        return response()->file(Storage::disk('private')->path($path), [
+        return response()->file($absolute, [
             'Content-Type' => 'video/mp4',
             'Accept-Ranges' => 'bytes',
             'Cache-Control' => 'private, max-age=0, must-revalidate',
         ]);
+    }
+
+    /**
+     * Class: App\Http\Controllers\CameraClipController.
+     *
+     * clipFile — Absolute path of a saved clip, or null when it is missing.
+     *
+     * Used by: play().
+     */
+    private function clipFile(mixed $filePath): ?string
+    {
+        $relative = str_replace('\\', '/', (string) $filePath);
+        if ($relative === '' || str_contains($relative, '..') || ! str_starts_with($relative, 'incident-clips/')) {
+            return null;
+        }
+
+        $candidates = [
+            Storage::disk('private')->path($relative),
+            storage_path('app/private/'.$relative),
+        ];
+
+        foreach ($candidates as $absolute) {
+            if (is_file($absolute) && filesize($absolute) >= 32) {
+                return $absolute;
+            }
+        }
+
+        return null;
     }
 }

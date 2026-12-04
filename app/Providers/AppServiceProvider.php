@@ -30,6 +30,7 @@ use App\Models\GateLog;
 use App\Models\Notification;
 use App\Models\UserRole;
 use App\Observers\GateLogObserver;
+use App\Observers\NotificationObserver;
 use App\Services\NavigationService;
 use App\Services\SystemSettingService;
 use App\Support\AppDateTime;
@@ -38,6 +39,8 @@ use DateTimeZone;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Request;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -66,11 +69,23 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Class: App\Providers\AppServiceProvider.
-     *
-     * boot — Bootstrap any application services.
-     *
+     * Replace Laravel's plain verification email with the campus layout.
      */
+    private function configureVerificationMail(): void
+    {
+        VerifyEmail::toMailUsing(function (object $notifiable, string $url) {
+            $name = trim((string) ($notifiable->fullname ?? ''));
+
+            return (new MailMessage)
+                ->subject('Verify your email — Smart Campus VMS')
+                ->view('mail.verify-email', [
+                    'url' => $url,
+                    'name' => $name,
+                    'logoUrl' => rtrim((string) config('app.url'), '/').'/images/cspc-logo.png',
+                ]);
+        });
+    }
+
     public function boot(): void
     {
         Storage::extend('backing-local', function ($app, array $config) {
@@ -107,6 +122,7 @@ class AppServiceProvider extends ServiceProvider
             );
         });
 
+        $this->configureVerificationMail();
         $this->configureApplicationTimezone();
         $this->ensureVpafRole();
 
@@ -177,6 +193,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         GateLog::observe(GateLogObserver::class);
+        Notification::observe(NotificationObserver::class);
 
         View::share('appTimezone', AppDateTime::timezone());
 

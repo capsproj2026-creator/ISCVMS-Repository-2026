@@ -36,7 +36,7 @@ class VisitorPreRegistrationTest extends TestCase
         Config::set('services.visitor_pre_register.google_form_url', null);
 
         try {
-            $this->guardUser = User::query()->where('email', 'guard@my.cspc.edu.ph')->first();
+            $this->guardUser = User::query()->where('email', 'guard@cspc.edu.ph')->first();
         } catch (\Throwable $e) {
             $this->markTestSkipped('MongoDB unavailable: '.$e->getMessage());
         }

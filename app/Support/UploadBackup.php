@@ -157,11 +157,92 @@ class UploadBackup
         }
 
         if (is_file($destination) && filesize($destination) === filesize($source)) {
+            @chmod($destination, 0444);
+
             return;
+        }
+
+        if (is_file($destination)) {
+            @chmod($destination, 0644);
         }
 
         if (! copy($source, $destination)) {
             Log::warning('Upload backup copy failed.', ['source' => $source]);
+
+            return;
         }
+
+        @chmod($destination, 0444);
+    }
+
+    /**
+     * Mark every upload folder append-only on Linux so a normal delete fails.
+     * Root can still undo it with chattr -a. New files can still be added.
+     *
+     * @return array{directories: int, locked: int, files: int}
+     */
+    public static function protect(): array
+    {
+        UploadsRoot::ensureDirectories();
+        self::ensureDirectories();
+        self::mirrorExisting();
+
+        $directories = 0;
+        $locked = 0;
+        $files = 0;
+
+        foreach ([UploadsRoot::privatePath(), UploadsRoot::publicPath(), self::root()] as $root) {
+            if (! is_dir($root)) {
+                continue;
+            }
+
+            $iterator = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($root, RecursiveDirectoryIterator::SKIP_DOTS),
+                RecursiveIteratorIterator::SELF_FIRST
+            );
+
+            $directories++;
+            if (self::lockDirectory($root)) {
+                $locked++;
+            }
+
+            /** @var SplFileInfo $item */
+            foreach ($iterator as $item) {
+                if ($item->isDir()) {
+                    $directories++;
+                    if (self::lockDirectory($item->getPathname())) {
+                        $locked++;
+                    }
+
+                    continue;
+                }
+
+                if (! $item->isFile() || $item->getFilename() === '.gitignore') {
+                    continue;
+                }
+
+                if (str_starts_with($item->getPathname(), self::root().DIRECTORY_SEPARATOR)) {
+                    @chmod($item->getPathname(), 0444);
+                }
+                $files++;
+            }
+        }
+
+        return [
+            'directories' => $directories,
+            'locked' => $locked,
+            'files' => $files,
+        ];
+    }
+
+    private static function lockDirectory(string $dir): bool
+    {
+        if (PHP_OS_FAMILY !== 'Linux' || ! is_dir($dir)) {
+            return false;
+        }
+
+        exec('chattr +a '.escapeshellarg($dir).' 2>/dev/null', $output, $code);
+
+        return $code === 0;
     }
 }

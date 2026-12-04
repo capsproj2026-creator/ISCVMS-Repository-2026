@@ -29,6 +29,7 @@ use App\Http\Controllers\Controller;
 use App\Services\RegisteredPlateService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 
 class RegisteredPlatesController extends Controller
@@ -43,9 +44,23 @@ class RegisteredPlatesController extends Controller
     public function index(Request $request, RegisteredPlateService $plates): View
     {
         $search = trim((string) $request->query('q', ''));
+        $all = $plates->allForMonitor($search !== '' ? $search : null);
+        $page = max(1, (int) $request->query('page', 1));
+        $perPage = 10;
+        $items = $all->slice(($page - 1) * $perPage, $perPage)->values();
+        $paginator = new LengthAwarePaginator(
+            $items,
+            $all->count(),
+            $perPage,
+            $page,
+            [
+                'path' => $request->url(),
+                'query' => $request->query(),
+            ]
+        );
 
         return view('admin.registered-plates', [
-            'plates' => $plates->allForMonitor($search !== '' ? $search : null),
+            'plates' => $paginator,
             'search' => $search,
         ]);
     }

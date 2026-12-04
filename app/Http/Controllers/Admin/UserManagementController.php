@@ -97,7 +97,7 @@ class UserManagementController extends Controller
             });
         }
 
-        $users = $query->orderBy($sort, $direction)->paginate(15)->withQueryString();
+        $users = $query->orderBy($sort, $direction)->paginate(10)->withQueryString();
 
         return view('admin.user-management', [
             'users' => $users,

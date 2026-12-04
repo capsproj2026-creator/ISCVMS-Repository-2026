@@ -42,10 +42,12 @@ class EnsureUploadsCommand extends Command
     {
         UploadsRoot::ensureDirectories();
         $copied = UploadBackup::mirrorExisting();
+        $protected = UploadBackup::protect();
 
         $root = UploadsRoot::path();
         $this->info('Uploads root: '.$root);
         $this->info('Upload backup: '.UploadBackup::root().' ('.$copied.' files)');
+        $this->info('Protected folders: '.$protected['locked'].' of '.$protected['directories'].' (append-only).');
         $this->line('  private: '.UploadsRoot::privatePath());
         $this->line('  public:  '.UploadsRoot::publicPath());
         $this->line('  external: '.(UploadsRoot::isExternal() ? 'yes' : 'no (using storage/app)'));

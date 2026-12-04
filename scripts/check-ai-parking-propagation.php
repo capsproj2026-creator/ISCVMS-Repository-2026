@@ -228,8 +228,8 @@ echo sprintf(
 $ok = $ok && $sharedOcc1 !== null && $sharedOcc2 !== null && $sharedOcc1 >= 1 && $sharedOcc2 >= 1;
 
 $checks = [
-    ['admin@my.cspc.edu.ph', '/admin/parking/status', 'admin'],
-    ['guard@my.cspc.edu.ph', '/guard/parking/status', 'guard'],
+    ['admin@cspc.edu.ph', '/admin/parking/status', 'admin'],
+    ['guard@cspc.edu.ph', '/guard/parking/status', 'guard'],
     ['student@my.cspc.edu.ph', '/user/parking/status', 'student'],
     ['staff@my.cspc.edu.ph', '/user/parking/status', 'staff'],
 ];

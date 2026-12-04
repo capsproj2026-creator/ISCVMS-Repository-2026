@@ -117,7 +117,7 @@ class ViolationController extends Controller
             $riskFilter = 'all';
         }
 
-        $logs = $query->paginate(25)->withQueryString();
+        $logs = $query->paginate(10)->withQueryString();
 
         $guardNames = $this->resolveGuardNames($logs->getCollection());
 

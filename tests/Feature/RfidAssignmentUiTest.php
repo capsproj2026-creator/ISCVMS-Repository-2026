@@ -71,7 +71,7 @@ class RfidAssignmentUiTest extends TestCase
     private function adminOrSkip(): User
     {
         try {
-            $admin = User::query()->where('email', 'admin@my.cspc.edu.ph')->first();
+            $admin = User::query()->where('email', 'admin@cspc.edu.ph')->first();
         } catch (\Throwable $e) {
             $this->markTestSkipped('MongoDB unavailable: '.$e->getMessage());
         }

@@ -116,6 +116,17 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
                             playsinline
                             class="absolute inset-0 h-full w-full object-cover"
                         ></video>
+                        @if (! empty($camera['stream_url']))
+                            <img
+                                src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                                data-stream-src="{{ $camera['stream_url'] }}"
+                                data-stream-pending="1"
+                                alt="{{ $camera['name'] }}"
+                                class="absolute inset-0 hidden h-full w-full object-cover"
+                                data-stream-img
+                                decoding="async"
+                            >
+                        @endif
                         <div data-stream-fallback class="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-400">
                             <i data-lucide="loader-circle" class="h-10 w-10 opacity-70"></i>
                             <p class="text-sm font-medium text-slate-300">Connecting…</p>
@@ -353,6 +364,20 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
                     });
                 } catch (error) {
                     if (stopped || token !== generation) return;
+                    // Fall back to MJPEG if WebRTC/WHEP is unavailable.
+                    const img = tile.querySelector('[data-stream-img]');
+                    const mjpeg = img?.getAttribute('data-stream-src') || '';
+                    if (mjpeg) {
+                        stopSession();
+                        video?.classList.add('hidden');
+                        tile.querySelector('[data-stream-fallback]')?.classList.add('hidden');
+                        if (img) {
+                            img.classList.remove('hidden');
+                            ensureStreamAttached(img);
+                        }
+                        setStatus(tile, 'LIVE', 'Using MJPEG fallback');
+                        return;
+                    }
                     setStatus(tile, 'OFFLINE', 'Unable to connect to camera. Retrying…');
                     window.setTimeout(() => loop(true), 5000);
                 }

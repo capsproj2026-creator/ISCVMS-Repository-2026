@@ -32,7 +32,7 @@ class CapstoneSystemPassTest extends TestCase
         parent::setUp();
 
         try {
-            $this->admin = User::query()->where('email', 'admin@my.cspc.edu.ph')->first();
+            $this->admin = User::query()->where('email', 'admin@cspc.edu.ph')->first();
         } catch (\Throwable $e) {
             $this->markTestSkipped('MongoDB unavailable: '.$e->getMessage());
         }
@@ -275,7 +275,7 @@ class CapstoneSystemPassTest extends TestCase
      */
     public function test_guard_ai_parking_monitor_loads(): void
     {
-        $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first()
+        $guard = User::query()->where('email', 'guard@cspc.edu.ph')->first()
             ?? User::query()->where('user_role_id', 2)->first();
         if (! $guard) {
             $this->markTestSkipped('No guard user found.');
@@ -334,7 +334,7 @@ class CapstoneSystemPassTest extends TestCase
     public function test_session_mismatch_redirects_to_login_with_friendly_message(): void
     {
         $request = \Illuminate\Http\Request::create('/login', 'POST', [
-            'email' => 'admin@my.cspc.edu.ph',
+            'email' => 'admin@cspc.edu.ph',
             'password' => 'admin123',
         ]);
         $request->setLaravelSession($this->app['session.store']);

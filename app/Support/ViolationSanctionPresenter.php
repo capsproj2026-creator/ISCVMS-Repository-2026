@@ -118,10 +118,10 @@ class ViolationSanctionPresenter
         }
 
         if ($strikes === 2) {
-            return '2nd Offense — Security has endorsed your case to the GSU for a six-month parking permit suspension. Nothing changes until the GSU approves it.';
+            return '2nd Offense — a guard must endorse this to the GSU before a six-month parking suspension can be considered. Nothing changes until that endorsement is approved.';
         }
 
-        return '3rd Offense — your case is endorsed to the GSU, which reviews it and endorses it to the VPAF for revocation of parking privileges. Nothing changes until the VPAF approves it.';
+        return '3rd Offense — the GSU reviews this and may endorse it to the VPAF. Parking privileges stay in place until the VPAF approves.';
     }
 
     /**

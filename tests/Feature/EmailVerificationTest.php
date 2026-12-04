@@ -31,7 +31,7 @@ class EmailVerificationTest extends TestCase
         parent::setUp();
 
         try {
-            $this->guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first();
+            $this->guard = User::query()->where('email', 'guard@cspc.edu.ph')->first();
         } catch (\Throwable $e) {
             $this->markTestSkipped('MongoDB unavailable: '.$e->getMessage());
         }

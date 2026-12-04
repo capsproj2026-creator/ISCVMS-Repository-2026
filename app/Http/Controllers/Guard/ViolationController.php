@@ -36,6 +36,7 @@ namespace App\Http\Controllers\Guard;
 use App\Http\Controllers\Controller;
 use App\Mail\VehicleViolationMail;
 use App\Models\Notification;
+use App\Models\SanctionEndorsement;
 use App\Models\User;
 use App\Models\ViolationLog;
 use App\Models\ViolationType;
@@ -48,6 +49,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use InvalidArgumentException;
 
 class ViolationController extends Controller
 {
@@ -68,13 +70,55 @@ class ViolationController extends Controller
             ->orderBy('plate_number')
             ->get(['id', 'plate_number', 'fullname']);
 
+        $readyToEndorse = collect();
+        if (app(ViolationEnforcementService::class)->endorsementsEnabled()) {
+            $counts = ViolationLog::query()
+                ->whereNotNull('user_id')
+                ->get(['user_id'])
+                ->groupBy(fn (ViolationLog $log) => (string) (int) $log->user_id)
+                ->map(fn ($rows) => $rows->count())
+                ->filter(fn (int $count) => $count >= 2);
+
+            $openSecond = SanctionEndorsement::query()
+                ->where(function ($query) {
+                    $query->where('offense_level', 2)->orWhere('offense_level', '2');
+                })
+                ->whereIn('status', [
+                    SanctionEndorsement::STATUS_PENDING_GSU,
+                    SanctionEndorsement::STATUS_PENDING_VPAF,
+                    SanctionEndorsement::STATUS_APPROVED,
+                ])
+                ->get()
+                ->keyBy(fn (SanctionEndorsement $row) => (int) $row->user_id);
+
+            $readyToEndorse = collect();
+            foreach ($counts as $userId => $count) {
+                $owner = $this->findOwner((int) $userId);
+                if (! $owner || $owner->activeParkingSanction()?->isRevocation()) {
+                    continue;
+                }
+                $open = $openSecond->get((int) $owner->id);
+                $readyToEndorse->push([
+                    'owner' => $owner,
+                    'citations' => $count,
+                    'waiting' => $open && $open->status === SanctionEndorsement::STATUS_PENDING_GSU,
+                    'approved' => $open && in_array($open->status, [
+                        SanctionEndorsement::STATUS_APPROVED,
+                        SanctionEndorsement::STATUS_PENDING_VPAF,
+                    ], true),
+                ]);
+            }
+            $readyToEndorse = $readyToEndorse->sortBy(fn (array $row) => $row['owner']->displayName())->values();
+        }
+
         return view('guard.violations', [
-            'logs' => ViolationLog::query()->orderByDesc('created_at')->paginate(25),
+            'logs' => ViolationLog::query()->orderByDesc('created_at')->paginate(10),
             'violationTypes' => ViolationType::query()
                 ->where('status', 'Active')
                 ->orderBy('id')
                 ->get(['violation_name', 'description']),
             'registeredPlates' => $registeredPlates,
+            'readyToEndorse' => $readyToEndorse,
             'success' => $request->boolean('success'),
             'error' => $request->query('error'),
         ]);
@@ -240,7 +284,8 @@ class ViolationController extends Controller
             $newStrikes = app(ViolationEnforcementService::class)->syncStrikesFromLogs(
                 $user,
                 $logs[count($logs) - 1],
-                (string) $guardId
+                (string) $guardId,
+                false
             );
             $user->refresh();
 
@@ -273,14 +318,16 @@ class ViolationController extends Controller
             }
         }
 
-        $endorsed = $isRegistered && $newStrikes >= 2
-            && app(ViolationEnforcementService::class)->endorsementsEnabled();
         $loggedWord = $citationCount === 1 ? 'violation' : 'violations';
         $skippedNote = $skipped === [] ? '' : ' Already cited today and not counted again: '.implode(', ', $skipped).'.';
+        $ladderNote = '';
+        if ($isRegistered && $newStrikes >= 2 && app(ViolationEnforcementService::class)->endorsementsEnabled()) {
+            $ladderNote = $newStrikes >= 3
+                ? ' This is a 3rd offense. The GSU endorses it to the VPAF.'
+                : ' This is a 2nd offense. Use Endorse to GSU on this page to send the suspension.';
+        }
         $successMessage = $isRegistered
-            ? ("{$citationCount} {$loggedWord} logged successfully.".($endorsed
-                ? ' This is a '.($newStrikes >= 3 ? '3rd' : '2nd').' offense and has been endorsed to the GSU.'
-                : '').$skippedNote)
+            ? ("{$citationCount} {$loggedWord} logged successfully.".$ladderNote.$skippedNote)
             : "{$citationCount} {$loggedWord} logged for unregistered plate {$displayPlate}. The owner will be emailed automatically when this plate is registered in the system.{$skippedNote}";
 
         if ($request->expectsJson()) {
@@ -288,7 +335,7 @@ class ViolationController extends Controller
                 'ok' => true,
                 'message' => $successMessage,
                 'locked' => false,
-                'endorsed_level' => $endorsed ? min(3, $newStrikes) : null,
+                'endorsed_level' => null,
                 'unregistered' => ! $isRegistered,
                 'count' => $citationCount,
                 'log_id' => (string) $primaryLog->getKey(),
@@ -299,9 +346,53 @@ class ViolationController extends Controller
         return redirect()->route('guard.violations', [
             'success' => 1,
             'count' => $citationCount,
-            'endorsed' => $endorsed ? min(3, $newStrikes) : 0,
+            'endorsed' => 0,
             'unregistered' => $isRegistered ? 0 : 1,
         ]);
+    }
+
+    /**
+     * Guard endorses a 2nd-offense suspension to the GSU. A 3rd offense is not endorsed here.
+     */
+    public function endorseSuspension(Request $request, int $owner): RedirectResponse
+    {
+        $ownerUser = $this->findOwner($owner);
+        if (! $ownerUser) {
+            return redirect()
+                ->route('guard.violations')
+                ->with('error', 'That account could not be found.');
+        }
+
+        try {
+            app(ViolationEnforcementService::class)->guardEndorseSecondOffense($ownerUser, $request->user());
+        } catch (InvalidArgumentException $e) {
+            return redirect()
+                ->route('guard.violations')
+                ->with('error', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('guard.violations')
+            ->with('success', 'Endorsed '.$ownerUser->displayName().' to the GSU for a six-month suspension.');
+    }
+
+    /**
+     * Some accounts keep a numeric id field while Mongo's _id is different.
+     * A plain find() only checks _id, which is why Endorse returned 404.
+     */
+    private function findOwner(int $ownerId): ?User
+    {
+        $owner = User::query()->where('_id', $ownerId)->first();
+        if ($owner) {
+            return $owner;
+        }
+
+        $raw = User::query()->getConnection()->getCollection((new User)->getTable())->findOne(['id' => $ownerId]);
+        if (! $raw || ! isset($raw['_id'])) {
+            return null;
+        }
+
+        return User::query()->where('_id', $raw['_id'])->first();
     }
 
     /**

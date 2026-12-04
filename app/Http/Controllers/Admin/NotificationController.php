@@ -134,7 +134,7 @@ class NotificationController extends Controller
             : 'admin.notifications';
 
         return view($view, [
-            'notifications' => $query->paginate(25)->withQueryString(),
+            'notifications' => $query->paginate(10)->withQueryString(),
             'search' => $search ?? '',
             'statusFilter' => $status,
             'unreadCount' => Notification::query()->where('user_id', $userId)->unread()->count(),

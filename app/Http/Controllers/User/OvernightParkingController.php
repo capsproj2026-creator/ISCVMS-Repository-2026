@@ -62,8 +62,8 @@ class OvernightParkingController extends Controller
             'requests' => OvernightParkingRequest::query()
                 ->where('user_id', $user->id)
                 ->orderByDesc('created_at')
-                ->limit(30)
-                ->get(),
+                ->paginate(10)
+                ->withQueryString(),
             'areas' => ParkingArea::visibleToRole('Staff'),
             'plate' => (string) ($user->plate_number ?? ''),
             'tonight' => $overnight->currentNight(),

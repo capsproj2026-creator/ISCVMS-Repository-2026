@@ -130,6 +130,11 @@ class AiCameraRegistry
             }
         }
 
+        // Unknown/missing camera_id: accept a posted area only when it is a monitored lot.
+        if ($postedAreaId && $postedAreaId > 0 && in_array($postedAreaId, $this->monitoredAreaIds(), true)) {
+            return $postedAreaId;
+        }
+
         // Legacy posts without a registered camera_id: pin to primary lot.
         return (int) config('services.ai_parking.area_id', self::DEFAULT_AREA_ID);
     }

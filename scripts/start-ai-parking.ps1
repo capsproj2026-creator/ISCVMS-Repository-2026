@@ -1,8 +1,8 @@
-# FILE MAP — where this file lives and which classes it connects to
+﻿# FILE MAP - where this file lives and which classes it connects to
 # Location : scripts/start-ai-parking.ps1
 # Type: script outside the website (run in a terminal, not in the browser).
 # The web app lives in app/ and routes/. Camera and RFID hardware live in hardware/.
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
 .SYNOPSIS
   Start EVERYTHING: website (Laravel + MongoDB) + Reverb + Vite + YOLOv9 AI parking / CCTV.
@@ -272,7 +272,7 @@ if ($env:AI_PARKING_OCR_ENABLED -eq "1" -and -not (Test-Path $plateModel)) {
     & $PythonExe download_plate_model.py
 }
 
-$streamPort = if ($env:AI_STREAM_PORT) { [int]$env:AI_STREAM_PORT } else { 8090 }
+$streamPort = if ($env:AI_STREAM_PORT) { [int]$env:AI_STREAM_PORT } else { 8091 }
 Stop-PortListeners -Port $streamPort
 
 Write-Host "Starting YOLOv9 AI parking (this window)..." -ForegroundColor Cyan

@@ -24,49 +24,56 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
         'subtitle' => 'Upload clear copies of your license, OR, CR, and valid ID',
     ])
 
-    <div class="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-950">
-        <p class="font-semibold">Your registration needs correction</p>
-        @if ($user->declineCategoryLabel())
-            <p class="mt-1">Issue: {{ $user->declineCategoryLabel() }}</p>
+    <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <div class="border-b border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-950 sm:px-6">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div class="min-w-0">
+                    <p class="font-semibold">Your registration needs correction</p>
+                    @if ($user->declineCategoryLabel())
+                        <p class="mt-1">Issue: {{ $user->declineCategoryLabel() }}</p>
+                    @endif
+                    @if (filled($user->decline_remarks))
+                        <p class="mt-1 whitespace-pre-line">{{ $user->decline_remarks }}</p>
+                    @endif
+                </div>
+                @if ($user->remedial_expires_at && ! $user->remedialAccessExpired())
+                    <p class="shrink-0 rounded-lg border border-amber-200 bg-white/70 px-3 py-2 text-xs font-medium text-amber-800">
+                        Temporary gate access until {{ $user->remedial_expires_at->timezone(config('app.timezone'))->format('M j, Y g:i A') }}.
+                    </p>
+                @endif
+            </div>
+        </div>
+
+        @if ($errors->any())
+            <div class="border-b border-red-200 bg-red-50 px-5 py-3 text-sm text-red-800 sm:px-6">
+                <ul class="list-inside list-disc space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
         @endif
-        @if (filled($user->decline_remarks))
-            <p class="mt-1">{{ $user->decline_remarks }}</p>
-        @endif
-        @if ($user->remedial_expires_at && ! $user->remedialAccessExpired())
-            <p class="mt-2 text-xs text-amber-800">
-                Temporary gate access until {{ $user->remedial_expires_at->timezone(config('app.timezone'))->format('M j, Y g:i A') }}.
-            </p>
-        @endif
+
+        <form method="POST" action="{{ route('user.registration.resubmit') }}" enctype="multipart/form-data" class="px-5 py-5 sm:px-6 sm:py-6">
+            @csrf
+
+            <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                <x-auth.file-input name="driver_license" id="driver_license" label="Driver's License" required accept="image/*" />
+                <x-auth.file-input name="lto_or_photo" id="lto_or_photo" label="LTO Official Receipt (OR)" required accept="image/*,application/pdf" />
+                <x-auth.file-input name="lto_cr_photo" id="lto_cr_photo" label="LTO Certificate of Registration (CR)" required accept="image/*,application/pdf" />
+                <x-auth.file-input name="id_document" id="id_document" label="Valid ID / School ID" required accept="image/*,application/pdf" />
+            </div>
+
+            <p class="mt-4 text-sm text-gray-500">Upload a clear photo or PDF of each document, up to 5 MB. The license must match the one on your registration.</p>
+
+            <div class="mt-6 flex flex-wrap gap-3">
+                <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                    Submit for Review
+                </button>
+                <a href="{{ route('user.dashboard') }}" class="rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                    Back to Dashboard
+                </a>
+            </div>
+        </form>
     </div>
-
-    @if ($errors->any())
-        <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-            <ul class="list-inside list-disc space-y-1">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
-    <form method="POST" action="{{ route('user.registration.resubmit') }}" enctype="multipart/form-data" class="max-w-2xl space-y-5 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-        @csrf
-
-        <x-auth.file-input name="driver_license" id="driver_license" label="Driver's License" required accept="image/*" />
-
-        <x-auth.file-input name="lto_or_photo" id="lto_or_photo" label="LTO Official Receipt (OR)" required accept="image/*,application/pdf" />
-
-        <x-auth.file-input name="lto_cr_photo" id="lto_cr_photo" label="LTO Certificate of Registration (CR)" required accept="image/*,application/pdf" />
-
-        <x-auth.file-input name="id_document" id="id_document" label="Valid ID / School ID" required accept="image/*,application/pdf" />
-
-        <div class="flex flex-wrap gap-3 pt-2">
-            <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
-                Submit for Review
-            </button>
-            <a href="{{ route('user.dashboard') }}" class="rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
-                Back to Dashboard
-            </a>
-        </div>
-    </form>
 @endsection

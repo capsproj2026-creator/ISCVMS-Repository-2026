@@ -9,33 +9,19 @@
 |   GET /vpaf → index() | name: vpaf.dashboard | role: VPAF | routes/web.php
 | Views or Blade templates this class opens or includes:
 |   vpaf.dashboard  →  resources/views/vpaf/dashboard.blade.php
-| Other project classes used by this file:
-|   App\Http\Controllers\Controller  →  app/Http/Controllers/Controller.php
-|   App\Models\SanctionEndorsement  →  app/Models/SanctionEndorsement.php
-| Other files that mention this class (1 of 1):
-|   routes/web.php
-|
-|
-| How to follow this file
-| Class: App\Http\Controllers\Vpaf\DashboardController.
-| Each method note below names the class, says what the method does, and lists who calls it.
-| The lines of code under that note are the exact steps.
 */
 
 namespace App\Http\Controllers\Vpaf;
 
 use App\Http\Controllers\Controller;
 use App\Models\SanctionEndorsement;
+use Carbon\Carbon;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
     /**
-     * Class: App\Http\Controllers\Vpaf\DashboardController.
-     *
-     * index — Opens the vpaf page.
-     *
-     * Route: GET /vpaf (vpaf.dashboard), VPAF only.
+     * VPAF dashboard with pending queue and decision stats.
      */
     public function index(): View
     {
@@ -45,8 +31,42 @@ class DashboardController extends Controller
             ->orderBy('created_at')
             ->get();
 
-        $decided = SanctionEndorsement::query()
+        $monthStart = Carbon::now('Asia/Manila')->startOfMonth();
+        $monthEnd = Carbon::now('Asia/Manila')->endOfMonth();
+
+        $decidedThisMonth = SanctionEndorsement::query()
             ->where('offense_level', '>=', 3)
+            ->whereNotNull('vpaf_reviewed_at')
+            ->whereIn('status', [
+                SanctionEndorsement::STATUS_APPROVED,
+                SanctionEndorsement::STATUS_REJECTED,
+            ])
+            ->whereBetween('closed_at', [$monthStart, $monthEnd])
+            ->get(['status', 'created_at', 'closed_at', 'gsu_reviewed_at']);
+
+        $approvedThisMonth = $decidedThisMonth
+            ->where('status', SanctionEndorsement::STATUS_APPROVED)
+            ->count();
+        $rejectedThisMonth = $decidedThisMonth
+            ->where('status', SanctionEndorsement::STATUS_REJECTED)
+            ->count();
+
+        $avgDays = null;
+        $durations = [];
+        foreach ($decidedThisMonth as $row) {
+            $start = $row->gsu_reviewed_at ?? $row->created_at;
+            $end = $row->closed_at;
+            if ($start && $end) {
+                $durations[] = max(0, $start->diffInSeconds($end) / 86400);
+            }
+        }
+        if ($durations !== []) {
+            $avgDays = round(array_sum($durations) / count($durations), 1);
+        }
+
+        $decidedTotal = SanctionEndorsement::query()
+            ->where('offense_level', '>=', 3)
+            ->whereNotNull('vpaf_reviewed_at')
             ->whereIn('status', [
                 SanctionEndorsement::STATUS_APPROVED,
                 SanctionEndorsement::STATUS_REJECTED,
@@ -56,7 +76,10 @@ class DashboardController extends Controller
         return view('vpaf.dashboard', [
             'pending' => $pending,
             'pendingCount' => $pending->count(),
-            'decidedCount' => $decided,
+            'decidedCount' => $decidedTotal,
+            'approvedThisMonth' => $approvedThisMonth,
+            'rejectedThisMonth' => $rejectedThisMonth,
+            'avgDaysToDecide' => $avgDays,
         ]);
     }
 }

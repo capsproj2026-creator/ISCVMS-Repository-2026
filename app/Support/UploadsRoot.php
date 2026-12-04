@@ -107,6 +107,9 @@ class UploadsRoot
             self::privatePath().DIRECTORY_SEPARATOR.'uploads'.DIRECTORY_SEPARATOR.'documents'.DIRECTORY_SEPARATOR.'cr',
             self::privatePath().DIRECTORY_SEPARATOR.'uploads'.DIRECTORY_SEPARATOR.'documents'.DIRECTORY_SEPARATOR.'id',
             self::privatePath().DIRECTORY_SEPARATOR.'violation-evidence',
+            self::privatePath().DIRECTORY_SEPARATOR.'overnight-proofs',
+            self::privatePath().DIRECTORY_SEPARATOR.'overnight-proof',
+            self::privatePath().DIRECTORY_SEPARATOR.'incident-clips',
             self::publicPath().DIRECTORY_SEPARATOR.'uploads'.DIRECTORY_SEPARATOR.'profile',
         ];
 

@@ -14,9 +14,13 @@ when the tunnel is closed or accepts the connection without sending video.
 from __future__ import annotations
 
 import json
+import shutil
 import socket
+import subprocess
+import tempfile
 import threading
 import time
+from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -30,6 +34,8 @@ TUNNEL_PROBE_SECONDS = 2.0
 FRAME_TTL = 8.0
 HEALTH_TTL = 12.0
 WANTED_TTL = 30.0
+CLIP_SECONDS = 60.0
+CLIP_DIR = Path("/home/iscvms/htdocs/iscvms-uploads/private/incident-clips")
 
 
 # load_token — a function in this file, not a class method.
@@ -74,15 +80,33 @@ class Hub:
         self._seq = 0
         self._health: tuple[bytes, float] | None = None
         self._wanted: dict[str, float] = {}
+        self._recent: dict[str, deque[tuple[float, bytes]]] = {}
 
     # Class: Hub.
     # store_frame — Store frame.
 
     def store_frame(self, path: str, jpeg: bytes) -> None:
         with self._cond:
+            now = time.monotonic()
             self._seq += 1
-            self._frames[path] = (self._seq, jpeg, time.monotonic())
+            self._frames[path] = (self._seq, jpeg, now)
+            recent = self._recent.setdefault(path, deque())
+            if not recent or now - recent[-1][0] >= 0.5:
+                recent.append((now, jpeg))
+            cutoff = now - CLIP_SECONDS
+            while recent and recent[0][0] < cutoff:
+                recent.popleft()
             self._cond.notify_all()
+
+    # Class: Hub.
+    # recent_jpegs — Frames kept for an incident clip.
+
+    def recent_jpegs(self, path: str) -> list[bytes]:
+        with self._lock:
+            recent = self._recent.get(path)
+            if not recent:
+                return []
+            return [jpeg for _stamp, jpeg in recent]
 
     # Class: Hub.
     # store_health — Store health.
@@ -280,6 +304,175 @@ def proxy_tunnel(handler: BaseHTTPRequestHandler, path: str) -> bool:
 # authorized — a function in this file, not a class method.
 # Authorized.
 
+def env_map() -> dict[str, str]:
+    values: dict[str, str] = {}
+    for env_path in ENV_CANDIDATES:
+        if not env_path.is_file():
+            continue
+        for line in env_path.read_text(encoding="utf-8", errors="replace").splitlines():
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            values[key.strip()] = value.strip().strip('"').strip("'")
+        break
+    return values
+
+
+def camera_stream_paths(camera_id: str) -> list[str]:
+    """MJPEG paths that belong to one camera id, including the new Acad 1 camera."""
+    want = (camera_id or "").strip().upper()
+    env = env_map()
+    paths: list[str] = []
+    for index in range(1, 9):
+        cid = env.get(f"AI_CAMERA_{index}_ID", "").upper()
+        if want and cid != want:
+            continue
+        stream = env.get(f"AI_CAMERA_{index}_STREAM_PATH", "")
+        if stream:
+            paths.append(stream if stream.startswith("/") else "/" + stream)
+        if cid:
+            paths.append(f"/{cid}/stream.mjpg")
+            paths.append(f"/{cid}/ai/stream.mjpg")
+        if not want:
+            break
+    if want and want not in {part.strip("/") .split("/")[0].upper() for part in paths}:
+        paths.append(f"/{want}/stream.mjpg")
+        paths.append(f"/{want}/ai/stream.mjpg")
+    if want in {"CAM-1", "CAM-AI-1"}:
+        paths.insert(0, "/stream.mjpg")
+    seen: list[str] = []
+    for path in paths:
+        if path not in seen:
+            seen.append(path)
+    return seen
+
+
+def exchange_tunnel(method: str, path: str, body: bytes = b"", headers: dict[str, str] | None = None, timeout: float = 50.0):
+    """Send one request to the campus AI service through the SSH tunnel."""
+    if not path.startswith("/") or ".." in path:
+        return None
+    sock: socket.socket | None = None
+    try:
+        sock = socket.create_connection(TUNNEL, timeout=3)
+        sock.settimeout(timeout)
+        lines = [
+            f"{method} {path} HTTP/1.1",
+            "Host: 127.0.0.1",
+            "Connection: close",
+            "Accept: */*",
+        ]
+        if body:
+            lines.append("Content-Type: application/json")
+            lines.append(f"Content-Length: {len(body)}")
+        for name, value in (headers or {}).items():
+            if name.lower() in {"host", "content-length", "connection", "content-type", "accept"}:
+                continue
+            if "\r" in value or "\n" in value:
+                continue
+            lines.append(f"{name}: {value}")
+        sock.sendall(("\r\n".join(lines) + "\r\n\r\n").encode("ascii") + body)
+        buf = b""
+        while b"\r\n\r\n" not in buf:
+            chunk = sock.recv(4096)
+            if not chunk:
+                break
+            buf += chunk
+            if len(buf) > 2_000_000:
+                break
+        if b"\r\n\r\n" not in buf:
+            return None
+        head, rest = buf.split(b"\r\n\r\n", 1)
+        status_line = head.split(b"\r\n", 1)[0].split()
+        status = int(status_line[1]) if len(status_line) >= 2 and status_line[1].isdigit() else 0
+        header_map: dict[str, str] = {}
+        for line in head.split(b"\r\n")[1:]:
+            if b":" not in line:
+                continue
+            name, value = line.decode("latin1", "replace").split(":", 1)
+            header_map[name.strip().lower()] = value.strip()
+        remaining = int(header_map.get("content-length") or "0")
+        while remaining and len(rest) < remaining:
+            chunk = sock.recv(min(65536, remaining - len(rest)))
+            if not chunk:
+                break
+            rest += chunk
+        if remaining:
+            rest = rest[:remaining]
+        return status, header_map.get("content-type", "application/octet-stream"), rest
+    except (OSError, ValueError):
+        return None
+    finally:
+        if sock is not None:
+            try:
+                sock.close()
+            except OSError:
+                pass
+
+
+def write_clip(frames: list[bytes], target: Path) -> bool:
+    """Turn stored JPEG frames into an MP4 the browser can play."""
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None or len(frames) < 1:
+        return False
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="iscvms-clip-") as folder:
+        folder_path = Path(folder)
+        for index, jpeg in enumerate(frames):
+            (folder_path / f"{index:04d}.jpg").write_bytes(jpeg)
+        try:
+            proc = subprocess.run(
+                [
+                    ffmpeg,
+                    "-y",
+                    "-framerate",
+                    "2",
+                    "-i",
+                    str(folder_path / "%04d.jpg"),
+                    "-vf",
+                    "scale=1280:-2",
+                    "-c:v",
+                    "libx264",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-movflags",
+                    "+faststart",
+                    str(target),
+                ],
+                capture_output=True,
+                timeout=90,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+    return proc.returncode == 0 and target.is_file() and target.stat().st_size >= 32
+
+
+def save_clip_from_buffer(camera_id: str, filename: str) -> dict:
+    frames: list[bytes] = []
+    used = ""
+    for path in camera_stream_paths(camera_id):
+        got = HUB.recent_jpegs(path)
+        if len(got) > len(frames):
+            frames = got
+            used = path
+    if not frames:
+        return {"ok": False, "message": "No recent frames to save. The camera needs a live picture from the last minute."}
+    safe = Path(filename).name.strip() or f"clip-{int(time.time())}.mp4"
+    if not safe.lower().endswith(".mp4"):
+        safe += ".mp4"
+    if ".." in safe:
+        return {"ok": False, "message": "Invalid clip filename."}
+    target = CLIP_DIR / safe
+    if not write_clip(frames, target):
+        return {"ok": False, "message": "Could not encode the incident clip."}
+    return {
+        "ok": True,
+        "filename": safe,
+        "frames": len(frames),
+        "camera_id": camera_id or used,
+        "path": str(target),
+    }
+
+
 def authorized(handler: BaseHTTPRequestHandler) -> bool:
     if not TOKEN:
         return False
@@ -409,6 +602,26 @@ class Handler(BaseHTTPRequestHandler):
             self._bytes("application/json", body)
             return
 
+        if path.startswith("/incident-clip/"):
+            name = Path(path[len("/incident-clip/"):]).name
+            if not name.lower().endswith(".mp4") or ".." in name:
+                self.send_error(404)
+                return
+            local = CLIP_DIR / name
+            if local.is_file() and local.stat().st_size >= 32:
+                self._bytes("video/mp4", local.read_bytes())
+                return
+            forwarded = exchange_tunnel(
+                "GET",
+                "/incident-clip/" + name,
+                headers={"X-AI-TOKEN": self.headers.get("X-AI-TOKEN") or ""},
+            )
+            if forwarded is None or forwarded[0] != 200 or len(forwarded[2]) < 32:
+                self.send_error(404)
+                return
+            self._bytes("video/mp4", forwarded[2])
+            return
+
         stream_path = stream_path_for(path)
         if stream_path is None:
             self.send_error(404)
@@ -467,6 +680,37 @@ class Handler(BaseHTTPRequestHandler):
                 return
             HUB.store_health(raw)
             self._json(200, {"ok": True})
+            return
+        if path == "/save-clip":
+            raw = b"".join(read_body(self))
+            if len(raw) > 32768:
+                self._json(413, {"ok": False, "message": "Clip request is too large."})
+                return
+            forwarded = exchange_tunnel(
+                "POST",
+                "/save-clip",
+                raw,
+                headers={"X-AI-TOKEN": self.headers.get("X-AI-TOKEN") or ""},
+            )
+            if forwarded is not None and forwarded[0] == 200:
+                try:
+                    parsed = json.loads(forwarded[2].decode("utf-8"))
+                except ValueError:
+                    parsed = None
+                if isinstance(parsed, dict) and parsed.get("ok"):
+                    self._bytes("application/json", forwarded[2])
+                    return
+            try:
+                payload = json.loads(raw.decode("utf-8") or "{}")
+            except ValueError:
+                payload = {}
+            if not isinstance(payload, dict):
+                payload = {}
+            result = save_clip_from_buffer(
+                str(payload.get("camera_id") or ""),
+                str(payload.get("filename") or ""),
+            )
+            self._json(200 if result.get("ok") else 422, result)
             return
         if path != "/push":
             self.send_error(404)

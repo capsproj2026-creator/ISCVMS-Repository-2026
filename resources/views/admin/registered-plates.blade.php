@@ -87,5 +87,10 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
                 </tbody>
             </table>
         </div>
+        @if ($plates instanceof \Illuminate\Contracts\Pagination\Paginator && $plates->hasPages())
+            <div class="border-t border-gray-100 px-4 py-3">
+                {{ $plates->links() }}
+            </div>
+        @endif
     </div>
 @endsection

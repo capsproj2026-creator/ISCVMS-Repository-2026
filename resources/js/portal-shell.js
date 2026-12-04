@@ -103,6 +103,10 @@ function initPortalShell() {
     }
 
     const sidebar = document.getElementById('portal-sidebar');
+    const navScroller =
+        sidebar?.querySelector('.portal-sidebar-nav-scroll') ||
+        document.getElementById('portal-sidebar-nav') ||
+        sidebar;
     const overlay = document.getElementById('portal-overlay');
     const menuBtn = document.getElementById('portal-menu-btn');
     const menuIconOpen = document.getElementById('portal-menu-icon-open');
@@ -113,26 +117,47 @@ function initPortalShell() {
 
 
     const saveSidebarScroll = () => {
-        if (!sidebar) return;
+        if (!navScroller) return;
         try {
-            sessionStorage.setItem(SIDEBAR_SCROLL_KEY, String(sidebar.scrollTop));
+            sessionStorage.setItem(SIDEBAR_SCROLL_KEY, String(navScroller.scrollTop));
         } catch (e) {
             // ignore
         }
+    };
+
+
+    const scrollActiveNavIntoView = () => {
+        if (!navScroller) return;
+        const active =
+            navScroller.querySelector('[aria-current="page"]') ||
+            navScroller.querySelector('.portal-nav-item--active');
+        if (!active || typeof active.scrollIntoView !== 'function') return;
+        active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     };
 
 
     const restoreSidebarScroll = () => {
-        if (!sidebar) return;
+        if (!navScroller) return;
         try {
-            const y = parseInt(sessionStorage.getItem(SIDEBAR_SCROLL_KEY) || '0', 10);
+            const raw = sessionStorage.getItem(SIDEBAR_SCROLL_KEY);
+            const y = parseInt(raw || '0', 10);
             if (Number.isFinite(y) && y > 0) {
-                sidebar.scrollTop = y;
+                navScroller.scrollTop = y;
+            } else {
+                scrollActiveNavIntoView();
             }
         } catch (e) {
-            // ignore
+            scrollActiveNavIntoView();
         }
     };
+
+    navScroller?.addEventListener(
+        'scroll',
+        () => {
+            saveSidebarScroll();
+        },
+        { passive: true }
+    );
 
     let sidebarOpen = false;
 
@@ -182,6 +207,8 @@ function initPortalShell() {
     };
 
     setSidebarOpen(sidebarOpen, { restoreScroll: sidebarOpen });
+    // Keep the current page's nav item in view after full page loads.
+    requestAnimationFrame(() => restoreSidebarScroll());
 
     menuBtn?.addEventListener('click', () => {
         const next = !sidebarOpen;
@@ -192,6 +219,7 @@ function initPortalShell() {
 
     sidebar?.querySelectorAll('a[href]').forEach((link) => {
         link.addEventListener('click', () => {
+            saveSidebarScroll();
             if (link.getAttribute('aria-current') === 'page') {
                 return;
             }

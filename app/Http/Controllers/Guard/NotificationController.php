@@ -104,7 +104,7 @@ class NotificationController extends Controller
             ->count();
 
         return view('guard.notifications', [
-            'notifications' => $query->paginate(25)->withQueryString(),
+            'notifications' => $query->paginate(10)->withQueryString(),
             'search' => $search ?? '',
             'typeFilter' => $type ?? 'all',
             'statusFilter' => $status ?? 'all',

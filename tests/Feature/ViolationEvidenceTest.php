@@ -95,7 +95,7 @@ class ViolationEvidenceTest extends TestCase
      */
     public function test_guard_can_upload_violation_with_photo_evidence(): void
     {
-        $guard = $this->seedUserOrSkip('guard@my.cspc.edu.ph');
+        $guard = $this->seedUserOrSkip('guard@cspc.edu.ph');
         if (! $guard->hasVerifiedEmail()) {
             $guard->update(['email_verified_at' => now()]);
         }
@@ -239,7 +239,7 @@ class ViolationEvidenceTest extends TestCase
      */
     public function test_portal_pages_include_evidence_viewer_markup(): void
     {
-        $admin = $this->seedUserOrSkip('admin@my.cspc.edu.ph');
+        $admin = $this->seedUserOrSkip('admin@cspc.edu.ph');
 
         $this->actingAs($admin)
             ->get(route('admin.violations'))
@@ -258,7 +258,7 @@ class ViolationEvidenceTest extends TestCase
      */
     public function test_shell_includes_single_sidebar_toggle_and_evidence_modal(): void
     {
-        $admin = $this->seedUserOrSkip('admin@my.cspc.edu.ph');
+        $admin = $this->seedUserOrSkip('admin@cspc.edu.ph');
 
         $html = $this->actingAs($admin)
             ->get(route('admin.dashboard'))

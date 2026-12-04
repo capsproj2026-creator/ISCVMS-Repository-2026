@@ -220,7 +220,13 @@ Open the user and remove the card, or revoke the approval. The next tap is denie
 
 ## 6. VPAF
 
-VPAF accounts review endorsements. Sign in, open **Endorsements**, and approve or decline each item. The decision is stored on that record and the requester is notified.
+VPAF accounts review 3rd-offense endorsements from the GSU.
+
+1. Sign in and open **Endorsements** (or a case from the **Dashboard**).
+2. Open the case to see the person’s details, **all previous violations**, and **photo evidence**.
+3. **Approve** (revokes parking privileges) or **Reject** (citation stays; no revocation). A note is required.
+4. Use **Decision History** to search past decisions, filter by date/status, **export CSV**, or **reopen** a case back to pending.
+5. A daily digest notification is sent when cases are still waiting.
 
 ---
 

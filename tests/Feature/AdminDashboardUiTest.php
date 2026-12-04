@@ -28,7 +28,7 @@ class AdminDashboardUiTest extends TestCase
         parent::setUp();
 
         try {
-            $this->admin = User::query()->where('email', 'admin@my.cspc.edu.ph')->first();
+            $this->admin = User::query()->where('email', 'admin@cspc.edu.ph')->first();
         } catch (\Throwable $e) {
             $this->markTestSkipped('MongoDB unavailable: '.$e->getMessage());
         }

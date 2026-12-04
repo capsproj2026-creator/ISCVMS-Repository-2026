@@ -33,3 +33,6 @@ Schedule::command('sync:run')->everyTwoMinutes()->withoutOverlapping();
 // account registered while offline/SMTP was unreachable). Cheap no-op when
 // there is nothing pending.
 Schedule::command('email:retry-verification')->everyFiveMinutes()->withoutOverlapping();
+
+// Daily reminder when 3rd-offense cases are waiting on the VPAF queue.
+Schedule::command('vpaf:pending-digest')->dailyAt('08:00')->timezone('Asia/Manila')->withoutOverlapping();

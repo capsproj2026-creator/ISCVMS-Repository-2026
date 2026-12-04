@@ -51,6 +51,13 @@ class NavigationService
 
     public const ROLE_VPAF = 6;
 
+    /** Maximum staff accounts that can be created per role. */
+    public const MAX_ADMIN_ACCOUNTS = 3;
+
+    public const MAX_GUARD_ACCOUNTS = 5;
+
+    public const MAX_VPAF_ACCOUNTS = 1;
+
     /**
      * Class: App\Services\NavigationService.
      *
@@ -64,31 +71,31 @@ class NavigationService
         $role = strtolower($roleName ?? 'user');
 
         $routes = [
+            // Admin — accounts → enforcement → monitoring → ops → reports/settings
             ['label' => 'Dashboard', 'route' => 'admin.dashboard', 'icon' => 'layout-dashboard', 'access' => ['admin']],
-            ['label' => 'Dashboard', 'route' => 'guard.dashboard', 'icon' => 'layout-dashboard', 'access' => ['guard']],
-            ['label' => 'Dashboard', 'route' => 'user.dashboard', 'icon' => 'layout-dashboard', 'access' => ['student', 'staff']],
-            ['label' => 'Policy', 'route' => 'user.policy', 'icon' => 'book-open', 'access' => ['student', 'staff']],
-
-            ['label' => 'Registrations', 'route' => 'admin.registrations', 'icon' => 'user-plus', 'access' => ['admin']],
             ['label' => 'Notifications', 'route' => 'admin.notifications', 'icon' => 'bell', 'access' => ['admin']],
-            ['label' => 'Incident Clips', 'route' => 'admin.clips', 'icon' => 'camera', 'access' => ['admin']],
-            ['label' => 'RFID Assignment', 'route' => 'admin.rfid', 'icon' => 'hash', 'access' => ['admin']],
+            ['label' => 'Registrations', 'route' => 'admin.registrations', 'icon' => 'user-plus', 'access' => ['admin']],
             ['label' => 'User Management', 'route' => 'admin.users', 'icon' => 'users', 'access' => ['admin']],
+            ['label' => 'RFID Assignment', 'route' => 'admin.rfid', 'icon' => 'hash', 'access' => ['admin']],
             ['label' => 'Registered Plates', 'route' => 'admin.plates', 'icon' => 'car', 'access' => ['admin']],
             ['label' => 'Registered Visitors', 'route' => 'admin.visitors.active', 'icon' => 'user-round-check', 'access' => ['admin']],
             ['label' => 'Visitor History', 'route' => 'admin.visitors.history', 'icon' => 'history', 'access' => ['admin']],
             ['label' => 'Violations', 'route' => 'admin.violations', 'icon' => 'triangle-alert', 'access' => ['admin']],
             ['label' => 'Offense Endorsements', 'route' => 'admin.endorsements', 'icon' => 'gavel', 'access' => ['admin'], 'permission' => 'clear_penalties'],
-            ['label' => 'Overnight Parking', 'route' => 'admin.overnight-parking', 'icon' => 'moon', 'access' => ['admin'], 'permission' => 'manage_parking'],
-            ['label' => 'Stalled Vehicles', 'route' => 'admin.stalled-vehicles', 'icon' => 'wrench', 'access' => ['admin']],
             ['label' => 'Access Logs', 'route' => 'admin.access-logs', 'icon' => 'file-text', 'access' => ['admin']],
             ['label' => 'Parking', 'route' => 'admin.parking', 'icon' => 'parking-square', 'access' => ['admin']],
             ['label' => 'Live Cameras', 'route' => 'admin.live-cameras', 'icon' => 'camera', 'access' => ['admin']],
+            ['label' => 'Incident Clips', 'route' => 'admin.clips', 'icon' => 'camera', 'access' => ['admin']],
+            ['label' => 'Overnight Parking', 'route' => 'admin.overnight-parking', 'icon' => 'moon', 'access' => ['admin'], 'permission' => 'manage_parking'],
+            ['label' => 'Stalled Vehicles', 'route' => 'admin.stalled-vehicles', 'icon' => 'wrench', 'access' => ['admin']],
             ['label' => 'Reports', 'route' => 'admin.reports', 'icon' => 'bar-chart-3', 'access' => ['admin']],
             ['label' => 'Settings', 'route' => 'admin.settings', 'icon' => 'settings', 'access' => ['admin']],
 
+            // Guard — live gate → visitors → citations → parking/cameras → field ops
+            ['label' => 'Dashboard', 'route' => 'guard.dashboard', 'icon' => 'layout-dashboard', 'access' => ['guard']],
             ['label' => 'Live Gate Monitor', 'route' => 'guard.gate', 'icon' => 'activity', 'access' => ['guard']],
             ['label' => 'User Monitor', 'route' => 'guard.monitor', 'icon' => 'users', 'access' => ['guard']],
+            ['label' => 'Plate Lookup', 'route' => 'guard.plate-lookup', 'icon' => 'search', 'access' => ['guard']],
             ['label' => 'Register Visitor', 'route' => 'guard.visitors.register', 'icon' => 'clipboard-plus', 'access' => ['guard']],
             ['label' => 'Visitors', 'route' => 'guard.visitors.active', 'icon' => 'user-round-check', 'access' => ['guard']],
             ['label' => 'Visitor History', 'route' => 'guard.visitors.history', 'icon' => 'history', 'access' => ['guard']],
@@ -96,20 +103,24 @@ class NavigationService
             ['label' => 'Access Logs', 'route' => 'guard.access-logs', 'icon' => 'file-text', 'access' => ['guard']],
             ['label' => 'Parking', 'route' => 'guard.parking', 'icon' => 'parking-square', 'access' => ['guard']],
             ['label' => 'AI Parking Monitor', 'route' => 'guard.ai-parking', 'icon' => 'scan', 'access' => ['guard']],
-            ['label' => 'Plate Lookup', 'route' => 'guard.plate-lookup', 'icon' => 'search', 'access' => ['guard']],
             ['label' => 'Live Cameras', 'route' => 'guard.live-cameras', 'icon' => 'camera', 'access' => ['guard']],
-            ['label' => 'Stalled Vehicles', 'route' => 'guard.stalled-vehicles', 'icon' => 'wrench', 'access' => ['guard']],
-            ['label' => 'Overnight Check', 'route' => 'guard.overnight-check', 'icon' => 'moon', 'access' => ['guard']],
             ['label' => 'Incident Clips', 'route' => 'guard.clips', 'icon' => 'camera', 'access' => ['guard']],
+            ['label' => 'Overnight Check', 'route' => 'guard.overnight-check', 'icon' => 'moon', 'access' => ['guard']],
+            ['label' => 'Stalled Vehicles', 'route' => 'guard.stalled-vehicles', 'icon' => 'wrench', 'access' => ['guard']],
 
+            // Student / Staff — daily use first, policy last
+            ['label' => 'Dashboard', 'route' => 'user.dashboard', 'icon' => 'layout-dashboard', 'access' => ['student', 'staff']],
             ['label' => 'Notifications', 'route' => 'user.notifications', 'icon' => 'bell', 'access' => ['student', 'staff']],
-            ['label' => 'My Violations', 'route' => 'user.violations', 'icon' => 'triangle-alert', 'access' => ['student', 'staff']],
-            ['label' => 'Entry/Exit History', 'route' => 'user.entry-exit', 'icon' => 'history', 'access' => ['student', 'staff']],
             ['label' => 'Parking', 'route' => 'user.parking', 'icon' => 'parking-square', 'access' => ['student', 'staff']],
             ['label' => 'Overnight Parking', 'route' => 'user.overnight-parking', 'icon' => 'moon', 'access' => ['staff']],
+            ['label' => 'My Violations', 'route' => 'user.violations', 'icon' => 'triangle-alert', 'access' => ['student', 'staff']],
+            ['label' => 'Entry/Exit History', 'route' => 'user.entry-exit', 'icon' => 'history', 'access' => ['student', 'staff']],
+            ['label' => 'Policy', 'route' => 'user.policy', 'icon' => 'book-open', 'access' => ['student', 'staff']],
 
+            // VPAF — queue first, history, then alerts
             ['label' => 'Dashboard', 'route' => 'vpaf.dashboard', 'icon' => 'layout-dashboard', 'access' => ['vpaf']],
             ['label' => 'Endorsements', 'route' => 'vpaf.endorsements', 'icon' => 'file-text', 'access' => ['vpaf']],
+            ['label' => 'Decision History', 'route' => 'vpaf.endorsements.history', 'icon' => 'archive', 'access' => ['vpaf']],
             ['label' => 'Notifications', 'route' => 'vpaf.notifications', 'icon' => 'bell', 'access' => ['vpaf']],
         ];
 

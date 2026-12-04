@@ -68,9 +68,19 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
         ];
     @endphp
 
+    @php
+        $filterQuery = array_filter([
+            'search' => $search !== '' ? $search : null,
+            'role' => $roleFilter !== 'All' ? $roleFilter : null,
+            'review' => $reviewFilter !== 'All' ? $reviewFilter : null,
+            'sort' => $sort !== 'id' ? $sort : null,
+            'direction' => $direction !== 'desc' ? $direction : null,
+        ]);
+    @endphp
+
     <div class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         @foreach ($statusCards as $statusKey => $card)
-            <a href="{{ route('admin.registrations', ['status' => $statusKey]) }}"
+            <a href="{{ route('admin.registrations', array_merge(['status' => $statusKey], $filterQuery)) }}"
                @class([
                    'flex items-center justify-between rounded-xl border bg-white p-5 shadow-sm transition hover:border-gray-300',
                    $card['active'] => $statusFilter === $statusKey,
@@ -87,17 +97,48 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
         @endforeach
     </div>
 
-    <div class="mb-5">
-        <div class="relative">
-            <i data-lucide="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"></i>
-            <input
-                id="reg-search"
-                type="search"
-                placeholder="Search by name, email, ID, or plate..."
-                class="w-full rounded-xl border border-gray-200 bg-white py-3 pl-11 pr-4 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-            >
+    <form method="GET" action="{{ route('admin.registrations') }}" class="mb-5 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+        <input type="hidden" name="status" value="{{ $statusFilter }}">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+            <div class="relative lg:col-span-2">
+                <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"></i>
+                <input type="text" name="search" value="{{ $search }}" placeholder="Search name, ID, plate, email..."
+                    class="w-full rounded-lg border border-gray-200 py-2.5 pl-10 pr-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+            </div>
+            <select name="role" class="rounded-lg border border-gray-200 px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                @foreach (['All', 'Student', 'Staff'] as $role)
+                    <option value="{{ $role }}" @selected($roleFilter === $role)>
+                        {{ $role === 'All' ? 'All roles' : ($role === 'Staff' ? \App\Models\User::STAFF_DISPLAY_LABEL : $role) }}
+                    </option>
+                @endforeach
+            </select>
+            <select name="review" class="rounded-lg border border-gray-200 px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                <option value="All" @selected($reviewFilter === 'All')>All reviews</option>
+                <option value="ready" @selected($reviewFilter === 'ready')>Ready to approve</option>
+                <option value="awaiting_email" @selected($reviewFilter === 'awaiting_email')>Awaiting email</option>
+                <option value="incomplete" @selected($reviewFilter === 'incomplete')>Incomplete signup</option>
+                <option value="resubmitted" @selected($reviewFilter === 'resubmitted')>Resubmitted</option>
+                <option value="needs_correction" @selected($reviewFilter === 'needs_correction')>Needs correction</option>
+            </select>
+            <select name="sort" class="rounded-lg border border-gray-200 px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                <option value="fullname" @selected($sort === 'fullname')>Sort: Name</option>
+                <option value="id_number" @selected($sort === 'id_number')>Sort: ID</option>
+                <option value="id" @selected($sort === 'id')>Sort: Registered</option>
+                <option value="status" @selected($sort === 'status')>Sort: Status</option>
+            </select>
+            <div class="flex gap-2">
+                <select name="direction" class="flex-1 rounded-lg border border-gray-200 px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                    <option value="asc" @selected($direction === 'asc')>Asc</option>
+                    <option value="desc" @selected($direction === 'desc')>Desc</option>
+                </select>
+                <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-gray-800">
+                    <i data-lucide="filter" class="h-3.5 w-3.5"></i>
+                    Apply
+                </button>
+            </div>
         </div>
-    </div>
+        <p class="mt-3 text-xs text-gray-400">Showing <span class="font-medium text-gray-600">{{ $requests->total() }}</span> match(es)</p>
+    </form>
 
     <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
         <div class="border-b border-gray-100 px-5 py-4 sm:px-6">
@@ -133,19 +174,11 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
                                 $email = '—';
                             }
                             $idNumber = $row->id_number ?: '—';
-                            $plate = $row->plate_number ?: '';
                             $registeredAt = $row->created_at ? ph_datetime($row->created_at, 'M j, Y g:i A') : '—';
                             $registeredDate = $row->created_at ? ph_date($row->created_at, 'M j, Y') : '—';
                             $registeredTime = $row->created_at ? ph_time($row->created_at, 'g:i A') : '';
-                            $searchBlob = strtolower(trim(implode(' ', [
-                                $row->fullname,
-                                $email,
-                                $idNumber,
-                                $plate,
-                                $roleLabel,
-                            ])));
                         @endphp
-                        <tr class="reg-row align-middle hover:bg-gray-50/60" data-search="{{ e($searchBlob) }}">
+                        <tr class="align-middle hover:bg-gray-50/60">
                             <td class="px-4 py-3 sm:px-5">
                                 <div class="flex min-w-0 items-center gap-3 overflow-hidden">
                                     <x-portal.avatar :user="$row" size="sm" class="shrink-0 !ring-0" />
@@ -255,17 +288,22 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
                     @empty
                         <tr>
                             <td colspan="7" class="px-6 py-12 text-center text-sm text-gray-500">
-                                No {{ strtolower($statusCards[$statusFilter]['label'] ?? $statusFilter) }} registrations found.
+                                @if ($search !== '')
+                                    No registrations match your search.
+                                @else
+                                    No {{ strtolower($statusCards[$statusFilter]['label'] ?? $statusFilter) }} registrations found.
+                                @endif
                             </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
-
-            <div id="reg-empty-search" class="hidden px-6 py-12 text-center text-sm text-gray-500">
-                No registrations match your search.
-            </div>
         </div>
+        @if ($requests->hasPages())
+            <div class="border-t border-gray-100 px-5 py-4 sm:px-6">
+                {{ $requests->links() }}
+            </div>
+        @endif
     </div>
 
     <div id="decline-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="decline-modal-title">
@@ -366,22 +404,6 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', () => {
-        const searchInput = document.getElementById('reg-search');
-        const rows = Array.from(document.querySelectorAll('.reg-row'));
-        const emptySearch = document.getElementById('reg-empty-search');
-
-        const applySearch = () => {
-            const q = (searchInput?.value || '').trim().toLowerCase();
-            let visible = 0;
-            rows.forEach((row) => {
-                const show = !q || (row.dataset.search || '').includes(q);
-                row.classList.toggle('hidden', !show);
-                if (show) visible += 1;
-            });
-            emptySearch?.classList.toggle('hidden', visible > 0 || rows.length === 0);
-        };
-        searchInput?.addEventListener('input', applySearch);
-
         const modal = document.getElementById('decline-modal');
         const form = document.getElementById('decline-form');
         const subtitle = document.getElementById('decline-modal-subtitle');

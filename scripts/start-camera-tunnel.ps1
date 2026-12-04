@@ -1,7 +1,6 @@
-# FILE MAP — where this file lives and which classes it connects to
+﻿# FILE MAP - where this file lives and which classes it connects to
 # Location : scripts/start-camera-tunnel.ps1
 # Type: script outside the website (run in a terminal, not in the browser).
-# The web app lives in app/ and routes/. Camera and RFID hardware live in hardware/.
 #Requires -Version 5.1
 # Opens the SSH tunnel the public site uses for live video.
 # A dead SSH session can keep port 18090 on the server, which blocks this command.
@@ -24,71 +23,59 @@ function Read-EnvValue([string]$Name, [string]$Default) {
     return $Default
 }
 
+function Invoke-SshRemote([string]$RemoteCommand) {
+    # Do not let ssh stderr become a terminating error under $ErrorActionPreference=Stop.
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $out = & ssh -i $Key -o BatchMode=yes -o ConnectTimeout=12 $Vps $RemoteCommand 2>&1
+        $code = $LASTEXITCODE
+        $text = ($out | ForEach-Object { "$_" }) -join "`n"
+        return @{ Code = $code; Text = $text.Trim() }
+    } finally {
+        $ErrorActionPreference = $prev
+    }
+}
+
 if (-not (Test-Path -LiteralPath $Key)) {
     Write-Host "SSH key not found: $Key" -ForegroundColor Red
     exit 1
 }
 
 $LocalPort = Read-EnvValue "AI_STREAM_PORT" "8091"
-$sshArgs = @(
-    "-i", $Key,
-    "-o", "BatchMode=yes",
-    "-o", "ConnectTimeout=12",
-    $Vps
-)
 
+# Bash-only probe (no Python heredoc). Avoids Windows CRLF breaking remote stdin scripts.
+# Prints: up | busy | stale | closed | error
 $probe = @'
-python3 - <<'PY'
-import socket
-import subprocess
-
-def listener_has_client() -> bool:
-    try:
-        rows = subprocess.check_output(["ss", "-tnp"], text=True, errors="replace")
-        listen = subprocess.check_output(["ss", "-ltnp"], text=True, errors="replace")
-    except (OSError, subprocess.CalledProcessError):
-        return True
-    pid = ""
-    for row in listen.splitlines():
-        if ":18090" in row and "pid=" in row:
-            pid = row.split("pid=", 1)[1].split(",", 1)[0]
-            break
-    if not pid:
-        return False
-    for row in rows.splitlines():
-        if f"pid={pid}," in row and ":22" in row and row.startswith("ESTAB"):
-            return True
-    return False
-
-try:
-    sock = socket.create_connection(("127.0.0.1", 18090), timeout=2)
-except OSError:
-    print("closed")
-    raise SystemExit
-sock.settimeout(2)
-try:
-    sock.sendall(b"GET /health HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n")
-    data = b""
-    while b"\r\n" not in data and len(data) < 200:
-        chunk = sock.recv(64)
-        if not chunk:
-            break
-        data += chunk
-except OSError:
-    data = b""
-finally:
-    sock.close()
-line = data.split(b"\r\n", 1)[0]
-if line.startswith(b"HTTP/") and b" 200" in line:
-    print("up")
-elif listener_has_client():
-    print("busy")
-else:
-    print("stale")
-PY
+set +e
+if ! ss -ltn 2>/dev/null | grep -q ":18090"; then
+  echo closed
+  exit 0
+fi
+code=$(curl -s -m 2 -o /dev/null -w "%{http_code}" http://127.0.0.1:18090/health 2>/dev/null || true)
+if [ "$code" = "200" ]; then
+  echo up
+  exit 0
+fi
+# Listener exists but no healthy /health: treat as stale (safe to free) unless
+# an ESTAB ssh client still holds it - then busy.
+if ss -tn 2>/dev/null | grep -q ":18090"; then
+  echo busy
+  exit 0
+fi
+echo stale
 '@
+$probe = $probe -replace "`r`n", "`n" -replace "`r", "`n"
 
-$state = (& ssh @sshArgs $probe 2>&1 | Out-String).Trim()
+$probeResult = Invoke-SshRemote -RemoteCommand $probe
+$state = ($probeResult.Text -split "`n" | Where-Object { $_ -match '^(up|busy|stale|closed)$' } | Select-Object -Last 1)
+if (-not $state) {
+    # Fallback: if probe output is messy, try opening the tunnel anyway after a soft free attempt
+    Write-Host "Could not parse tunnel probe on the server. Raw output:" -ForegroundColor Yellow
+    Write-Host $probeResult.Text
+    $state = "closed"
+}
+
 if ($state -eq "up" -or $state -eq "busy") {
     Write-Host "The camera tunnel is already running. Leave the existing window open." -ForegroundColor Green
     exit 0
@@ -96,19 +83,9 @@ if ($state -eq "up" -or $state -eq "busy") {
 
 if ($state -eq "stale") {
     Write-Host "Port 18090 is held by a tunnel that is not sending video. Releasing it." -ForegroundColor Yellow
-    $release = @'
-pid=$(ss -ltnp "sport = :18090" | sed -n "s/.*pid=\([0-9]*\).*/\1/p" | head -n 1)
-if [ -n "$pid" ]; then kill "$pid"; sleep 1; fi
-'@
-    & ssh @sshArgs $release
-    if ($LASTEXITCODE -ne 0) {
-        Write-Host "Could not release port 18090 on the server." -ForegroundColor Red
-        exit 1
-    }
-} elseif ($state -ne "closed") {
-    Write-Host "Could not check the tunnel on the server." -ForegroundColor Red
-    Write-Host $state
-    exit 1
+    $release = 'pid=$(ss -ltnp 2>/dev/null | sed -n "s/.*:18090 .*pid=\([0-9]*\).*/\1/p" | head -n 1); if [ -n "$pid" ]; then kill "$pid"; sleep 1; fi; echo done'
+    $release = $release -replace "`r`n", "`n" -replace "`r", "`n"
+    $null = Invoke-SshRemote -RemoteCommand $release
 }
 
 Write-Host "Camera tunnel is running to local port $LocalPort. Leave this window open." -ForegroundColor Cyan

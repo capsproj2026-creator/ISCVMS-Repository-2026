@@ -49,7 +49,7 @@ if TYPE_CHECKING:
     from parking_rules import ParkingIntelligence
 
 OCR_ENABLED = os.getenv("AI_PARKING_OCR_ENABLED", "0") == "1"
-OCR_EVERY_SEC = float(os.getenv("AI_PARKING_OCR_EVERY_SEC", "1.0"))
+OCR_EVERY_SEC = float(os.getenv("AI_PARKING_OCR_EVERY_SEC", "0.4"))
 OCR_MIN_CONF = float(os.getenv("AI_PARKING_OCR_MIN_CONF", "0.26"))
 OCR_UNREADABLE_BELOW = float(os.getenv("AI_PARKING_OCR_UNREADABLE_BELOW", "0.18"))
 OCR_QUEUE_SIZE = int(os.getenv("AI_PARKING_OCR_QUEUE_SIZE", "8"))
@@ -197,9 +197,9 @@ class PlateOCR:
         max_w = max(160, OCR_UPSCALE_MAX_WIDTH)
         if fast:
             # Large upscales dominate CPU time before EasyOCR even runs.
-            factor = min(factor, 2.0)
-            min_w = min(min_w, 200)
-            max_w = min(max_w, 280)
+            factor = min(factor, 2.5)
+            min_w = min(min_w, 280)
+            max_w = min(max_w, 360)
         elif cw < 64:
             factor = max(factor, 10.0)
             min_w = max(min_w, 800)
@@ -285,7 +285,7 @@ class PlateOCR:
 
         if quick or fast:
             # One preprocess only. A second EasyOCR pass doubled the wait per vehicle.
-            return [("clahe", clahe_img)]
+            return [("clahe", PlateOCR._unsharp_mask(clahe_img, 0.85))]
 
         gamma = PlateOCR._gamma_correct(clahe_img, 1.2)
         bright = PlateOCR._gamma_correct(clahe_img, 0.72)  # lift dark/shaded plates

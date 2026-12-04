@@ -153,12 +153,6 @@ class RfidController extends Controller
         $filter = $this->normalizeTab((string) $request->query('tab', self::TAB_ALL));
         $search = trim((string) $request->query('search', ''));
 
-        // Load full eligible list so stats cards can filter instantly in the browser.
-        $users = $this->eligibleQuery()
-            ->with(['department', 'role', 'vehicleType'])
-            ->orderByDesc('id')
-            ->get();
-
         $eligible = $this->eligibleQuery();
         $stats = [
             'total' => (clone $eligible)->count(),
@@ -168,9 +162,24 @@ class RfidController extends Controller
             'denied' => $this->applyCardFilter(clone $eligible, self::TAB_DENIED)->count(),
         ];
 
+        $listQuery = $this->applyCardFilter($this->eligibleQuery(), $filter)
+            ->with(['department', 'role', 'vehicleType'])
+            ->orderByDesc('id');
+
+        if ($search !== '') {
+            $term = \App\Support\SearchHelper::escapeLike($search);
+            $listQuery->where(function ($q) use ($term) {
+                $q->where('fullname', 'like', "%{$term}%")
+                    ->orWhere('id_number', 'like', "%{$term}%")
+                    ->orWhere('plate_number', 'like', "%{$term}%")
+                    ->orWhere('email', 'like', "%{$term}%")
+                    ->orWhere('rfid_uid', 'like', "%{$term}%");
+            });
+        }
+
         return view('admin.rfid-assignment', [
             'currentFilter' => $filter,
-            'users' => $users,
+            'users' => $listQuery->paginate(10)->withQueryString(),
             'search' => $search,
             'stats' => $stats,
             'latestUnregisteredUrl' => route('admin.rfid.latest-unregistered'),

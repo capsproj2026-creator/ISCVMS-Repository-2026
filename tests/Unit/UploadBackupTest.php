@@ -26,6 +26,12 @@ class UploadBackupTest extends TestCase
         $this->assertFileExists($copy);
         $this->assertSame('evidence-bytes', file_get_contents($copy));
 
+        Storage::disk('private')->delete('violation-evidence/sample.jpg');
+
+        $this->assertFileDoesNotExist($live.DIRECTORY_SEPARATOR.'violation-evidence'.DIRECTORY_SEPARATOR.'sample.jpg');
+        $this->assertFileExists($copy);
+        $this->assertSame('evidence-bytes', file_get_contents($copy));
+
         $this->removeTree($live);
         $this->removeTree($backup);
     }
@@ -55,7 +61,12 @@ class UploadBackupTest extends TestCase
                 continue;
             }
             $path = $dir.DIRECTORY_SEPARATOR.$item;
-            is_dir($path) ? $this->removeTree($path) : unlink($path);
+            if (is_dir($path)) {
+                $this->removeTree($path);
+            } else {
+                @chmod($path, 0666);
+                @unlink($path);
+            }
         }
         rmdir($dir);
     }

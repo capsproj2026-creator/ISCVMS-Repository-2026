@@ -48,7 +48,7 @@ class PortalShellNavTest extends TestCase
      */
     public function test_admin_shell_shows_cspc_branding_and_nav_routes(): void
     {
-        $admin = $this->seedUserOrSkip('admin@my.cspc.edu.ph');
+        $admin = $this->seedUserOrSkip('admin@cspc.edu.ph');
 
         $html = $this->actingAs($admin)
             ->get(route('admin.dashboard'))
@@ -88,7 +88,7 @@ class PortalShellNavTest extends TestCase
      */
     public function test_guard_shell_shows_nav_routes(): void
     {
-        $guard = $this->seedUserOrSkip('guard@my.cspc.edu.ph');
+        $guard = $this->seedUserOrSkip('guard@cspc.edu.ph');
 
         $html = $this->actingAs($guard)
             ->get(route('guard.dashboard'))

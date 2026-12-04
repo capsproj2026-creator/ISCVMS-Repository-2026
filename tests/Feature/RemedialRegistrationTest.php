@@ -49,7 +49,7 @@ class RemedialRegistrationTest extends TestCase
         $this->uid = strtoupper(substr(bin2hex(random_bytes(6)), 0, 12));
 
         try {
-            $this->admin = User::query()->where('email', 'admin@my.cspc.edu.ph')->first();
+            $this->admin = User::query()->where('email', 'admin@cspc.edu.ph')->first();
         } catch (\Throwable $e) {
             $this->markTestSkipped('MongoDB unavailable: '.$e->getMessage());
         }

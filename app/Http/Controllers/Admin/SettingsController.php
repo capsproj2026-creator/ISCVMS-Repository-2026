@@ -128,6 +128,12 @@ class SettingsController extends Controller
                 ->orderBy('user_role_id')
                 ->orderBy('name')
                 ->get(),
+            'adminAccountCount' => User::query()->where('user_role_id', NavigationService::ROLE_ADMIN)->count(),
+            'guardAccountCount' => User::query()->where('user_role_id', NavigationService::ROLE_GUARD)->count(),
+            'vpafAccountCount' => User::query()->where('user_role_id', NavigationService::ROLE_VPAF)->count(),
+            'maxAdminAccounts' => NavigationService::MAX_ADMIN_ACCOUNTS,
+            'maxGuardAccounts' => NavigationService::MAX_GUARD_ACCOUNTS,
+            'maxVpafAccounts' => NavigationService::MAX_VPAF_ACCOUNTS,
             'rolePermissionService' => $permissions,
             'healthSnapshot' => $section === 'health' ? app(SystemHealthService::class)->snapshot() : null,
         ]);
@@ -360,6 +366,16 @@ class SettingsController extends Controller
      */
     public function storeAdmin(Request $request): RedirectResponse
     {
+        $adminCount = User::query()
+            ->where('user_role_id', NavigationService::ROLE_ADMIN)
+            ->count();
+
+        if ($adminCount >= NavigationService::MAX_ADMIN_ACCOUNTS) {
+            return back()
+                ->withInput()
+                ->with('error', 'Maximum of '.NavigationService::MAX_ADMIN_ACCOUNTS.' admin accounts reached.');
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'email' => [

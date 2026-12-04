@@ -30,7 +30,7 @@ class AdminOverhaulTest extends TestCase
         parent::setUp();
 
         try {
-            $this->admin = User::query()->where('email', 'admin@my.cspc.edu.ph')->first();
+            $this->admin = User::query()->where('email', 'admin@cspc.edu.ph')->first();
         } catch (\Throwable $e) {
             $this->markTestSkipped('MongoDB unavailable: '.$e->getMessage());
         }
@@ -702,7 +702,7 @@ class AdminOverhaulTest extends TestCase
      */
     public function test_guard_cannot_add_parking_area(): void
     {
-        $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first();
+        $guard = User::query()->where('email', 'guard@cspc.edu.ph')->first();
         if (! $guard) {
             $this->markTestSkipped('Guard user not seeded.');
         }

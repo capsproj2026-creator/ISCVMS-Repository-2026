@@ -19,6 +19,7 @@
 |   App\Models\User  →  app/Models/User.php
 |   App\Services\NavigationService  →  app/Services/NavigationService.php
 |   App\Services\RemedialRfidService  →  app/Services/RemedialRfidService.php
+|   App\Support\SearchHelper  →  app/Support/SearchHelper.php
 | Other files that mention this class (1 of 1):
 |   routes/web.php
 |
@@ -37,6 +38,7 @@ use App\Models\Notification;
 use App\Models\User;
 use App\Services\NavigationService;
 use App\Services\RemedialRfidService;
+use App\Support\SearchHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -63,7 +65,30 @@ class RegistrationController extends Controller
             $status = 'All';
         }
 
+        $search = trim((string) $request->query('search', ''));
+
+        $roleFilter = $request->query('role', 'All');
+        $allowedRoles = ['All', 'Student', 'Staff'];
+        if (! in_array($roleFilter, $allowedRoles, true)) {
+            $roleFilter = 'All';
+        }
+
+        // Status stays on the cards. This filter finds review work that cards do not cover.
+        $reviewFilter = $request->query('review', 'All');
+        $allowedReviews = ['All', 'ready', 'awaiting_email', 'incomplete', 'resubmitted', 'needs_correction'];
+        if (! in_array($reviewFilter, $allowedReviews, true)) {
+            $reviewFilter = 'All';
+        }
+
+        $sort = $request->query('sort', 'id');
+        $allowedSorts = ['fullname', 'id_number', 'id', 'status'];
+        if (! in_array($sort, $allowedSorts, true)) {
+            $sort = 'id';
+        }
+
+        $direction = strtolower((string) $request->query('direction', 'desc')) === 'asc' ? 'asc' : 'desc';
         $ownerRoles = [NavigationService::ROLE_STUDENT, NavigationService::ROLE_STAFF];
+        $temporaryAccount = \App\Services\TemporaryRfidService::ACCOUNT_TEMPORARY;
 
         $pendingCount = User::query()
             ->where('status', User::STATUS_PENDING)
@@ -79,11 +104,13 @@ class RegistrationController extends Controller
             ->count();
 
         $requestsQuery = User::query()->with('role')
-            ->whereIn('user_role_id', [
-                NavigationService::ROLE_STUDENT,
-                NavigationService::ROLE_STAFF,
-            ])
-            ->orderByDesc('id');
+            ->whereIn('user_role_id', $ownerRoles);
+
+        if ($roleFilter === 'Student') {
+            $requestsQuery->where('user_role_id', NavigationService::ROLE_STUDENT);
+        } elseif ($roleFilter === 'Staff') {
+            $requestsQuery->where('user_role_id', NavigationService::ROLE_STAFF);
+        }
 
         if ($status === 'All') {
             $requestsQuery->whereIn('status', $registrationStatuses);
@@ -91,13 +118,54 @@ class RegistrationController extends Controller
             $requestsQuery->where('status', $status);
         }
 
+        if ($reviewFilter === 'ready') {
+            $requestsQuery->where('status', User::STATUS_PENDING)
+                ->whereNotNull('email_verified_at')
+                ->where(function ($q) use ($temporaryAccount) {
+                    $q->whereNull('account_type')
+                        ->orWhere('account_type', '!=', $temporaryAccount);
+                });
+        } elseif ($reviewFilter === 'awaiting_email') {
+            $requestsQuery->where('status', User::STATUS_PENDING)
+                ->whereNull('email_verified_at')
+                ->where(function ($q) use ($temporaryAccount) {
+                    $q->whereNull('account_type')
+                        ->orWhere('account_type', '!=', $temporaryAccount);
+                });
+        } elseif ($reviewFilter === 'incomplete') {
+            $requestsQuery->where('account_type', $temporaryAccount);
+        } elseif ($reviewFilter === 'resubmitted') {
+            $requestsQuery->where('status', User::STATUS_PENDING)
+                ->whereNotNull('resubmitted_at');
+        } elseif ($reviewFilter === 'needs_correction') {
+            $requestsQuery->where('status', User::STATUS_DENIED)
+                ->where('registration_state', User::REGISTRATION_DECLINED_REMEDIAL);
+        }
+
+        if ($search !== '') {
+            $term = SearchHelper::escapeLike($search);
+            $requestsQuery->where(function ($q) use ($term) {
+                $q->where('fullname', 'like', "%{$term}%")
+                    ->orWhere('id_number', 'like', "%{$term}%")
+                    ->orWhere('plate_number', 'like', "%{$term}%")
+                    ->orWhere('email', 'like', "%{$term}%");
+            });
+        }
+
+        $requestsQuery->orderBy($sort, $direction);
+
         return view('admin.registrations', [
             'statusFilter' => $status,
+            'roleFilter' => $roleFilter,
+            'reviewFilter' => $reviewFilter,
+            'sort' => $sort,
+            'direction' => $direction,
+            'search' => $search,
             'allCount' => $pendingCount + $approvedCount + $declinedCount,
             'pendingCount' => $pendingCount,
             'approvedCount' => $approvedCount,
             'declinedCount' => $declinedCount,
-            'requests' => $requestsQuery->paginate(20)->withQueryString(),
+            'requests' => $requestsQuery->paginate(10)->withQueryString(),
         ]);
     }
 

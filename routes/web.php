@@ -380,6 +380,10 @@ Route::prefix('guard')->middleware(['auth', 'verified', 'granted', 'no.cache', '
     Route::post('/violations', [GuardViolationController::class, 'store'])
         ->middleware(['throttle:10,1', 'permission:log_violations'])
         ->name('violations.store');
+    Route::post('/violations/{owner}/endorse-suspension', [GuardViolationController::class, 'endorseSuspension'])
+        ->whereNumber('owner')
+        ->middleware('permission:log_violations')
+        ->name('violations.endorse-suspension');
     Route::get('/parking', [ParkingController::class, 'index'])->name('parking');
     Route::get('/parking/status', [LiveCameraController::class, 'status'])->name('parking.status');
     Route::get('/access-logs', [AccessLogController::class, 'index'])->name('access-logs');
@@ -471,7 +475,21 @@ Route::prefix('user')->middleware(['auth', 'verified', 'portal', 'no.cache', 'ro
 Route::prefix('vpaf')->middleware(['auth', 'verified', 'granted', 'no.cache', 'role:VPAF'])->name('vpaf.')->group(function () {
     Route::get('/', [VpafDashboardController::class, 'index'])->name('dashboard');
     Route::get('/endorsements', [VpafEndorsementController::class, 'index'])->name('endorsements');
-    Route::post('/endorsements/{id}', [VpafEndorsementController::class, 'decide'])->name('endorsements.decide');
+    Route::get('/endorsements/history', [VpafEndorsementController::class, 'history'])->name('endorsements.history');
+    Route::get('/endorsements/export', [VpafEndorsementController::class, 'export'])->name('endorsements.export');
+    Route::get('/endorsements/{id}', [VpafEndorsementController::class, 'show'])
+        ->whereNumber('id')
+        ->name('endorsements.show');
+    Route::post('/endorsements/{id}', [VpafEndorsementController::class, 'decide'])
+        ->whereNumber('id')
+        ->name('endorsements.decide');
+    Route::post('/endorsements/{id}/reopen', [VpafEndorsementController::class, 'reopen'])
+        ->whereNumber('id')
+        ->name('endorsements.reopen');
+    Route::get('/violations/{id}/evidence/{index?}', [VpafEndorsementController::class, 'evidence'])
+        ->whereNumber('id')
+        ->whereNumber('index')
+        ->name('violations.evidence');
     Route::get('/notifications', [AdminNotificationController::class, 'index'])->name('notifications');
     Route::post('/notifications/{action}', [AdminNotificationController::class, 'action'])->name('notifications.action');
 });

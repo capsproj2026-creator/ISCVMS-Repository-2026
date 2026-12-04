@@ -62,7 +62,8 @@ class GoogleAuthTest extends TestCase
 
         $this->get(route('login'))
             ->assertOk()
-            ->assertSee('CSPC Mail', false)
+            ->assertDontSee('CSPC Mail', false)
+            ->assertSee('Sign in with Google', false)
             ->assertSee(route('auth.google'), false);
     }
 

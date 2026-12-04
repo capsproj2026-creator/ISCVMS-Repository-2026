@@ -401,7 +401,7 @@ class RfidGateApiTest extends TestCase
         $hardware = app(\App\Services\GateHardwareService::class);
         $this->assertTrue($hardware->isOnline('GATE-IN-1'));
 
-        $operator = User::query()->where('email', 'guard@my.cspc.edu.ph')->first() ?? $this->owner;
+        $operator = User::query()->where('email', 'guard@cspc.edu.ph')->first() ?? $this->owner;
         $hardware->queueOpen('GATE-IN-1', $operator, 'Ambulance at gate');
 
         $this->withTokenHeader()
@@ -546,7 +546,7 @@ class RfidGateApiTest extends TestCase
         \Illuminate\Support\Facades\Config::set('broadcasting.default', 'null');
         Config::set('services.rfid.shared_boom_gate_id', 'GATE-IN-1');
 
-        $operator = User::query()->where('email', 'guard@my.cspc.edu.ph')->first() ?? $this->owner;
+        $operator = User::query()->where('email', 'guard@cspc.edu.ph')->first() ?? $this->owner;
         $hardware = app(\App\Services\GateHardwareService::class);
 
         $this->expectException(\InvalidArgumentException::class);

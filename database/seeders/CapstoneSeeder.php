@@ -343,7 +343,7 @@ class CapstoneSeeder extends Seeder
             ['id' => 1],
             [
                 'fullname' => 'System Administrator',
-                'email' => 'admin@my.cspc.edu.ph',
+                'email' => 'admin@cspc.edu.ph',
                 'phone_number' => '09000000000',
                 'password' => Hash::make('CSPCcapstone_12'),
                 'user_role_id' => 1,
@@ -385,7 +385,7 @@ class CapstoneSeeder extends Seeder
             ['id' => 2],
             array_merge($defaults, [
                 'fullname' => 'Campus Guard',
-                'email' => 'guard@my.cspc.edu.ph',
+                'email' => 'guard@cspc.edu.ph',
                 'user_role_id' => 2,
                 'id_number' => 'GUARD-001',
                 'status' => 'Granted',

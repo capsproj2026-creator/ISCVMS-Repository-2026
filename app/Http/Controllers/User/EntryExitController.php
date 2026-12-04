@@ -64,7 +64,7 @@ class EntryExitController extends Controller
         }
 
         return view('user.entry-exit', [
-            'logs' => $query->paginate(20)->withQueryString(),
+            'logs' => $query->paginate(10)->withQueryString(),
             'actionFilter' => $action,
             'dateFrom' => $request->query('date_from', ''),
             'dateTo' => $request->query('date_to', ''),

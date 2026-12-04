@@ -57,6 +57,16 @@ class GuardRegistrationController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $guardCount = User::query()
+            ->where('user_role_id', NavigationService::ROLE_GUARD)
+            ->count();
+
+        if ($guardCount >= NavigationService::MAX_GUARD_ACCOUNTS) {
+            return back()
+                ->withInput()
+                ->with('error', 'Maximum of '.NavigationService::MAX_GUARD_ACCOUNTS.' guard accounts reached.');
+        }
+
         // Settings modal posts "name"; the dedicated page posts "fullname".
         if (! $request->filled('fullname') && $request->filled('name')) {
             $request->merge([

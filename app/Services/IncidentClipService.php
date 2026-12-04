@@ -26,6 +26,7 @@ use App\Models\CameraClip;
 use App\Support\UploadBackup;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class IncidentClipService
@@ -131,6 +132,14 @@ class IncidentClipService
             return null;
         }
 
+        // Play reads the private uploads disk. That disk is a different folder
+        // from storage/app whenever ISCVMS_UPLOADS_ROOT is set.
+        if (! $this->publishToPrivateDisk($relative, $localPath)) {
+            $this->failureMessage = 'Clip was created by the AI service but could not be stored on this server.';
+
+            return null;
+        }
+
         UploadBackup::copyInto('private', $relative, $localPath);
 
         return CameraClip::query()->create([
@@ -185,5 +194,29 @@ class IncidentClipService
         }
 
         return true;
+    }
+
+    /**
+     * Class: App\Services\IncidentClipService.
+     *
+     * publishToPrivateDisk — Copy a clip onto the private uploads disk.
+     */
+    private function publishToPrivateDisk(string $relative, string $localPath): bool
+    {
+        $diskPath = Storage::disk('private')->path($relative);
+        $samePlace = strcasecmp(
+            rtrim(str_replace('\\', '/', $diskPath), '/'),
+            rtrim(str_replace('\\', '/', $localPath), '/')
+        ) === 0;
+        if ($samePlace || (is_file($diskPath) && filesize($diskPath) >= 32)) {
+            return true;
+        }
+
+        $dir = dirname($diskPath);
+        if (! is_dir($dir) && ! mkdir($dir, 0755, true) && ! is_dir($dir)) {
+            return false;
+        }
+
+        return copy($localPath, $diskPath) && is_file($diskPath) && filesize($diskPath) >= 32;
     }
 }

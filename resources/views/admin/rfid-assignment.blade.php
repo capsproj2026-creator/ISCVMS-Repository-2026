@@ -59,15 +59,14 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
         @endphp
 
         @foreach ($cards as $key => $card)
-            <button
-                type="button"
-                data-rfid-filter="{{ $key }}"
+            <a
+                href="{{ route('admin.rfid', array_filter(['tab' => $key, 'search' => $search !== '' ? $search : null])) }}"
                 @class([
                     'rfid-filter-card flex w-full items-center justify-between rounded-xl border bg-white p-5 text-left shadow-sm transition hover:border-gray-300',
                     $card['active'] => $activeFilter === $key,
                     'border-gray-200' => $activeFilter !== $key,
                 ])
-                aria-pressed="{{ $activeFilter === $key ? 'true' : 'false' }}"
+                aria-current="{{ $activeFilter === $key ? 'page' : 'false' }}"
             >
                 <div>
                     <p class="text-sm text-gray-500">{{ $card['label'] }}</p>
@@ -76,23 +75,30 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
                 <div class="flex h-11 w-11 items-center justify-center rounded-xl {{ $card['iconBg'] }}">
                     <i data-lucide="{{ $card['icon'] }}" class="h-5 w-5"></i>
                 </div>
-            </button>
+            </a>
         @endforeach
     </div>
 
-    {{-- Instant client-side search --}}
-    <div class="mb-5">
-        <div class="relative">
-            <i data-lucide="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"></i>
-            <input
-                id="rfid-search"
-                type="search"
-                value="{{ $search }}"
-                placeholder="Search by name, user ID, or plate number..."
-                class="w-full rounded-xl border border-gray-200 bg-white py-3 pl-11 pr-4 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-            >
+    <form method="GET" action="{{ route('admin.rfid') }}" class="mb-5 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+        <input type="hidden" name="tab" value="{{ $activeFilter }}">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div class="relative min-w-0 flex-1">
+                <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"></i>
+                <input
+                    type="text"
+                    name="search"
+                    value="{{ $search }}"
+                    placeholder="Search by name, user ID, plate, email, or RFID..."
+                    class="w-full rounded-lg border border-gray-200 py-2.5 pl-10 pr-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                >
+            </div>
+            <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-gray-800">
+                <i data-lucide="filter" class="h-3.5 w-3.5"></i>
+                Apply
+            </button>
         </div>
-    </div>
+        <p class="mt-3 text-xs text-gray-400">Showing <span class="font-medium text-gray-600">{{ $users->total() }}</span> match(es)</p>
+    </form>
 
     {{-- Approved Users list (no tabs) --}}
     <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
@@ -292,12 +298,12 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
                     @endforelse
                 </tbody>
             </table>
-
-            <div id="rfid-empty-filter" class="hidden px-6 py-16 text-center">
-                <p class="font-medium text-gray-700">No users match this filter</p>
-                <p class="mt-1 text-sm text-gray-500">Try another statistics card or clear your search.</p>
-            </div>
         </div>
+        @if ($users->hasPages())
+            <div class="border-t border-gray-100 px-5 py-4 sm:px-6">
+                {{ $users->links() }}
+            </div>
+        @endif
     </div>
 
     {{-- Assign RFID modal --}}
@@ -389,85 +395,6 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', () => {
-        const labels = @json($filterLabels);
-        const activeClasses = {
-            all: ['border-blue-300', 'ring-2', 'ring-blue-100'],
-            pending: ['border-orange-300', 'ring-2', 'ring-orange-100'],
-            assigned: ['border-emerald-300', 'ring-2', 'ring-emerald-100'],
-            locked: ['border-red-300', 'ring-2', 'ring-red-100'],
-            denied: ['border-rose-300', 'ring-2', 'ring-rose-100'],
-        };
-        const inactiveBorder = 'border-gray-200';
-
-        let currentFilter = @json($activeFilter);
-        const searchInput = document.getElementById('rfid-search');
-        const filterLabel = document.getElementById('rfid-filter-label');
-        const emptyState = document.getElementById('rfid-empty-filter');
-        const cards = Array.from(document.querySelectorAll('[data-rfid-filter]'));
-        const rows = Array.from(document.querySelectorAll('.rfid-user-row'));
-
-        const matchesFilter = (row, filter) => {
-            const hasRfid = row.dataset.hasRfid === '1';
-            const locked = row.dataset.locked === '1';
-            const denied = row.dataset.denied === '1';
-            if (filter === 'pending') return !hasRfid;
-            if (filter === 'assigned') return hasRfid;
-            if (filter === 'locked') return locked;
-            if (filter === 'denied') return denied;
-            return true;
-        };
-
-        const applyView = () => {
-            const q = (searchInput?.value || '').trim().toLowerCase();
-            let visible = 0;
-
-            rows.forEach((row) => {
-                const searchOk = !q || (row.dataset.search || '').includes(q);
-                const filterOk = matchesFilter(row, currentFilter);
-                const show = searchOk && filterOk;
-                row.classList.toggle('hidden', !show);
-                if (show) visible += 1;
-            });
-
-            emptyState?.classList.toggle('hidden', visible > 0 || rows.length === 0);
-            if (filterLabel) filterLabel.textContent = labels[currentFilter] || 'All users';
-
-            document.querySelectorAll('[data-rfid-tab-input]').forEach((input) => {
-                input.value = currentFilter;
-            });
-
-            cards.forEach((card) => {
-                const key = card.dataset.rfidFilter;
-                const isActive = key === currentFilter;
-                card.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-                card.classList.remove(inactiveBorder);
-                Object.values(activeClasses).flat().forEach((cls) => card.classList.remove(cls));
-                if (isActive) {
-                    (activeClasses[key] || activeClasses.all).forEach((cls) => card.classList.add(cls));
-                } else {
-                    card.classList.add(inactiveBorder);
-                }
-            });
-
-            try {
-                const url = new URL(window.location.href);
-                url.searchParams.set('tab', currentFilter);
-                if (q) url.searchParams.set('search', searchInput.value.trim());
-                else url.searchParams.delete('search');
-                window.history.replaceState({}, '', url);
-            } catch (e) {}
-        };
-
-        cards.forEach((card) => {
-            card.addEventListener('click', () => {
-                currentFilter = card.dataset.rfidFilter || 'all';
-                applyView();
-            });
-        });
-
-        searchInput?.addEventListener('input', applyView);
-        applyView();
-
         // Assign modal — auto-fill from gate API scans + USB keyboard-wedge readers
         const modal = document.getElementById('assign-rfid-modal');
         const form = document.getElementById('assign-rfid-form');

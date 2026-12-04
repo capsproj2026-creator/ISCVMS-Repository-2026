@@ -27,17 +27,19 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
     <div id="violation-flash" class="mb-4 hidden"></div>
 
     @if ($success)
-        @php($loggedCount = max(1, (int) request()->query('count', 1)))
         <div class="mb-4 flex gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
             <i data-lucide="circle-check" class="mt-0.5 h-4 w-4 shrink-0"></i>
             <span>
+                @php($loggedCount = max(1, (int) request()->query('count', 1)))
                 @if (request()->boolean('unregistered'))
                     {{ $loggedCount }} {{ $loggedCount === 1 ? 'violation' : 'violations' }} logged for an unregistered plate. The owner will be emailed automatically when that plate is registered.
                 @else
                     {{ $loggedCount }} {{ $loggedCount === 1 ? 'violation' : 'violations' }} logged successfully.
                 @endif
-                @if ((int) request()->query('endorsed') >= 2)
-                    <strong>This is a {{ (int) request()->query('endorsed') >= 3 ? '3rd' : '2nd' }} offense and has been endorsed to the GSU for review.</strong>
+                @if ((int) request()->query('endorsed') === 2)
+                    <strong>You endorsed this 2nd-offense suspension to the GSU for approval.</strong>
+                @elseif ((int) request()->query('endorsed') >= 3)
+                    <strong>The 2nd-offense suspension was endorsed to the GSU. This 3rd offense is ready for the GSU to endorse to the VPAF.</strong>
                 @endif
             </span>
         </div>
@@ -47,6 +49,56 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
             <i data-lucide="alert-circle" class="mt-0.5 h-4 w-4 shrink-0"></i>
             <span>Enter a valid plate number.</span>
         </div>
+    @endif
+
+    @if (($readyToEndorse ?? collect())->isNotEmpty())
+        <section class="portal-card mb-6 overflow-hidden">
+            <div class="flex flex-col gap-3 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <div class="min-w-0">
+                    <h3 class="portal-heading text-lg font-semibold">Endorse a 2nd offense</h3>
+                    <p class="portal-muted mt-1 max-w-2xl text-sm leading-relaxed">A new citation stays here. Send it to the GSU only when you choose to. They decide the 6-month suspension.</p>
+                </div>
+                <span class="inline-flex w-fit items-center rounded-full bg-gray-100 px-3 py-1 text-sm font-semibold text-gray-800">{{ $readyToEndorse->count() }} {{ $readyToEndorse->count() === 1 ? 'driver' : 'drivers' }}</span>
+            </div>
+            <div class="border-t border-gray-200">
+                @foreach ($readyToEndorse as $row)
+                    @php($owner = $row['owner'])
+                    @php($initial = strtoupper(substr($owner->displayName(), 0, 1)))
+                    <div class="flex flex-col gap-4 border-b border-gray-100 px-5 py-4 last:border-b-0 sm:flex-row sm:items-center sm:px-6">
+                        <div class="flex min-w-0 flex-1 items-center gap-3">
+                            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gray-100 text-sm font-semibold text-gray-800">{{ $initial }}</div>
+                            <div class="min-w-0">
+                                <p class="truncate text-base font-semibold text-gray-900">{{ $owner->displayName() }}</p>
+                                <p class="mt-0.5 text-sm text-gray-600">
+                                    <span class="font-medium text-gray-800">{{ $owner->plate_number ?: 'No plate' }}</span>
+                                    <span class="text-gray-400"> · </span>
+                                    {{ (int) $row['citations'] }} citations
+                                </p>
+                            </div>
+                        </div>
+                        <div class="sm:shrink-0">
+                            @if ($row['approved'])
+                                <span class="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-700">Suspension approved</span>
+                            @elseif ($row['waiting'])
+                                <span class="inline-flex items-center rounded-full bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-800">Waiting for the GSU</span>
+                            @else
+                                <form method="POST" action="{{ route('guard.violations.endorse-suspension', $owner->id) }}">
+                                    @csrf
+                                    <button type="submit"
+                                            class="portal-btn-gradient inline-flex w-full items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold sm:w-auto"
+                                            data-confirm="Send {{ $owner->displayName() }} to the GSU for a 6-month parking suspension?"
+                                            data-confirm-title="Endorse 2nd offense"
+                                            data-confirm-action="Endorse to GSU"
+                                            data-confirm-tone="success">
+                                        Endorse to GSU
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </section>
     @endif
 
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -64,7 +116,7 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
     <div class="mb-6 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
         <div class="border-b border-gray-100 bg-gray-50 px-6 py-4">
             <h3 class="text-sm font-semibold text-gray-900">GSU Offense Levels</h3>
-            <p class="mt-1 text-xs text-gray-500">A 1st offense is a warning. A 2nd offense is endorsed to the GSU, and a 3rd offense goes from the GSU to the VPAF. A sanction applies only after it is approved.</p>
+            <p class="mt-1 text-xs text-gray-500">A 1st offense is a warning. A guard endorses a 2nd offense to the GSU for a six-month suspension. The GSU endorses a 3rd offense to the VPAF. A sanction applies only after it is approved.</p>
         </div>
         <div class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-3">
             @foreach ([1, 2, 3] as $level)

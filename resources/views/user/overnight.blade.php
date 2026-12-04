@@ -77,5 +77,10 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
                 @endforelse
             </tbody>
         </table>
+        @if ($permits->hasPages())
+            <div class="border-t border-gray-100 px-5 py-4">
+                {{ $permits->links() }}
+            </div>
+        @endif
     </div>
 @endsection

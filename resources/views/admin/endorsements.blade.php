@@ -33,7 +33,7 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
     @endif
     @if (! $endorsementsEnabled)
         <div class="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            New endorsements are turned off. Turn on "Endorse 2nd and 3rd Offenses to the GSU" in Settings to create them again.
+            New endorsements are turned off. Turn on "Offense endorsements" in Settings to create them again.
         </div>
     @endif
 
@@ -41,8 +41,8 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
         <p class="font-semibold text-gray-900">How the offense ladder works</p>
         <ul class="mt-2 space-y-1">
             <li><strong>1st offense:</strong> warning ticket only. No endorsement is created.</li>
-            <li><strong>2nd offense:</strong> Security endorses it to the GSU. If the GSU approves, the parking permit is suspended for six months.</li>
-            <li><strong>3rd offense:</strong> the GSU verifies it and endorses it to the VPAF. When the VPAF approves, record it here and parking privileges are revoked.</li>
+            <li><strong>2nd offense:</strong> a guard endorses the six-month suspension to the GSU. The GSU approves or declines it.</li>
+            <li><strong>3rd offense:</strong> the GSU endorses it to the VPAF. The VPAF approves or declines the revocation.</li>
         </ul>
         <p class="mt-2 text-xs text-gray-500">A suspension or revocation blocks the vehicle at the entry gate. The owner can still sign in and exit campus.</p>
     </div>
@@ -95,7 +95,7 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
                         <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
                             <span class="inline-flex items-center gap-1.5"><i data-lucide="car" class="h-3.5 w-3.5"></i><code class="text-gray-700">{{ $endorsement->plate_number ?: '—' }}</code></span>
                             <span class="inline-flex items-center gap-1.5"><i data-lucide="calendar" class="h-3.5 w-3.5"></i>Endorsed {{ ph_datetime($endorsement->created_at, 'M j, Y g:i A') }}</span>
-                            <span class="inline-flex items-center gap-1.5"><i data-lucide="user" class="h-3.5 w-3.5"></i>By {{ str_starts_with((string) $endorsement->endorsed_by, 'AI-') ? 'AI camera' : (filled($endorsement->endorsed_by) ? 'Security' : 'System') }}</span>
+                            <span class="inline-flex items-center gap-1.5"><i data-lucide="user" class="h-3.5 w-3.5"></i>{{ $isThird ? 'For the GSU to endorse to the VPAF' : ('Endorsed by '.($endorsers[(int) $endorsement->endorsed_by] ?? 'a guard')) }}</span>
                             @if ($owner)
                                 <span class="inline-flex items-center gap-1.5"><i data-lucide="alert-triangle" class="h-3.5 w-3.5"></i>{{ (int) ($owner->strike_count ?? 0) }} citation(s) on record</span>
                             @endif
@@ -131,32 +131,28 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
                     </div>
                 @endif
 
-                @if ($endorsement->isOpen())
+                @if ($endorsement->status === \App\Models\SanctionEndorsement::STATUS_PENDING_GSU)
                     @php
-                        $vpafStage = $endorsement->status === \App\Models\SanctionEndorsement::STATUS_PENDING_VPAF;
-                        $approveValue = $vpafStage ? 'vpaf_approve' : 'approve';
-                        $rejectValue = $vpafStage ? 'vpaf_reject' : 'reject';
-                        $approveLabel = $vpafStage ? 'VPAF approved: revoke privileges' : ($isThird ? 'Verify and endorse to VPAF' : 'Approve 6-month suspension');
-                        $rejectLabel = $vpafStage ? 'VPAF did not approve' : ($isThird ? 'Do not endorse' : 'Do not approve');
+                        $approveLabel = $isThird ? 'Endorse to VPAF' : 'Approve 6-month suspension';
+                        $rejectLabel = $isThird ? 'Do not endorse' : 'Do not approve';
                     @endphp
                     <form method="POST" action="{{ route('admin.endorsements.decide', $endorsement->id) }}" class="mt-4 border-t border-gray-100 pt-4">
                         @csrf
                         <label class="block text-xs font-medium text-gray-700" for="remarks-{{ $endorsement->id }}">Remarks (optional)</label>
                         <input id="remarks-{{ $endorsement->id }}" type="text" name="remarks" maxlength="500"
-                               placeholder="{{ $vpafStage ? 'e.g. VPAF memo reference' : 'Reason for the decision' }}"
+                               placeholder="Reason for the decision"
                                class="mt-1 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-sm">
                         <div class="mt-3 flex flex-col gap-2 sm:flex-row">
-                            <button type="submit" name="decision" value="{{ $approveValue }}"
+                            <button type="submit" name="decision" value="approve"
                                     data-confirm="{{ $approveLabel }}?"
                                     data-confirm-title="Confirm decision"
                                     data-confirm-action="{{ $approveLabel }}"
-                                    data-confirm-tone="{{ $isThird && $vpafStage ? 'danger' : 'success' }}"
-                                    class="inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold text-white"
-                                    style="background-color: {{ $isThird && $vpafStage ? '#dc2626' : '#2563eb' }};">
+                                    data-confirm-tone="success"
+                                    class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
                                 <i data-lucide="check" class="h-4 w-4"></i>
                                 {{ $approveLabel }}
                             </button>
-                            <button type="submit" name="decision" value="{{ $rejectValue }}"
+                            <button type="submit" name="decision" value="reject"
                                     data-confirm="{{ $rejectLabel }}?"
                                     data-confirm-title="Confirm decision"
                                     data-confirm-action="{{ $rejectLabel }}"
@@ -167,6 +163,8 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
                             </button>
                         </div>
                     </form>
+                @elseif ($endorsement->status === \App\Models\SanctionEndorsement::STATUS_PENDING_VPAF)
+                    <p class="mt-4 border-t border-gray-100 pt-4 text-sm text-gray-600">Waiting for the VPAF to approve or decline this revocation.</p>
                 @endif
             </article>
         @empty

@@ -53,13 +53,26 @@ More: `esp32_rfid_gate/README.md`, `arduino/README.md`.
 
 ## 2. CCTV + AI parking (campus PC)
 
-### Daily start
+### Daily start (CCTV → iscvms.com)
 ```powershell
+# One command: AI on AI_STREAM_PORT + SSH tunnel + HTTPS uplink
+.\scripts\start-cctv.ps1
+
+# Full website stack (optional):
 .\scripts\start-system.ps1
-# Optional public feed:
-ssh -i $env:USERPROFILE\.ssh\iscvms_vps -N -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -R 127.0.0.1:18090:127.0.0.1:8091 root@<VPS>
-# or: .\scripts\start-camera-uplink.ps1
+
+# Status:
+.\scripts\status-system.ps1
 ```
+Leave the AI / tunnel / uplink windows open. Do **not** hand-type SSH `-R …:8090` when `AI_STREAM_PORT=8091`.
+
+**Survive reboot** (this Windows user, at logon):
+```powershell
+.\scripts\install-cctv-autostart.ps1
+# Test: Start-ScheduledTask -TaskName 'ISCVMS-CCTV-Autostart'
+# Remove: .\scripts\uninstall-cctv-autostart.ps1
+```
+Sign in on this campus PC after boot (task runs in your session). Log: `storage\logs\cctv-autostart.log`.
 
 ### What to edit
 Project root `.env` — `AI_CAMERA_1/2/3_*`, `AI_STREAM_PORT`, `AI_PARKING_API_TOKEN`, `AI_LARAVEL_API_BASE`.

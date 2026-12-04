@@ -22,12 +22,19 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
         <div class="min-w-0">
             <h3 class="text-lg font-semibold text-gray-900">Admin User Management</h3>
             <p class="mt-1 text-sm text-gray-500">Manage administrators, guards, and VPAF accounts</p>
+            <p class="mt-1 text-xs text-gray-400">
+                Limits: Admin {{ $adminAccountCount }}/{{ $maxAdminAccounts }},
+                Guard {{ $guardAccountCount }}/{{ $maxGuardAccounts }},
+                VPAF {{ $vpafAccountCount }}/{{ $maxVpafAccounts }}
+            </p>
         </div>
         <div class="flex shrink-0 flex-wrap gap-2">
             <button
                 type="button"
                 id="open-create-admin"
-                class="inline-flex items-center justify-center gap-2 rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-black"
+                class="inline-flex items-center justify-center gap-2 rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-black disabled:cursor-not-allowed disabled:opacity-40"
+                @disabled($adminAccountCount >= $maxAdminAccounts)
+                title="{{ $adminAccountCount >= $maxAdminAccounts ? 'Maximum of '.$maxAdminAccounts.' admin accounts reached' : 'Create Admin' }}"
             >
                 <i data-lucide="plus" class="h-4 w-4"></i>
                 Create Admin
@@ -35,7 +42,9 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
             <button
                 type="button"
                 id="open-create-guard"
-                class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-50"
+                class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+                @disabled($guardAccountCount >= $maxGuardAccounts)
+                title="{{ $guardAccountCount >= $maxGuardAccounts ? 'Maximum of '.$maxGuardAccounts.' guard accounts reached' : 'Create Guard' }}"
             >
                 <i data-lucide="plus" class="h-4 w-4"></i>
                 Create Guard
@@ -43,7 +52,9 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
             <button
                 type="button"
                 id="open-create-vpaf"
-                class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-50"
+                class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+                @disabled($vpafAccountCount >= $maxVpafAccounts)
+                title="{{ $vpafAccountCount >= $maxVpafAccounts ? 'Maximum of '.$maxVpafAccounts.' VPAF account reached' : 'Create VPAF' }}"
             >
                 <i data-lucide="plus" class="h-4 w-4"></i>
                 Create VPAF

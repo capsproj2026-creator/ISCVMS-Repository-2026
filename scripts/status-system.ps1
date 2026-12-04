@@ -19,11 +19,12 @@ Write-Host 'ISCVMS System Status' -ForegroundColor Cyan
 Write-Host ("Root: {0}" -f $Root)
 Write-Host ''
 
+$aiPort = Get-IscvmsAiStreamPort
 $ports = @(
     @{ Name = 'LAN front'; Port = 8000; Url = 'http://127.0.0.1:8000/' },
     @{ Name = 'Laravel loopback'; Port = 8001; Url = 'http://127.0.0.1:8001/up' },
     @{ Name = 'Reverb'; Port = 8080; Url = $null },
-    @{ Name = 'AI parking'; Port = 8090; Url = 'http://127.0.0.1:8090/health' }
+    @{ Name = 'AI parking'; Port = $aiPort; Url = "http://127.0.0.1:${aiPort}/health" }
 )
 
 foreach ($p in $ports) {
@@ -35,11 +36,11 @@ foreach ($p in $ports) {
         $http = Test-HttpOk -Url $p.Url
         if ($http.Ok) {
             $state = 'Online'
-            if ($p.Port -eq 8090 -and $http.Body) {
+            if ($p.Name -eq 'AI parking' -and $http.Body) {
                 try {
                     $j = $http.Body | ConvertFrom-Json
                     $cams = @($j.cameras)
-                    $detail = "port 8090 - cameras=$($cams -join ',') - any_online=$($j.any_online)"
+                    $detail = "port $($p.Port) - cameras=$($cams -join ',') - any_online=$($j.any_online)"
                 } catch {
                     $detail = "HTTP $($http.Status)"
                 }
@@ -60,7 +61,7 @@ $tunnel = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
 $uplink = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
     Where-Object { $_.CommandLine -and $_.CommandLine -like '*camera_uplink.py*' })
 Write-StatusRow -Name 'Camera tunnel' -State $(if ($tunnel.Count) { 'Online' } else { 'Not running' }) -Detail 'optional; the uplink covers the live feed without it'
-Write-StatusRow -Name 'Camera uplink' -State $(if ($uplink.Count) { 'Online' } else { 'Offline' }) -Detail 'start: .\scripts\start-camera-uplink.ps1'
+Write-StatusRow -Name 'Camera uplink' -State $(if ($uplink.Count) { 'Online' } else { 'Offline' }) -Detail 'start all: .\scripts\start-cctv.ps1'
 
 # MongoDB
 $mongoListening = Test-TcpPort -HostName '127.0.0.1' -Port 27017
@@ -98,7 +99,7 @@ Write-Host ''
 Write-Host 'Access URLs' -ForegroundColor Cyan
 Write-Host '  Local (fast):  http://127.0.0.1:8001'
 Write-Host '  LAN / ESP32:   http://127.0.0.1:8000  (or this PC LAN IP:8000)'
-Write-Host '  AI health:     http://127.0.0.1:8090/health'
+Write-Host "  AI health:     http://127.0.0.1:${aiPort}/health"
 Write-Host ''
 Write-Host 'Commands: .\scripts\start-system.ps1 | .\scripts\stop-system.ps1 | .\scripts\restart-system.ps1'
 Write-Host ''

@@ -15,7 +15,7 @@ use Tests\TestCase;
 
 /**
  * Focused QA for Admin / Guard portal flows.
- * Requires MongoDB with CapstoneSeeder data (admin@my.cspc.edu.ph, guard@my.cspc.edu.ph).
+ * Requires MongoDB with CapstoneSeeder data (admin@cspc.edu.ph, guard@cspc.edu.ph).
  */
 class PortalFlowQaTest extends TestCase
 {
@@ -34,8 +34,8 @@ class PortalFlowQaTest extends TestCase
         parent::setUp();
 
         try {
-            $this->admin = User::query()->where('email', 'admin@my.cspc.edu.ph')->first();
-            $this->guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first();
+            $this->admin = User::query()->where('email', 'admin@cspc.edu.ph')->first();
+            $this->guard = User::query()->where('email', 'guard@cspc.edu.ph')->first();
         } catch (\Throwable $e) {
             $this->markTestSkipped('MongoDB unavailable: '.$e->getMessage());
         }
@@ -75,7 +75,7 @@ class PortalFlowQaTest extends TestCase
     {
         $this->from(route('login'))
             ->post(route('login'), [
-                'email' => 'admin@my.cspc.edu.ph',
+                'email' => 'admin@cspc.edu.ph',
                 'password' => 'wrong-password',
             ])
             ->assertRedirect(route('login'))
@@ -143,7 +143,7 @@ class PortalFlowQaTest extends TestCase
     public function test_admin_login_and_dashboard(): void
     {
         $this->post(route('login'), [
-            'email' => 'admin@my.cspc.edu.ph',
+            'email' => 'admin@cspc.edu.ph',
             'password' => 'CSPCcapstone_12',
         ])->assertRedirect(route('admin.dashboard'));
 
@@ -160,7 +160,7 @@ class PortalFlowQaTest extends TestCase
     public function test_guard_login_and_dashboard(): void
     {
         $this->post(route('login'), [
-            'email' => 'guard@my.cspc.edu.ph',
+            'email' => 'guard@cspc.edu.ph',
             'password' => 'CSPCcapstone_12',
         ])->assertRedirect(route('guard.dashboard'));
 

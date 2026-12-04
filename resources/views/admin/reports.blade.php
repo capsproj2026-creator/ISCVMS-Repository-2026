@@ -219,32 +219,6 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
             </div>
         </div>
     </div>
-
-    {{-- Repeat Offenders --}}
-    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h3 class="mb-4 text-base font-semibold text-gray-900">Repeat Offenders</h3>
-        <div class="divide-y divide-gray-100">
-            @forelse ($repeatOffenders as $offender)
-                <div class="flex items-center gap-4 py-4">
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-sm font-bold text-red-600">
-                        #{{ $offender['rank'] }}
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <p class="truncate font-semibold text-gray-900">{{ $offender['name'] }}</p>
-                        <p class="truncate text-sm text-gray-500">
-                            {{ $offender['id_number'] }} • {{ $offender['user_type'] }}
-                        </p>
-                    </div>
-                    <div class="shrink-0 text-right">
-                        <p class="text-2xl font-bold text-red-600">{{ $offender['violations'] }}</p>
-                        <p class="text-xs text-gray-500">violations</p>
-                    </div>
-                </div>
-            @empty
-                <p class="py-8 text-center text-sm text-gray-500">No repeat offenders recorded yet.</p>
-            @endforelse
-        </div>
-    </div>
 @endsection
 
 @push('scripts')

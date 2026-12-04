@@ -2,7 +2,7 @@
 # Location : scripts/calibrate-cam3.ps1
 # Type: script outside the website (run in a terminal, not in the browser).
 # The web app lives in app/ and routes/. Camera and RFID hardware live in hardware/.
-﻿# Calibrate CAM-3 (Acad 1 Front 1) parking slots on the LIVE YOLO main RTSP frame.
+# Calibrate CAM-3 (Acad 1 Front 1) parking slots on the LIVE YOLO main RTSP frame.
 # Draw EACH bay (A1-1 .. A1-5) along the painted lines — not one big row.
 #
 #   powershell -ExecutionPolicy Bypass -File .\scripts\calibrate-cam3.ps1

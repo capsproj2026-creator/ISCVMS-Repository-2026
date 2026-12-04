@@ -19,12 +19,14 @@ use App\Models\User;
 use App\Models\UserSuspension;
 use App\Models\ViolationLog;
 use App\Services\GateLogService;
+use App\Services\NavigationService;
 use App\Services\OvernightParkingService;
 use App\Services\RfidAccessService;
 use App\Services\ViolationEnforcementService;
 use App\Support\OffenseStatus;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use Tests\TestCase;
 
@@ -129,7 +131,7 @@ class ParkingPolicyWorkflowTest extends TestCase
                 'status' => 'Active',
                 'created_at' => now(),
             ]);
-            $strikes = $service->syncStrikesFromLogs($this->owner, $log, '2');
+            $strikes = $service->syncStrikesFromLogs($this->owner, $log, '2', true);
         }
         $this->owner->refresh();
         $this->owner->forgetParkingSanction();
@@ -242,10 +244,58 @@ class ParkingPolicyWorkflowTest extends TestCase
         $this->owner->forgetParkingSanction();
         $this->assertNull($this->owner->activeParkingSanction());
 
+        $second = $this->endorsement(2);
+        $this->assertNotNull($second);
+        $this->assertSame(SanctionEndorsement::STATUS_PENDING_GSU, $second->status);
+
+        // Place the vehicle inside so Exit can be verified after revocation.
+        app(GateLogService::class)->recordByPlate($this->owner->plate_number, 'Entry');
+
         $service->vpafDecideThirdOffense($third, true, 1, 'VPAF memo 12');
         $this->owner->forgetParkingSanction();
         $this->assertTrue($this->owner->activeParkingSanction()?->isRevocation());
         $this->assertSame('Parking privileges revoked', OffenseStatus::for($this->owner)['label']);
+        $this->assertSame(
+            SanctionEndorsement::STATUS_WITHDRAWN,
+            $second->fresh()->status,
+            'Open 2nd-offense suspension endorsements are withdrawn after VPAF revocation.'
+        );
+
+        // Sanctioned owners may still Exit; Entry stays blocked.
+        $this->assertTrue($this->owner->hasGateAccess());
+        $this->assertNotNull($this->owner->parkingSanctionReason());
+        app(GateLogService::class)->recordByPlate($this->owner->plate_number, 'Exit');
+        $this->expectException(InvalidArgumentException::class);
+        app(GateLogService::class)->recordByPlate($this->owner->plate_number, 'Entry');
+    }
+
+    public function test_rejected_endorsement_can_reopen_on_new_cycle_and_gsu_reject_is_not_vpaf(): void
+    {
+        $this->cite(2);
+        $second = $this->endorsement(2);
+        $this->assertNotNull($second);
+        app(ViolationEnforcementService::class)->gsuDecideSecondOffense($second, false, 1, 'Not this time');
+        $this->assertSame(SanctionEndorsement::STATUS_REJECTED, $second->fresh()->status);
+        $this->assertFalse($second->fresh()->reachedVpaf());
+
+        // A plain strike sync must not reopen it. The guard endorses the suspension again.
+        app(ViolationEnforcementService::class)->syncStrikesFromLogs($this->owner);
+        $this->assertNull(SanctionEndorsement::query()
+            ->where('user_id', $this->owner->id)
+            ->where('offense_level', 2)
+            ->where('status', SanctionEndorsement::STATUS_PENDING_GSU)
+            ->first());
+
+        if (! $this->guard) {
+            $this->markTestSkipped('Guard user not found.');
+        }
+        app(ViolationEnforcementService::class)->guardEndorseSecondOffense($this->owner, $this->guard);
+        $reopened = SanctionEndorsement::query()
+            ->where('user_id', $this->owner->id)
+            ->where('offense_level', 2)
+            ->where('status', SanctionEndorsement::STATUS_PENDING_GSU)
+            ->first();
+        $this->assertNotNull($reopened);
     }
 
     /**
@@ -295,6 +345,107 @@ class ParkingPolicyWorkflowTest extends TestCase
         $this->assertSame(SanctionEndorsement::STATUS_REJECTED, $endorsement->fresh()->status);
         $this->owner->forgetParkingSanction();
         $this->assertNull($this->owner->activeParkingSanction());
+    }
+
+    /**
+     * VPAF can open every prior citation and its evidence for users endorsed to them.
+     */
+    public function test_vpaf_can_view_prior_violations_and_evidence_for_endorsed_users(): void
+    {
+        Storage::fake('private');
+
+        $vpaf = User::query()->create([
+            'fullname' => 'VPAF Reviewer',
+            'email' => 'vpaf.flow.'.uniqid().'@my.cspc.edu.ph',
+            'password' => bcrypt('password123'),
+            'user_role_id' => NavigationService::ROLE_VPAF,
+            'department_code' => 'GSU',
+            'status' => User::STATUS_GRANTED,
+            'Gate_access' => User::GATE_ACCESS_DENIED,
+            'email_verified_at' => now(),
+            'created_at' => now(),
+        ]);
+
+        try {
+            $this->cite(3);
+            $logs = ViolationLog::query()->where('user_id', $this->owner->id)->orderBy('created_at')->get();
+            $this->assertGreaterThanOrEqual(3, $logs->count());
+
+            $first = $logs->first();
+            $path = 'violation-evidence/vpaf-test-'.uniqid().'.jpg';
+            Storage::disk('private')->put($path, 'fake-jpeg');
+            $first->update([
+                'evidence_photo' => $path,
+                'evidence_photos' => [$path],
+            ]);
+
+            $third = $this->endorsement(3);
+            $this->assertNotNull($third);
+            app(ViolationEnforcementService::class)->gsuDecideThirdOffense($third, true, 1, 'Verified for VPAF');
+            $third->refresh();
+            $this->assertSame(SanctionEndorsement::STATUS_PENDING_VPAF, $third->status);
+
+            $this->actingAs($vpaf)
+                ->get(route('vpaf.endorsements'))
+                ->assertOk()
+                ->assertSee('Policy Workflow Owner')
+                ->assertSee('Open case');
+
+            $this->actingAs($vpaf)
+                ->get(route('vpaf.endorsements.show', $third->id))
+                ->assertOk()
+                ->assertSee('Previous violations')
+                ->assertSee('Illegal Parking')
+                ->assertSee('View Evidence')
+                ->assertSee('Note');
+
+            $this->actingAs($vpaf)
+                ->withSession(['_token' => 'test-token'])
+                ->post(route('vpaf.endorsements.decide', $third->id), [
+                    '_token' => 'test-token',
+                    'decision' => 'approve',
+                    'note' => '',
+                ])
+                ->assertSessionHasErrors('note');
+
+            $this->assertSame(SanctionEndorsement::STATUS_PENDING_VPAF, $third->fresh()->status);
+
+            $this->actingAs($vpaf)
+                ->get(route('vpaf.violations.evidence', ['id' => (string) $first->getKey(), 'index' => 0]))
+                ->assertOk();
+
+            $this->actingAs($vpaf)
+                ->get(route('vpaf.endorsements.history'))
+                ->assertOk();
+
+            $this->actingAs($vpaf)
+                ->get(route('vpaf.dashboard'))
+                ->assertOk()
+                ->assertSee('Approved this month');
+
+            $outsiderLog = ViolationLog::query()->create([
+                'user_id' => ($this->admin?->id ?? 1),
+                'violator_name' => 'Not Endorsed',
+                'plate_number' => 'ZZZ9999',
+                'violation_type' => 'Illegal Parking',
+                'violation_types' => ['Illegal Parking'],
+                'evidence_photo' => $path,
+                'evidence_photos' => [$path],
+                'guard_id' => '2',
+                'status' => 'Active',
+                'created_at' => now(),
+            ]);
+
+            try {
+                $this->actingAs($vpaf)
+                    ->get(route('vpaf.violations.evidence', ['id' => (string) $outsiderLog->getKey(), 'index' => 0]))
+                    ->assertForbidden();
+            } finally {
+                $outsiderLog->delete();
+            }
+        } finally {
+            $vpaf->delete();
+        }
     }
 
     /**
@@ -411,7 +562,7 @@ class ParkingPolicyWorkflowTest extends TestCase
             $this->actingAs($this->admin)->get(route('admin.overnight-parking'))->assertOk()->assertSee('Employee requests');
             $this->actingAs($this->admin)->get(route('admin.stalled-vehicles'))->assertOk()->assertSee('Approve or decline');
             $this->actingAs($this->admin)->get(route('admin.endorsements', ['tab' => 'decided']))->assertOk();
-            $this->actingAs($this->admin)->get(route('admin.settings', ['section' => 'general']))->assertOk()->assertSee('Endorse 2nd and 3rd Offenses to the GSU');
+            $this->actingAs($this->admin)->get(route('admin.settings', ['section' => 'general']))->assertOk()->assertSee('Offense endorsements');
             $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk();
         }
 

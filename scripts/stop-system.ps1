@@ -30,7 +30,11 @@ Write-Host ''
 Write-Host 'Stopping ISCVMS services...' -ForegroundColor Cyan
 
 $ports = @(8000, 8001, 8080)
-if ($stopAi) { $ports += 8090 }
+if ($stopAi) {
+    $ports += 8090
+    $ports += Get-IscvmsAiStreamPort
+    $ports = @($ports | Select-Object -Unique)
+}
 
 foreach ($port in $ports) {
     Write-Host "Port $port"
@@ -47,9 +51,9 @@ Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
 
 if ($stopAi) {
     Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
-        Where-Object { $_.CommandLine -and ($_.CommandLine -like '*start-camera-uplink.ps1*' -or $_.CommandLine -like '*camera_uplink.py*') } |
+        Where-Object { $_.CommandLine -and ($_.CommandLine -like '*start-camera-uplink.ps1*' -or $_.CommandLine -like '*camera_uplink.py*' -or $_.CommandLine -like '*start-camera-tunnel.ps1*' -or ($_.Name -eq 'ssh.exe' -and $_.CommandLine -like '*18090:127.0.0.1:*')) } |
         ForEach-Object {
-            Write-Host "  Stopping camera uplink PID $($_.ProcessId)" -ForegroundColor Cyan
+            Write-Host "  Stopping camera feed PID $($_.ProcessId)" -ForegroundColor Cyan
             Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
         }
 }

@@ -45,7 +45,7 @@ class OvernightPermitController extends Controller
     public function index(): View
     {
         return view('admin.overnight', [
-            'permits' => OvernightPermit::query()->with('user')->orderByDesc('id')->paginate(20),
+            'permits' => OvernightPermit::query()->with('user')->orderByDesc('id')->paginate(10),
         ]);
     }
 

@@ -133,7 +133,7 @@ MOTION_SPEED_THRESH = float(
         os.getenv("AI_PARKING_MOVEMENT_THRESHOLD", "0.12"),
     )
 )
-MOTION_PARK_SEC = float(os.getenv("AI_PARKING_MOTION_PARK_SEC", "0.8"))
+MOTION_PARK_SEC = float(os.getenv("AI_PARKING_MOTION_PARK_SEC", "0.35"))
 MOTION_SMOOTH_ALPHA = float(os.getenv("AI_PARKING_MOTION_SMOOTH_ALPHA", "0.35"))
 # Require N consecutive above-threshold frames before MOVING (rejects single-frame jitter).
 MOVEMENT_CONFIRMATION_FRAMES = max(
@@ -147,7 +147,7 @@ MOVEMENT_CONFIRMATION_FRAMES = max(
 )
 # Require N consecutive below-threshold frames before STATIONARY/parked.
 STATIONARY_CONFIRMATION_FRAMES = max(
-    1, int(os.getenv("AI_PARKING_STATIONARY_CONFIRMATION_FRAMES", "3"))
+    1, int(os.getenv("AI_PARKING_STATIONARY_CONFIRMATION_FRAMES", "2"))
 )
 # Alias for track hold / lost-session timeout.
 if os.getenv("AI_PARKING_VEHICLE_TRACK_TIMEOUT"):
@@ -472,11 +472,9 @@ class TrackMemory:
         if OCR_MOVING_ONLY and not ocr_allowed_for_motion(self.motion_state):
             return False
         if self.zones_calibrated and OCR_REQUIRE_ZONE and not self.slot_id:
-            # Occupancy still needs a bay, but plate OCR must run for parked cars that
-            # sit slightly outside the polygon (prototype / calibration drift).
-            if (self.motion_state or "") != "parked":
-                return False
-        if self.zones_calibrated and OCR_REQUIRE_PARKED and (self.motion_state or "") != "parked":
+            return False
+        # A confirmed moving vehicle is too blurred to read. Idle and parked are ready.
+        if self.zones_calibrated and OCR_REQUIRE_PARKED and (self.motion_state or "") == "moving":
             return False
         return True
 
@@ -496,9 +494,8 @@ class TrackMemory:
         if OCR_MOVING_ONLY and not ocr_allowed_for_motion(self.motion_state):
             return "VEHICLE_STATIONARY"
         if self.zones_calibrated and OCR_REQUIRE_ZONE and not self.slot_id:
-            if (self.motion_state or "") != "parked":
-                return "OUTSIDE_CALIBRATED_ZONE"
-        if self.zones_calibrated and OCR_REQUIRE_PARKED and (self.motion_state or "") != "parked":
+            return "OUTSIDE_CALIBRATED_ZONE"
+        if self.zones_calibrated and OCR_REQUIRE_PARKED and (self.motion_state or "") == "moving":
             return "NOT_PARKED_YET"
         return None
 

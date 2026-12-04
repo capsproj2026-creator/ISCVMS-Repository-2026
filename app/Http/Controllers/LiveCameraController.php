@@ -107,9 +107,8 @@ class LiveCameraController extends Controller
                 $whepUrl = null;
             }
             // withAiOverlay=false → clean live path (.../stream.mjpg), not .../ai/stream.mjpg
-            $streamUrl = $whepUrl
-                ? null
-                : ($health->streamBrowserUrl($cam['id'], false) ?? ($cam['stream_url'] ?? null));
+            // Keep MJPEG even when WHEP is configured so the browser can fall back if WebRTC fails.
+            $streamUrl = $health->streamBrowserUrl($cam['id'], false) ?? ($cam['stream_url'] ?? null);
             $snap = $ai->latestSnapshot($cam['id']);
             $area = $areasById->get($cam['area_id']);
             $parkingUrl = $isGuard

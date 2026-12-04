@@ -48,6 +48,9 @@ class SanctionEndorsement extends MongoModel
     /** Closed because the citations behind it were removed. */
     public const STATUS_WITHDRAWN = 'withdrawn';
 
+    /** Removed from the admin and VPAF endorsement lists. Not reopened automatically. */
+    public const STATUS_CLEARED = 'cleared';
+
     /** @var list<string> */
     public const OPEN_STATUSES = [self::STATUS_PENDING_GSU, self::STATUS_PENDING_VPAF];
 
@@ -113,6 +116,71 @@ class SanctionEndorsement extends MongoModel
     public function isOpen(): bool
     {
         return in_array($this->status, self::OPEN_STATUSES, true);
+    }
+
+    /**
+     * True when this case has been forwarded to (or decided by) the VPAF.
+     * GSU-only rejects do not count — they never reached VPAF.
+     */
+    public function reachedVpaf(): bool
+    {
+        if ($this->status === self::STATUS_PENDING_VPAF) {
+            return true;
+        }
+
+        return (int) $this->offense_level >= 3
+            && in_array($this->status, [self::STATUS_APPROVED, self::STATUS_REJECTED], true)
+            && $this->vpaf_reviewed_at !== null;
+    }
+
+    /**
+     * User ids whose cases have been endorsed to the VPAF (pending or decided).
+     *
+     * @return list<int>
+     */
+    public static function userIdsEndorsedToVpaf(): array
+    {
+        return static::query()
+            ->where(function ($query) {
+                $query->where('status', self::STATUS_PENDING_VPAF)
+                    ->orWhere(function ($inner) {
+                        $inner->where('offense_level', '>=', 3)
+                            ->whereIn('status', [self::STATUS_APPROVED, self::STATUS_REJECTED])
+                            ->whereNotNull('vpaf_reviewed_at');
+                    });
+            })
+            ->get(['user_id'])
+            ->pluck('user_id')
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn (int $id) => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Whether this user has at least one case endorsed to the VPAF.
+     */
+    public static function isUserEndorsedToVpaf(int $userId): bool
+    {
+        if ($userId <= 0) {
+            return false;
+        }
+
+        return static::query()
+            ->where(function ($query) use ($userId) {
+                $query->where('user_id', $userId)
+                    ->orWhere('user_id', (string) $userId);
+            })
+            ->where(function ($query) {
+                $query->where('status', self::STATUS_PENDING_VPAF)
+                    ->orWhere(function ($inner) {
+                        $inner->where('offense_level', '>=', 3)
+                            ->whereIn('status', [self::STATUS_APPROVED, self::STATUS_REJECTED])
+                            ->whereNotNull('vpaf_reviewed_at');
+                    });
+            })
+            ->exists();
     }
 
     /**

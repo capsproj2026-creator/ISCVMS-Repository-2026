@@ -58,8 +58,9 @@ class UserPolicyPageTest extends TestCase
         $labels = array_column($routes, 'label');
 
         $this->assertSame('Dashboard', $labels[0] ?? null);
-        $this->assertSame('Policy', $labels[1] ?? null);
-        $this->assertSame('user.policy', $routes[1]['route'] ?? null);
+        $this->assertContains('Policy', $labels);
+        $this->assertSame('Policy', $labels[array_key_last($labels)] ?? null);
+        $this->assertSame('user.policy', $routes[array_key_last($routes)]['route'] ?? null);
     }
 
     /**
@@ -105,8 +106,8 @@ class UserPolicyPageTest extends TestCase
     public function test_admin_and_guard_cannot_open_user_policy(): void
     {
         try {
-            $admin = User::query()->where('email', 'admin@my.cspc.edu.ph')->first();
-            $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first();
+            $admin = User::query()->where('email', 'admin@cspc.edu.ph')->first();
+            $guard = User::query()->where('email', 'guard@cspc.edu.ph')->first();
         } catch (\Throwable $e) {
             $this->markTestSkipped('MongoDB unavailable: '.$e->getMessage());
         }

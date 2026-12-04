@@ -5,9 +5,10 @@
 |--------------------------------------------------------------------------
 | Location : app/Support/SearchHelper.php
 | Class    : App\Support\SearchHelper
-| Other files that mention this class (7 of 7):
+| Other files that mention this class (8 of 8):
 |   app/Http/Controllers/AccessLogController.php
 |   app/Http/Controllers/Admin/NotificationController.php
+|   app/Http/Controllers/Admin/RegistrationController.php
 |   app/Http/Controllers/Admin/UserManagementController.php
 |   app/Http/Controllers/Admin/ViolationController.php
 |   app/Http/Controllers/Guard/NotificationController.php

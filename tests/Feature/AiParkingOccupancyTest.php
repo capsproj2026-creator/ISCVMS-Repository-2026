@@ -341,7 +341,7 @@ class AiParkingOccupancyTest extends TestCase
         $this->assertSame('CAM-AI-1', data_get($all, 'CAM-AI-1.camera_id'));
         $this->assertSame('CAM-AI-2', data_get($all, 'CAM-AI-2.camera_id'));
 
-        $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first();
+        $guard = User::query()->where('email', 'guard@cspc.edu.ph')->first();
         if ($guard) {
             $this->actingAs($guard)
                 ->getJson(route('guard.parking.status'))
@@ -384,7 +384,7 @@ class AiParkingOccupancyTest extends TestCase
      */
     public function test_live_cameras_lists_ai_cameras(): void
     {
-        $admin = User::query()->where('email', 'admin@my.cspc.edu.ph')->first();
+        $admin = User::query()->where('email', 'admin@cspc.edu.ph')->first();
         if (! $admin) {
             $this->markTestSkipped('Admin user not seeded.');
         }
@@ -409,7 +409,7 @@ class AiParkingOccupancyTest extends TestCase
     {
         $this->get(route('guard.ai-parking.stream'))->assertRedirect();
 
-        $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first();
+        $guard = User::query()->where('email', 'guard@cspc.edu.ph')->first();
         if (! $guard) {
             $this->markTestSkipped('Guard user not seeded.');
         }
@@ -428,7 +428,7 @@ class AiParkingOccupancyTest extends TestCase
      */
     public function test_status_payload_includes_ai_health(): void
     {
-        $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first();
+        $guard = User::query()->where('email', 'guard@cspc.edu.ph')->first();
         if (! $guard) {
             $this->markTestSkipped('Guard user not seeded.');
         }
@@ -455,7 +455,7 @@ class AiParkingOccupancyTest extends TestCase
      */
     public function test_guard_ai_parking_monitor_loads(): void
     {
-        $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first();
+        $guard = User::query()->where('email', 'guard@cspc.edu.ph')->first();
         if (! $guard) {
             $this->markTestSkipped('Guard user not seeded.');
         }
@@ -583,7 +583,7 @@ class AiParkingOccupancyTest extends TestCase
      */
     public function test_guard_can_correct_ocr_plate_on_a_track(): void
     {
-        $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first()
+        $guard = User::query()->where('email', 'guard@cspc.edu.ph')->first()
             ?? User::query()->where('user_role_id', 2)->first();
         if (! $guard) {
             $this->markTestSkipped('Guard user not found.');
@@ -972,7 +972,7 @@ class AiParkingOccupancyTest extends TestCase
      */
     public function test_guard_test_scan_shows_registered_owner_without_writing_slots(): void
     {
-        $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first()
+        $guard = User::query()->where('email', 'guard@cspc.edu.ph')->first()
             ?? User::query()->where('user_role_id', 2)->first();
         if (! $guard) {
             $this->markTestSkipped('Guard user not found.');
@@ -1055,7 +1055,7 @@ class AiParkingOccupancyTest extends TestCase
      */
     public function test_guard_test_scan_marks_unregistered_plate_unknown(): void
     {
-        $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first()
+        $guard = User::query()->where('email', 'guard@cspc.edu.ph')->first()
             ?? User::query()->where('user_role_id', 2)->first();
         if (! $guard) {
             $this->markTestSkipped('Guard user not found.');
@@ -1107,7 +1107,7 @@ class AiParkingOccupancyTest extends TestCase
      */
     public function test_guard_ai_parking_monitor_includes_zoom_scan_controls(): void
     {
-        $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first()
+        $guard = User::query()->where('email', 'guard@cspc.edu.ph')->first()
             ?? User::query()->where('user_role_id', 2)->first();
         if (! $guard) {
             $this->markTestSkipped('Guard user not found.');
@@ -1135,7 +1135,7 @@ class AiParkingOccupancyTest extends TestCase
      */
     public function test_guard_plate_crop_proxies_jpeg_without_saving(): void
     {
-        $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first()
+        $guard = User::query()->where('email', 'guard@cspc.edu.ph')->first()
             ?? User::query()->where('user_role_id', 2)->first();
         if (! $guard) {
             $this->markTestSkipped('Guard user not found.');

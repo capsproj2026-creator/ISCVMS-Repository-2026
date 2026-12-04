@@ -37,8 +37,8 @@ class RolePortalWalkthroughTest extends TestCase
         parent::setUp();
 
         try {
-            $this->admin = User::query()->where('email', 'admin@my.cspc.edu.ph')->first();
-            $this->guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first();
+            $this->admin = User::query()->where('email', 'admin@cspc.edu.ph')->first();
+            $this->guard = User::query()->where('email', 'guard@cspc.edu.ph')->first();
             $this->endUser = User::query()
                 ->whereIn('user_role_id', [NavigationService::ROLE_STUDENT, NavigationService::ROLE_STAFF])
                 ->where('status', User::STATUS_GRANTED)
@@ -69,6 +69,7 @@ class RolePortalWalkthroughTest extends TestCase
     {
         return [
             ['admin.dashboard'],
+            ['admin.notifications'],
             ['admin.registrations'],
             ['admin.users'],
             ['admin.plates'],
@@ -87,6 +88,7 @@ class RolePortalWalkthroughTest extends TestCase
             ['admin.system-health'],
             ['admin.settings'],
             ['admin.live-cameras'],
+            ['admin.clips'],
             ['admin.guards.create'],
             ['profile.edit'],
         ];
@@ -115,6 +117,7 @@ class RolePortalWalkthroughTest extends TestCase
             ['guard.ai-parking'],
             ['guard.plate-lookup'],
             ['guard.live-cameras'],
+            ['guard.clips'],
             ['guard.stalled-vehicles'],
             ['guard.overnight-check'],
             ['profile.edit'],

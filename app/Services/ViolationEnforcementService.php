@@ -76,16 +76,8 @@ class ViolationEnforcementService
     public function reconcileFromViolationHistory(User $user): void
     {
         $logCount = ViolationLog::query()->where('user_id', $user->id)->count();
-
-        if ($logCount < 2) {
-            if ($logCount > (int) ($user->strike_count ?? 0)) {
-                $this->applyStrikes($user, $logCount, null, null);
-            }
-
-            return;
-        }
-
-        $this->applyStrikes($user, $logCount, null, null);
+        // Always sync — including downward when citations were removed.
+        $this->applyStrikes($user, $logCount, null, null, false);
     }
 
     /**
@@ -116,7 +108,7 @@ class ViolationEnforcementService
         }
 
         User::query()->whereIn('id', $userIds)->get()->each(function (User $user) use ($counts) {
-            $this->applyStrikes($user, (int) $counts[(int) $user->id], null, null);
+            $this->applyStrikes($user, (int) $counts[(int) $user->id], null, null, false);
         });
     }
 
@@ -133,13 +125,61 @@ class ViolationEnforcementService
      * Used by: ViolationController.php, AiParkingViolationService.php,
      * ExpandMultiTypeViolationLogs.php, and 2 more.
      */
-    public function syncStrikesFromLogs(User $user, ?ViolationLog $latest = null, ?string $endorsedBy = null): int
+    public function syncStrikesFromLogs(User $user, ?ViolationLog $latest = null, ?string $endorsedBy = null, bool $guardEndorsesSecond = false): int
     {
         $strikes = ViolationLog::query()->where('user_id', $user->id)->count();
 
-        $this->applyStrikes($user, $strikes, $latest, $endorsedBy);
+        $this->applyStrikes($user, $strikes, $latest, $endorsedBy, $guardEndorsesSecond);
 
         return $strikes;
+    }
+
+    /**
+     * A guard sends a 2nd-offense suspension to the GSU. Logging a citation, an AI
+     * camera, or opening the admin page does not do this.
+     */
+    public function guardEndorseSecondOffense(User $owner, User $guard): SanctionEndorsement
+    {
+        if ((int) $guard->user_role_id !== NavigationService::ROLE_GUARD) {
+            throw new InvalidArgumentException('Only a guard can endorse a 2nd-offense suspension to the GSU.');
+        }
+        if (! $this->endorsementsEnabled()) {
+            throw new InvalidArgumentException('Endorsements are turned off.');
+        }
+
+        $strikes = $this->citationCount($owner);
+        if ($strikes < 2) {
+            throw new InvalidArgumentException('A 2nd offense needs at least two citations before it can be endorsed.');
+        }
+        if ($owner->activeParkingSanction()?->isRevocation()) {
+            throw new InvalidArgumentException('Parking privileges are already revoked.');
+        }
+
+        $open = $this->openEndorsement($owner, 2);
+        if ($open) {
+            throw new InvalidArgumentException('This suspension is already with the GSU.');
+        }
+
+        $latest = ViolationLog::query()->where('user_id', $owner->id)->orderByDesc('created_at')->first();
+        $this->ensureEndorsement($owner, 2, $latest, (string) $guard->id, true);
+
+        $created = $this->openEndorsement($owner, 2);
+        if (! $created) {
+            throw new InvalidArgumentException('The suspension could not be endorsed.');
+        }
+
+        return $created;
+    }
+
+    public function citationCount(User $user): int
+    {
+        $id = $user->id;
+        $query = ViolationLog::query()->where('user_id', $id);
+        if (is_numeric($id)) {
+            $query->orWhere('user_id', (int) $id)->orWhere('user_id', (string) (int) $id);
+        }
+
+        return $query->count();
     }
 
     /**
@@ -162,7 +202,7 @@ class ViolationEnforcementService
      * applyStrikes — Applies the strikes.
      *
      */
-    private function applyStrikes(User $user, int $strikes, ?ViolationLog $latest, ?string $endorsedBy): void
+    private function applyStrikes(User $user, int $strikes, ?ViolationLog $latest, ?string $endorsedBy, bool $guardEndorsesSecond = false): void
     {
         $user->update(['strike_count' => $strikes]);
 
@@ -188,11 +228,17 @@ class ViolationEnforcementService
 
         if ($strikes >= 2) {
             $this->releaseLegacyAutomaticSanction($user);
-            $this->ensureEndorsement($user, 2, $latest, $endorsedBy);
+            // Revocation supersedes a timed suspension — do not reopen 2nd-offense GSU work.
+            if ($user->activeParkingSanction()?->isRevocation()) {
+                $this->withdrawOpenEndorsements($user, 2);
+            } elseif ($guardEndorsesSecond) {
+                $this->ensureEndorsement($user, 2, $latest, $endorsedBy, true);
+            }
         }
 
         if ($strikes >= self::MAX_STRIKES) {
-            $this->ensureEndorsement($user, 3, $latest, $endorsedBy);
+            // The GSU endorses a 3rd offense to the VPAF. The guard does not.
+            $this->ensureEndorsement($user, 3, $latest, null, false);
         }
     }
 
@@ -203,25 +249,53 @@ class ViolationEnforcementService
      * endorsement.
      *
      */
-    private function ensureEndorsement(User $user, int $level, ?ViolationLog $latest, ?string $endorsedBy): void
+    private function openEndorsement(User $user, int $level): ?SanctionEndorsement
     {
-        $exists = SanctionEndorsement::query()
-            ->where('user_id', $user->id)
-            ->where('offense_level', $level)
+        $userId = (int) $user->id;
+
+        return SanctionEndorsement::query()
+            ->where(function ($query) use ($userId) {
+                $query->where('user_id', $userId)
+                    ->orWhere('user_id', (string) $userId);
+            })
+            ->where(function ($query) use ($level) {
+                $query->where('offense_level', $level)
+                    ->orWhere('offense_level', (string) $level);
+            })
             ->whereIn('status', [
                 SanctionEndorsement::STATUS_PENDING_GSU,
                 SanctionEndorsement::STATUS_PENDING_VPAF,
                 SanctionEndorsement::STATUS_APPROVED,
-                SanctionEndorsement::STATUS_REJECTED,
             ])
-            ->exists();
+            ->first();
+    }
 
-        if ($exists) {
+    private function clearedEndorsement(User $user, int $level): bool
+    {
+        $userId = (int) $user->id;
+
+        return SanctionEndorsement::query()
+            ->where(function ($query) use ($userId) {
+                $query->where('user_id', $userId)
+                    ->orWhere('user_id', (string) $userId);
+            })
+            ->where(function ($query) use ($level) {
+                $query->where('offense_level', $level)
+                    ->orWhere('offense_level', (string) $level);
+            })
+            ->where('status', SanctionEndorsement::STATUS_CLEARED)
+            ->exists();
+    }
+
+    private function ensureEndorsement(User $user, int $level, ?ViolationLog $latest, ?string $endorsedBy, bool $notifyGsu = false): void
+    {
+        $userId = (int) $user->id;
+        if ($this->openEndorsement($user, $level) || $this->clearedEndorsement($user, $level)) {
             return;
         }
 
         SanctionEndorsement::query()->create([
-            'user_id' => $user->id,
+            'user_id' => $userId,
             'offense_level' => $level,
             'violation_log_id' => $latest ? (string) $latest->getKey() : null,
             'plate_number' => $latest?->plate_number ?? $user->plate_number,
@@ -229,6 +303,18 @@ class ViolationEnforcementService
             'endorsed_by' => $endorsedBy,
             'created_at' => now(),
         ]);
+
+        if ($notifyGsu && $level === 2) {
+            $guard = is_numeric($endorsedBy) ? User::query()->find((int) $endorsedBy) : null;
+            if ($guard) {
+                $plate = $latest?->plate_number ?? $user->plate_number ?? 'a vehicle';
+                app(RegistrationAlertService::class)->notifyAdmins(
+                    $guard,
+                    '2nd offense suspension needs approval',
+                    $guard->displayName().' endorsed '.$user->displayName().' ('.$plate.') for a six-month parking suspension. Approve or decline it under Endorsements.'
+                );
+            }
+        }
     }
 
     /**
@@ -283,6 +369,12 @@ class ViolationEnforcementService
         $this->assertStatus($endorsement, 2, SanctionEndorsement::STATUS_PENDING_GSU);
 
         $user = $endorsement->user;
+        if ($approve && $user?->activeParkingSanction()?->isRevocation()) {
+            throw new InvalidArgumentException(
+                'This person already has parking privileges revoked. The 6-month suspension case was withdrawn.'
+            );
+        }
+
         $from = now();
         $until = $from->copy()->addMonthsNoOverflow(self::SUSPENSION_MONTHS);
 
@@ -305,11 +397,6 @@ class ViolationEnforcementService
                 'The GSU reviewed your 2nd offense and did not approve a parking permit suspension.'
                 .($remarks ? ' Remarks: '.$remarks : ''));
 
-            return;
-        }
-
-        $existing = $user->activeParkingSanction();
-        if ($existing && $existing->isRevocation()) {
             return;
         }
 
@@ -419,10 +506,172 @@ class ViolationEnforcementService
         );
         $user->forgetParkingSanction();
 
+        // Revocation supersedes a timed suspension — clear any unfinished 2nd-offense cases.
+        $this->withdrawOpenEndorsements($user, 2);
+
         $this->notify($user, '3rd Offense: Parking Privileges Revoked',
             'The VPAF approved the revocation of your campus parking privileges. You can no longer enter campus with your vehicle.'
             .($remarks ? ' Remarks: '.$remarks : ''));
         $this->mail($user, new AccountLockedNotification((int) ($user->strike_count ?? 0)));
+    }
+
+    /**
+     * Withdraw open 2nd-offense endorsements for anyone who is already revoked.
+     * Safe to call from the Admin endorsements page to heal older stuck rows.
+     */
+    public function withdrawSupersededSuspensionEndorsements(): void
+    {
+        $revokedUserIds = UserSuspension::query()
+            ->where('is_suspended', true)
+            ->get()
+            ->filter(fn (UserSuspension $row) => $row->isRevocation() && $row->isActive())
+            ->pluck('user_id')
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn (int $id) => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($revokedUserIds === []) {
+            return;
+        }
+
+        User::query()->whereIn('id', $revokedUserIds)->get()->each(function (User $user) {
+            $this->withdrawOpenEndorsements($user, 2);
+        });
+    }
+
+    /**
+     * Withdraw open endorsements at a level (pending GSU / VPAF only).
+     * Leaves already-approved or rejected history intact.
+     */
+    private function withdrawOpenEndorsements(User $user, int $level): void
+    {
+        $userId = (int) $user->id;
+        $open = SanctionEndorsement::query()
+            ->where(function ($query) use ($userId) {
+                $query->where('user_id', $userId)
+                    ->orWhere('user_id', (string) $userId);
+            })
+            ->where(function ($query) use ($level) {
+                $query->where('offense_level', $level)
+                    ->orWhere('offense_level', (string) $level);
+            })
+            ->whereIn('status', [
+                SanctionEndorsement::STATUS_PENDING_GSU,
+                SanctionEndorsement::STATUS_PENDING_VPAF,
+            ])
+            ->get();
+
+        foreach ($open as $row) {
+            $row->update([
+                'status' => SanctionEndorsement::STATUS_WITHDRAWN,
+                'closed_at' => now(),
+                'gsu_remarks' => filled($row->gsu_remarks)
+                    ? $row->gsu_remarks
+                    : 'Withdrawn because parking privileges were revoked by the VPAF.',
+            ]);
+        }
+    }
+
+    /**
+     * Reopen a decided 3rd-offense VPAF case so it can be reviewed again.
+     * Lifts an approval-linked revocation when present.
+     */
+    public function vpafReopenThirdOffense(SanctionEndorsement $endorsement, int $reviewerId, ?string $remarks = null): void
+    {
+        if ((int) $endorsement->offense_level < 3
+            || ! in_array($endorsement->status, [
+                SanctionEndorsement::STATUS_APPROVED,
+                SanctionEndorsement::STATUS_REJECTED,
+            ], true)
+            || $endorsement->vpaf_reviewed_at === null) {
+            throw new InvalidArgumentException('Only VPAF-decided 3rd-offense cases can be reopened.');
+        }
+
+        $wasApproved = $endorsement->status === SanctionEndorsement::STATUS_APPROVED;
+        $note = filled($remarks) ? trim($remarks) : null;
+
+        $endorsement->update([
+            'status' => SanctionEndorsement::STATUS_PENDING_VPAF,
+            'vpaf_reviewed_by' => null,
+            'vpaf_reviewed_at' => null,
+            'vpaf_remarks' => $note ? ('Reopened: '.$note) : null,
+            'effective_from' => null,
+            'effective_until' => null,
+            'closed_at' => null,
+        ]);
+
+        $user = $endorsement->user;
+        if (! $user) {
+            return;
+        }
+
+        if ($wasApproved) {
+            $removed = UserSuspension::query()
+                ->where('user_id', $user->id)
+                ->where('kind', UserSuspension::KIND_REVOCATION)
+                ->where('endorsement_id', (int) $endorsement->id)
+                ->delete();
+
+            if ($removed === 0) {
+                UserSuspension::query()
+                    ->where('user_id', $user->id)
+                    ->where('kind', UserSuspension::KIND_REVOCATION)
+                    ->whereNull('suspended_until')
+                    ->delete();
+            }
+
+            $user->forgetParkingSanction();
+            $this->restoreActiveSuspensionIfAny($user);
+
+            $this->notify(
+                $user,
+                '3rd Offense: Case Reopened',
+                'The VPAF reopened your 3rd-offense case for another review. Any revocation from the previous decision has been lifted for now.'
+                .($note ? ' Note: '.$note : '')
+            );
+        }
+    }
+
+    /**
+     * After lifting a revocation, restore a still-valid approved 6-month suspension if one exists.
+     */
+    private function restoreActiveSuspensionIfAny(User $user): void
+    {
+        $user->forgetParkingSanction();
+        if ($user->activeParkingSanction()) {
+            return;
+        }
+
+        $userId = (int) $user->id;
+        $suspensionCase = SanctionEndorsement::query()
+            ->where(function ($query) use ($userId) {
+                $query->where('user_id', $userId)
+                    ->orWhere('user_id', (string) $userId);
+            })
+            ->where('offense_level', 2)
+            ->where('status', SanctionEndorsement::STATUS_APPROVED)
+            ->whereNotNull('effective_until')
+            ->orderByDesc('closed_at')
+            ->first();
+
+        if (! $suspensionCase || ! $suspensionCase->effective_until || $suspensionCase->effective_until->isPast()) {
+            return;
+        }
+
+        UserSuspension::query()->updateOrCreate(
+            ['user_id' => $userId],
+            [
+                'strike_count' => (int) ($user->strike_count ?? 0),
+                'is_suspended' => true,
+                'kind' => UserSuspension::KIND_SUSPENSION,
+                'starts_at' => $suspensionCase->effective_from ?? now(),
+                'suspended_until' => $suspensionCase->effective_until,
+                'endorsement_id' => (int) $suspensionCase->id,
+            ]
+        );
+        $user->forgetParkingSanction();
     }
 
     /**

@@ -25,7 +25,7 @@ class GateMonitorRealtimeTest extends TestCase
     public function test_live_gate_page_boots_echo_and_waiting_state(): void
     {
         try {
-            $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first()
+            $guard = User::query()->where('email', 'guard@cspc.edu.ph')->first()
                 ?? User::query()->where('user_role_id', 2)->first();
         } catch (\Throwable $e) {
             $this->markTestSkipped('MongoDB unavailable: '.$e->getMessage());
@@ -67,7 +67,7 @@ class GateMonitorRealtimeTest extends TestCase
     public function test_guard_can_authorize_gate_scans_channel(): void
     {
         try {
-            $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first()
+            $guard = User::query()->where('email', 'guard@cspc.edu.ph')->first()
                 ?? User::query()->where('user_role_id', 2)->first();
         } catch (\Throwable $e) {
             $this->markTestSkipped('MongoDB unavailable: '.$e->getMessage());
@@ -124,12 +124,12 @@ class GateMonitorRealtimeTest extends TestCase
         \Illuminate\Support\Facades\Config::set('broadcasting.default', 'null');
 
         try {
-            $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first()
+            $guard = User::query()->where('email', 'guard@cspc.edu.ph')->first()
                 ?? User::query()->where('user_role_id', 2)->first();
             $student = User::query()
                 ->where('user_role_id', 3)
                 ->where('status', User::STATUS_GRANTED)
-                ->where('email', '!=', 'guard@my.cspc.edu.ph')
+                ->where('email', '!=', 'guard@cspc.edu.ph')
                 ->first();
         } catch (\Throwable $e) {
             $this->markTestSkipped('MongoDB unavailable: '.$e->getMessage());
@@ -181,7 +181,7 @@ class GateMonitorRealtimeTest extends TestCase
     public function test_access_logs_page_does_not_poll_events_endpoint(): void
     {
         try {
-            $admin = User::query()->where('email', 'admin@my.cspc.edu.ph')->first();
+            $admin = User::query()->where('email', 'admin@cspc.edu.ph')->first();
         } catch (\Throwable $e) {
             $this->markTestSkipped('MongoDB unavailable: '.$e->getMessage());
         }

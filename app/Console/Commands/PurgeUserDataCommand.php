@@ -59,7 +59,7 @@ class PurgeUserDataCommand extends Command
         }
 
         $keepAdmin = $this->option('keep-admin');
-        $admin = $keepAdmin ? User::query()->where('email', 'admin@my.cspc.edu.ph')->first() : null;
+        $admin = $keepAdmin ? User::query()->where('email', 'admin@cspc.edu.ph')->first() : null;
 
         $this->info('Purging user-related collections...');
 

@@ -28,7 +28,7 @@ class AccessLogsUiTest extends TestCase
         parent::setUp();
 
         try {
-            $this->admin = User::query()->where('email', 'admin@my.cspc.edu.ph')->first();
+            $this->admin = User::query()->where('email', 'admin@cspc.edu.ph')->first();
         } catch (\Throwable $e) {
             $this->markTestSkipped('MongoDB unavailable: '.$e->getMessage());
         }
@@ -138,7 +138,7 @@ class AccessLogsUiTest extends TestCase
      */
     public function test_guard_access_logs_still_loads(): void
     {
-        $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first()
+        $guard = User::query()->where('email', 'guard@cspc.edu.ph')->first()
             ?? User::query()->where('user_role_id', 2)->first();
 
         if (! $guard) {
@@ -162,7 +162,7 @@ class AccessLogsUiTest extends TestCase
      */
     public function test_guard_access_logs_search_query_reloads_filtered_page(): void
     {
-        $guard = User::query()->where('email', 'guard@my.cspc.edu.ph')->first()
+        $guard = User::query()->where('email', 'guard@cspc.edu.ph')->first()
             ?? User::query()->where('user_role_id', 2)->first();
 
         if (! $guard) {

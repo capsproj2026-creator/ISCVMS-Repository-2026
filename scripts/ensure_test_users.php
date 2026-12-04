@@ -52,11 +52,11 @@ $defaults = [
 ];
 
 User::query()->updateOrCreate(
-    ['email' => 'admin@my.cspc.edu.ph'],
+    ['email' => 'admin@cspc.edu.ph'],
     array_merge($defaults, [
         'id' => 1,
         'fullname' => 'System Administrator',
-        'email' => 'admin@my.cspc.edu.ph',
+        'email' => 'admin@cspc.edu.ph',
         'password' => Hash::make('CSPCcapstone_12'),
         'user_role_id' => 1,
         'id_number' => 'ADMIN-001',
@@ -64,11 +64,11 @@ User::query()->updateOrCreate(
 );
 
 User::query()->updateOrCreate(
-    ['email' => 'guard@my.cspc.edu.ph'],
+    ['email' => 'guard@cspc.edu.ph'],
     array_merge($defaults, [
         'id' => 2,
         'fullname' => 'Campus Guard',
-        'email' => 'guard@my.cspc.edu.ph',
+        'email' => 'guard@cspc.edu.ph',
         'user_role_id' => 2,
         'id_number' => 'GUARD-001',
     ])
@@ -83,8 +83,8 @@ User::query()->whereIn('email', [
 ])->delete();
 
 $emails = [
-    'admin' => 'admin@my.cspc.edu.ph',
-    'guard' => 'guard@my.cspc.edu.ph',
+    'admin' => 'admin@cspc.edu.ph',
+    'guard' => 'guard@cspc.edu.ph',
 ];
 
 $ids = [];

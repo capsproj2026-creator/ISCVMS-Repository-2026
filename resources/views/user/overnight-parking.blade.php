@@ -144,6 +144,11 @@ The @extends line is the shared layout. @include lines pull in smaller partials.
                     <p class="px-5 py-12 text-center text-sm text-gray-500">No overnight parking requests yet.</p>
                 @endforelse
             </div>
+            @if ($requests->hasPages())
+                <div class="border-t border-gray-100 px-5 py-4">
+                    {{ $requests->links() }}
+                </div>
+            @endif
         </section>
     </div>
 @endsection

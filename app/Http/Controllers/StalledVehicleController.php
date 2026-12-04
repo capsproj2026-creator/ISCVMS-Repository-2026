@@ -78,7 +78,7 @@ class StalledVehicleController extends Controller
         $removed = StalledVehicleReport::query()
             ->where('status', StalledVehicleReport::STATUS_REMOVED)
             ->orderByDesc('removed_at')
-            ->limit(15)
+            ->limit(10)
             ->get();
 
         $staffIds = $pending->pluck('reported_by')

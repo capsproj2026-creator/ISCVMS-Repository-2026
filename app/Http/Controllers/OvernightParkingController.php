@@ -74,7 +74,7 @@ class OvernightParkingController extends Controller
                     fn ($q) => $q->where('status', OvernightParkingRequest::STATUS_PENDING)->orderBy('first_night'),
                     fn ($q) => $q->where('status', '!=', OvernightParkingRequest::STATUS_PENDING)->orderByDesc('created_at')
                 )
-                ->paginate(20)
+                ->paginate(10)
                 ->withQueryString();
         }
 

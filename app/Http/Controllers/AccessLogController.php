@@ -106,7 +106,7 @@ class AccessLogController extends Controller
         $logs = (clone $baseStats)
             ->with(['user.role', 'visitor'])
             ->orderByDesc('timestamp')
-            ->paginate(30)
+            ->paginate(10)
             ->withQueryString();
 
         $recentDenied = GateLog::query()

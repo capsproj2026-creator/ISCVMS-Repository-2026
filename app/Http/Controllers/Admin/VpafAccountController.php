@@ -55,6 +55,16 @@ class VpafAccountController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $vpafCount = User::query()
+            ->where('user_role_id', NavigationService::ROLE_VPAF)
+            ->count();
+
+        if ($vpafCount >= NavigationService::MAX_VPAF_ACCOUNTS) {
+            return back()
+                ->withInput()
+                ->with('error', 'Maximum of '.NavigationService::MAX_VPAF_ACCOUNTS.' VPAF account reached.');
+        }
+
         if (! $request->filled('fullname') && $request->filled('name')) {
             $request->merge([
                 'fullname' => trim((string) $request->input('name')),

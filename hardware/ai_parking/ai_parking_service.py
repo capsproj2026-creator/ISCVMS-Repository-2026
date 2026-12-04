@@ -65,7 +65,12 @@ from urllib.error import URLError, HTTPError
 import cv2
 from ultralytics import YOLO
 
-from geometry import has_calibrated_slots, load_zones
+from geometry import (
+    has_calibrated_slots,
+    load_zones,
+    primary_slot_for_box,
+    usable_zones_for_frame,
+)
 from camera_registry import CameraConfig, load_cameras
 from load_env import load_project_env
 
@@ -143,7 +148,7 @@ POST_EVIDENCE = os.getenv("AI_PARKING_POST_EVIDENCE", "0") == "1"
 USE_WEBCAM = os.getenv("AI_USE_WEBCAM", "0") == "1"
 TRACKER = os.getenv("AI_PARKING_TRACKER", "bytetrack.yaml")
 # Target YOLO cadence; actual rate is also limited by CPU + model lock.
-INFER_EVERY_SEC = float(os.getenv("AI_PARKING_INFER_EVERY_SEC", "0.22"))
+INFER_EVERY_SEC = float(os.getenv("AI_PARKING_INFER_EVERY_SEC", "0.15"))
 # Skip YOLO while the scene is still. Resume only when frame motion returns.
 # No idle probe — a quiet lot must not keep calling predict() or posting.
 YOLO_MOTION_ONLY = os.getenv("AI_PARKING_YOLO_MOTION_ONLY", "1").strip().lower() in (
@@ -154,7 +159,7 @@ YOLO_MOTION_ONLY = os.getenv("AI_PARKING_YOLO_MOTION_ONLY", "1").strip().lower()
 )
 SCENE_MOTION_THRESH = float(os.getenv("AI_PARKING_SCENE_MOTION_THRESH", "0.012"))
 # While the lot is still, re-run YOLO this often so a parked car is not missed.
-HELD_REDETECT_SEC = float(os.getenv("AI_PARKING_HELD_REDETECT_SEC", "0.8"))
+HELD_REDETECT_SEC = float(os.getenv("AI_PARKING_HELD_REDETECT_SEC", "0.4"))
 # Keep last boxes briefly when a frame misses, so overlays don't flicker.
 BOX_HOLD_SEC = float(os.getenv("AI_PARKING_BOX_HOLD_SEC", "0.9"))
 PREVIEW_MAX_WIDTH = int(os.getenv("AI_PARKING_PREVIEW_MAX_WIDTH", "1280"))
@@ -573,7 +578,8 @@ def open_rtsp(
                 # nobuffer + low_delay + no reorder queue cuts the TCP backlog
                 # without that stall.
                 os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = (
-                    "rtsp_transport;tcp|stimeout;5000000|fflags;nobuffer|flags;low_delay|reorder_queue_size;0"
+                    "rtsp_transport;tcp|stimeout;5000000|fflags;nobuffer|flags;low_delay|"
+                    "reorder_queue_size;0|max_delay;100000"
                 )
             cap = cv2.VideoCapture(url, cv2.CAP_FFMPEG)
             cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
@@ -913,6 +919,7 @@ def parse_tracks(
     box_to_ocr_scale: float = 1.0,
     plate_queue: AsyncPlateQueue | None = None,
     camera_id: str = "",
+    zones_data: dict | None = None,
 ):
     """Build detection list + vehicle dicts with track ids and optional plates.
 
@@ -971,6 +978,13 @@ def parse_tracks(
             "cls_id": cls_id,
         })
 
+    slot_zones = []
+    if zones_data and has_calibrated_slots(zones_data):
+        slot_zones = [
+            z for z in usable_zones_for_frame(zones_data, frame.shape)
+            if z.get("type") == "slot"
+        ]
+
     raw_vehicles = _dedupe_vehicle_rows(raw_vehicles)
     if tracker is not None:
         for row in raw_vehicles:
@@ -987,6 +1001,7 @@ def parse_tracks(
         plate_status = "pending"
         ocr_confidence = 0.0
         motion_state = None
+        inside_slot = not slot_zones
 
         ox1 = int(x1 * scale_ocr)
         oy1 = int(y1 * scale_ocr)
@@ -1006,6 +1021,14 @@ def parse_tracks(
             plate_status = mem.plate_status
             ocr_confidence = mem.ocr_confidence
             motion_state = mem.update_motion((x1, y1, x2, y2), now)
+            inside_slot = not slot_zones
+            if slot_zones:
+                mem.zones_calibrated = True
+                # The bumper often hangs past the painted bay. Match the body of the box, not one point.
+                hit = primary_slot_for_box((x1, y1, x2, y2), slot_zones)
+                inside_slot = hit is not None
+                if hit is not None:
+                    mem.slot_id = str(hit.get("id") or "") or None
             mem.last_ocr_xyxy = (ox1, oy1, ox2, oy2)
             mem.cls_id = row.get("cls_id")
             mem.vehicle_type = name
@@ -1046,17 +1069,18 @@ def parse_tracks(
                             pass
             except Exception:
                 pass
-            if plate_queue is not None:
+            if plate_queue is not None and (not slot_zones or inside_slot):
                 mem.maybe_retry_not_read(now)
             if plate_queue is not None and not mem.is_plate_terminal():
                 # OCR until success or max attempts (movement gate optional via OCR_MOVING_ONLY).
-                ocr_ok = mem.allows_ocr()
+                # Calibrated cameras read plates only while the vehicle is inside a slot.
+                ocr_ok = mem.allows_ocr() and (not slot_zones or inside_slot)
                 # Prefer real vehicles for OCR; still allow mid-size parked cars/multicabs.
                 box_w = max(1, ox2 - ox1)
                 box_h = max(1, oy2 - oy1)
                 frame_h, frame_w = ocr_src.shape[:2]
                 area_frac = (box_w * box_h) / max(1, frame_w * frame_h)
-                size_blocked = area_frac < 0.006 or box_w < 64 or box_h < 48
+                size_blocked = area_frac < 0.0035 or box_w < 48 or box_h < 36
                 if size_blocked:
                     ocr_ok = False
                 # #region agent log
@@ -1128,6 +1152,9 @@ def parse_tracks(
 
         else:
             motion_state = None
+
+        if slot_zones and not inside_slot:
+            continue
 
         owner_label = None
         owner_name = None
@@ -1650,12 +1677,9 @@ def filter_parking_detections(
             except (TypeError, ValueError):
                 mem = None
         slot = det.get("slot_id") or (getattr(mem, "slot_id", None) if mem else None)
-        plate = (det.get("plate") or "").strip()
-        status = str(det.get("plate_status") or "").lower()
-        if not slot and not plate and status not in ("ok", "not_read", "unreadable", "pending"):
+        if not slot:
             continue
-        if slot:
-            det["slot_id"] = slot
+        det["slot_id"] = slot
         out.append(det)
     return out
 
@@ -1684,6 +1708,19 @@ def post_occupancy_async(camera_id: str, area_id: int, vehicle_count, detections
 
 
 # resize_for_infer — Resizes the for infer.
+
+def _resize_live(frame, max_width: int):
+    """Shrink a live frame quickly. Detection uses the slower, sharper resize."""
+    height, width = frame.shape[:2]
+    if width <= max_width:
+        return frame
+    scale = max_width / width
+    return cv2.resize(
+        frame,
+        (max_width, max(1, int(height * scale))),
+        interpolation=cv2.INTER_LINEAR,
+    )
+
 
 def resize_for_infer(frame, max_width: int):
     h, w = frame.shape[:2]
@@ -2052,9 +2089,8 @@ class MjpegHandler(BaseHTTPRequestHandler):
         self._tune_low_latency_socket()
 
         last_sent = None
-        # A steady 12 fps. Each frame is flushed on its own so the browser
-        # paints motion instead of flashing one picture at a time.
-        min_gap = 0.08
+        # 20 fps. A slow connection skips ahead to the newest frame.
+        min_gap = 1.0 / 20.0
         next_send = 0.0
         try:
             self.connection.settimeout(3.0)
@@ -2090,11 +2126,7 @@ class MjpegHandler(BaseHTTPRequestHandler):
         conn = self.connection
         try:
             conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-        except OSError:
-            pass
-        try:
-            # One JPEG at a time. A large send buffer lets the browser play old frames.
-            # A few frames in flight stays smooth. A tiny buffer stalls every frame.
+            # A few frames in flight stays smooth. A large buffer replays old pictures.
             conn.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 128 * 1024)
         except OSError:
             pass
@@ -2205,6 +2237,13 @@ def save_incident_clip(camera_id: str, filename: str) -> dict:
         decoded.append(decoded[0])
 
     height, width = decoded[0].shape[:2]
+    # The new Dahua cameras are 2560 wide. A smaller even size is what the
+    # browser player and the video writer both accept reliably.
+    if width > 1280:
+        height = max(2, int(round(height * (1280 / width))))
+        width = 1280
+    width -= width % 2
+    height -= height % 2
     duration = max(0.5, frames[-1][0] - frames[0][0])
     fps = min(15.0, max(2.0, len(decoded) / duration))
     writer = None
@@ -2419,8 +2458,10 @@ class CameraWorker:
         device,
         model_lock: threading.Lock,
         plate_queue: AsyncPlateQueue,
+        infer_phase: float = 0.0,
     ):
         self.config = config
+        self.infer_phase = max(0.0, float(infer_phase))
         self.model = model
         self.device = device
         self.model_lock = model_lock
@@ -2466,9 +2507,15 @@ class CameraWorker:
         self.ai_stream_max_width = cam_ai_cap if cam_ai_cap > 0 else AI_STREAM_MAX_WIDTH
         self.stream_fps = float(config.stream_fps or STREAM_TARGET_FPS)
         self.jpeg_quality = int(config.jpeg_quality or STREAM_JPEG_QUALITY)
-        # Keep the website frames small enough to cross the SSH tunnel at video speed.
-        # Upscaling and quality 78 made each picture so large the page looked frozen.
-        self.ai_jpeg_quality = min(18, int(config.jpeg_quality or AI_STREAM_JPEG_QUALITY))
+        # Three cameras share this computer and the link to iscvms.com.
+        # A 2560-wide picture at high quality freezes the other cameras.
+        # 1280px is the highest width that still leaves CPU for the other cameras.
+        self.preview_max_width = min(max(640, self.preview_max_width), 1280)
+        if self.infer_max_width <= 0 or self.infer_max_width > 1280:
+            self.infer_max_width = 1280
+        self.ai_stream_max_width = min(max(640, self.ai_stream_max_width or 1120), 1280)
+        self.jpeg_quality = min(max(52, self.jpeg_quality), 64)
+        self.ai_jpeg_quality = min(60, max(52, self.jpeg_quality))
         self.lite_preview = bool(config.lite_preview)
 
     # Class: CameraWorker.
@@ -2512,11 +2559,12 @@ class CameraWorker:
             and infer_path
             and preview_path != infer_path
         )
+        preview_alts = [infer_path] if dual else None
 
         # Class: CameraWorker.
         # open_path — Opens the path.
 
-        def open_path(rtsp_path: str, role: str):
+        def open_path(rtsp_path: str, role: str, alt_paths: list[str] | None = None):
             if not self.config.has_credentials:
                 return None
             if USE_WEBCAM and self.config.camera_id.endswith("1"):
@@ -2530,6 +2578,7 @@ class CameraWorker:
                 self.config.port,
                 rtsp_path,
                 label=f"{self.config.camera_id}/{role}",
+                alt_paths=alt_paths,
                 transport=self.config.rtsp_transport,
             )
 
@@ -2537,9 +2586,10 @@ class CameraWorker:
         # Substream preview: one frame per read. Extra grab() calls block and stutter the feed.
         # Infer keeps flushing so YOLO still sees the newest main-stream frame.
         self.preview_reader = LatestFrameReader(
-            lambda: open_path(preview_path, "preview"),
+            lambda: open_path(preview_path, "preview", preview_alts),
             label=f"{self.config.camera_id}-preview",
             flush_frames=1,
+            max_width=self.preview_max_width if dual else 0,
         )
         if dual:
             self.infer_reader = LatestFrameReader(
@@ -2594,8 +2644,8 @@ class CameraWorker:
     # _preview_loop — Preview loop.
 
     def _preview_loop(self):
-        # 10 fps is enough for a smooth guard view and leaves CPU for detection.
-        interval = 1.0 / min(10.0, max(8.0, float(self.stream_fps or 10)))
+        # 24 fps keeps motion even. Above that the three cameras fall behind.
+        interval = 1.0 / min(24.0, max(18.0, float(self.stream_fps or 24)))
         encode_params = [int(cv2.IMWRITE_JPEG_QUALITY), self.jpeg_quality]
         last_seq = -1
         while self.running.is_set():
@@ -2631,7 +2681,7 @@ class CameraWorker:
                 time.sleep(0.001)
                 continue
 
-            display_raw, _ = resize_for_infer(frame, self.preview_max_width)
+            display_raw = _resize_live(frame, self.preview_max_width)
 
             # Skip re-encode when the CCTV scene is still (no meaningful movement).
             # MJPEG clients already skip identical JPEG objects, so bandwidth drops too.
@@ -2681,24 +2731,13 @@ class CameraWorker:
     # _ai_display_loop — Ai display loop.
 
     def _ai_display_loop(self):
-        """Paint the website video from the full main stream when it is live.
-
-        That picture is much sharper than the small substream. YOLO still owns
-        the main-stream reader and is not waited on here.
-        """
-        # Twelve frames a second is video. Slower than this looks like photos.
-        interval = 1.0 / 12.0
+        """Paint the AI view on the same full frame the zones were drawn on."""
+        interval = 1.0 / 20.0
         last_seq = -1
         last_reader = None
         while self.running.is_set():
             started = time.perf_counter()
-            reader = self.preview_reader or self.infer_reader
-            if (
-                self.infer_reader is not None
-                and self.infer_reader is not self.preview_reader
-                and getattr(self.infer_reader, "online", False)
-            ):
-                reader = self.infer_reader
+            reader = self.infer_reader or self.preview_reader
             if reader is None:
                 time.sleep(interval)
                 continue
@@ -3200,7 +3239,8 @@ class CameraWorker:
 
     def _inference_loop(self):
         last_post = 0.0
-        last_infer = 0.0
+        # Offset each camera so all three do not call the model at the same instant.
+        last_infer = time.time() - INFER_EVERY_SEC + self.infer_phase
         zones_mtime = self.zones_path.stat().st_mtime if self.zones_path.is_file() else 0
 
         while self.running.is_set():
@@ -3336,6 +3376,7 @@ class CameraWorker:
                 box_to_ocr_scale=box_to_ocr_scale,
                 plate_queue=self.plate_queue,
                 camera_id=self.config.camera_id,
+                zones_data=self.zones_holder[0],
             )
             vehicles = scale_vehicles(vehicles, scale)
             annotated_boxes = scale_annotated_boxes(annotated_boxes, scale)
@@ -3524,8 +3565,12 @@ def main():
     model_lock = threading.Lock()
     workers: list[CameraWorker] = []
 
-    for cfg in cameras:
-        worker = CameraWorker(cfg, model, device, model_lock, plate_queue)
+    for index, cfg in enumerate(cameras):
+        if index:
+            # Open one camera at a time. Overlapping RTSP opens drop the others.
+            time.sleep(2.0)
+        phase = index * (INFER_EVERY_SEC / max(len(cameras), 1))
+        worker = CameraWorker(cfg, model, device, model_lock, plate_queue, infer_phase=phase)
         worker.start()
         workers.append(worker)
 

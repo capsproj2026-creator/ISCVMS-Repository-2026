@@ -15,6 +15,25 @@ function Get-IscvmsRoot {
     return $script:IscvmsRoot
 }
 
+function Get-IscvmsEnvValue([string]$Name, [string]$Default = "") {
+    $envFile = Join-Path $script:IscvmsRoot ".env"
+    if (-not (Test-Path -LiteralPath $envFile)) { return $Default }
+    foreach ($line in [System.IO.File]::ReadAllLines($envFile)) {
+        if ($line.StartsWith($Name + "=")) {
+            $value = $line.Substring($Name.Length + 1).Trim().Trim('"').Trim("'")
+            if ($value) { return $value }
+        }
+    }
+    return $Default
+}
+
+function Get-IscvmsAiStreamPort {
+    $port = 0
+    [void][int]::TryParse((Get-IscvmsEnvValue "AI_STREAM_PORT" "8091"), [ref]$port)
+    if ($port -lt 1) { return 8091 }
+    return $port
+}
+
 function Ensure-PidDir {
     if (-not (Test-Path -LiteralPath $script:PidDir)) {
         New-Item -ItemType Directory -Force -Path $script:PidDir | Out-Null

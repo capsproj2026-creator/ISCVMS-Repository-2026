@@ -89,9 +89,10 @@
 #define ACTUATOR_MODE ACTUATOR_LINEAR
 #endif
 // BTS7960 on the Entry boom. RPWM = GPIO 33, LPWM = GPIO 32.
-// 200 mm at the rated 7 mm/s is 28.6 s. 30 s reaches the built-in end switch.
+// 200 mm at 7 mm/s is about 28.6 s. 25 s stops short of the end switch
+// so the rod is not driven hard into the stop.
 #ifndef ACTUATOR_TRAVEL_MS
-#define ACTUATOR_TRAVEL_MS 30000UL
+#define ACTUATOR_TRAVEL_MS 25000UL
 #endif
 // Set to 1 if extend and retract run the wrong way.
 #ifndef ACTUATOR_SWAP_DIR
@@ -300,6 +301,12 @@ unsigned long gateCycleEndsMs = 0;
 unsigned long gateCloseAtMs = 0;
 String lastHandledOpenId = "";
 unsigned long lastRfidRecoverMs = 0;
+unsigned long rfidReviveA = 0;
+unsigned long rfidReviveB = 0;
+uint8_t rfidReviveExtra = 0;
+unsigned long sameUidQuietUntil = 0;
+bool sameUidAllowed = true;
+unsigned long cardAbsentSince = 0;
 unsigned long forceConfigHoldStartMs = 0;
 bool gateIsOpen = false;
 #if ACTUATOR_MODE == ACTUATOR_LINEAR
@@ -307,6 +314,13 @@ enum LinearPhase : uint8_t { LINEAR_STOP = 0, LINEAR_EXTEND, LINEAR_HOLD, LINEAR
 LinearPhase actuatorPhase = LINEAR_STOP;
 unsigned long actuatorPhaseUntil = 0;
 unsigned long linearHoldMs = 10000UL;
+// Milliseconds of motor time. 0 is not the retract stop. The scale comes from
+// the taped rod: the last program moved 70 mm in 11459 ms.
+unsigned long actuatorPosMs = 0;
+unsigned long actuatorMoveMs = 0;
+// True while this boom movement was started by an Exit tap. Entry keeps reading cards.
+bool entryReadsDuringCycle = false;
+String pendingEntryUid = "";
 #endif
 bool apiOnline = false;
 bool rfidOk = false;
@@ -1399,6 +1413,17 @@ bool ensureWifiConnected() {
   return false;
 }
 
+static void queueRfidRevive(unsigned long atMs) {
+  rfidReviveExtra = 1;
+  if (rfidReviveA == 0) {
+    rfidReviveA = atMs;
+    return;
+  }
+  if (rfidReviveB == 0 || (long)(atMs - rfidReviveB) > 0) {
+    rfidReviveB = atMs;
+  }
+}
+
 #if ACTUATOR_MODE == ACTUATOR_LINEAR
 // 20 kHz, 8-bit, duty 255 is 100% — the motor's rated 7 mm/s at 12 V.
 static const uint32_t LINEAR_PWM_HZ = 20000;
@@ -1439,6 +1464,68 @@ static bool estopActive() {
 static void linearCoast() {
   ledcWrite(PIN_RPWM, 0);
   ledcWrite(PIN_LPWM, 0);
+}
+
+// The running program always stopped at 180 mm showing when open and 110 mm
+// showing when closed. That move was 70 mm and took 11459 ms.
+static const unsigned long ACTUATOR_CAL_TRAVEL_MM = 70UL;
+static const unsigned long ACTUATOR_CAL_TRAVEL_MS = 11459UL;
+
+static unsigned long msFromShowingMm(unsigned long showingMm) {
+  return (showingMm * ACTUATOR_CAL_TRAVEL_MS) / ACTUATOR_CAL_TRAVEL_MM;
+}
+
+// Close with 30 mm (3 cm) still showing. Open with 150 mm (15 cm) showing.
+static unsigned long actuatorEndGapMs() {
+  return msFromShowingMm(30);
+}
+
+static unsigned long actuatorOpenTargetMs() {
+  return msFromShowingMm(150);
+}
+
+// Apply only the part of the current stroke that has already run.
+static void noteLinearProgress() {
+  if (actuatorMoveMs == 0) {
+    return;
+  }
+  if (actuatorPhase != LINEAR_EXTEND && actuatorPhase != LINEAR_RETRACT) {
+    actuatorMoveMs = 0;
+    return;
+  }
+  unsigned long left = (millis() < actuatorPhaseUntil) ? (actuatorPhaseUntil - millis()) : 0;
+  unsigned long done = (actuatorMoveMs > left) ? (actuatorMoveMs - left) : 0;
+  if (actuatorPhase == LINEAR_EXTEND) {
+    unsigned long room = (actuatorPosMs < actuatorOpenTargetMs()) ? (actuatorOpenTargetMs() - actuatorPosMs) : 0;
+    if (done > room) done = room;
+    actuatorPosMs += done;
+  } else if (done >= actuatorPosMs) {
+    actuatorPosMs = 0;
+  } else {
+    actuatorPosMs -= done;
+  }
+  actuatorMoveMs = 0;
+  Preferences prefs;
+  if (prefs.begin("gateact", false)) {
+    prefs.putULong("pos5", actuatorPosMs);
+    prefs.end();
+  }
+}
+
+static void loadActuatorPos() {
+  // The arm is resting closed, with 110 mm still showing. pos5 is the only
+  // saved position on this scale, so the old value cannot pull it back to 18 cm.
+  unsigned long restMs = msFromShowingMm(110);
+  actuatorPosMs = restMs;
+  Preferences prefs;
+  if (!prefs.begin("gateact", true)) {
+    return;
+  }
+  actuatorPosMs = prefs.getULong("pos5", restMs);
+  prefs.end();
+  if (actuatorPosMs > actuatorOpenTargetMs()) {
+    actuatorPosMs = restMs;
+  }
 }
 
 // Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
@@ -1552,14 +1639,21 @@ static void serviceLinearActuator() {
   }
   if (actuatorPhase == LINEAR_EXTEND && millis() >= actuatorPhaseUntil) {
     linearCoast();
+    noteLinearProgress();
     actuatorPhase = LINEAR_HOLD;
     gateIsOpen = true;
     gateCloseAtMs = millis() + linearHoldMs;
-    Serial.printf("Actuator fully open — holding %lu ms\n", linearHoldMs);
+    Serial.printf("Actuator open — 150 mm showing, holding %lu ms\n", linearHoldMs);
   } else if (actuatorPhase == LINEAR_RETRACT && millis() >= actuatorPhaseUntil) {
     linearCoast();
+    noteLinearProgress();
     actuatorPhase = LINEAR_STOP;
-    Serial.println("Actuator fully closed");
+    gateIsOpen = false;
+    entryReadsDuringCycle = false;
+    sameUidQuietUntil = millis();
+    sameUidAllowed = false;
+    cardAbsentSince = 0;
+    Serial.println("Actuator closed — 30 mm showing. Lift the card, then tap again.");
   }
 }
 #endif
@@ -1622,8 +1716,9 @@ void initGateActuator() {
   ledcAttach(PIN_LPWM, LINEAR_PWM_HZ, LINEAR_PWM_BITS);
   linearCoast();
   actuatorPhase = LINEAR_STOP;
-  Serial.printf("Actuator: BTS7960 full speed, RPWM GPIO %d, LPWM GPIO %d, travel %lu ms (200 mm at 7 mm/s)\n",
-                PIN_RPWM, PIN_LPWM, (unsigned long) ACTUATOR_TRAVEL_MS);
+  loadActuatorPos();
+  Serial.printf("Actuator: BTS7960 full speed, RPWM GPIO %d, LPWM GPIO %d. Open stops at 150 mm showing, close stops at 30 mm showing. Saved position %lu ms.\n",
+                PIN_RPWM, PIN_LPWM, actuatorPosMs);
   Serial.printf("STOP button sense: GPIO %d to the contact that closes when pressed, other side to GND.\n", PIN_ESTOP);
   Serial.println("R_EN and L_EN stay tied to 3.3V. Set ACTUATOR_SWAP_DIR 1 if the arm runs backwards.");
 #if SERVO_TEST_ON_BOOT
@@ -1799,20 +1894,118 @@ void setupGateHardware() {
 // 9. If this condition is true, the indented block runs: if (pollHeartbeat()) {
 // 10. Runs: heartbeatIntervalMs = steadyHeartbeatMs()
 
-static void releaseCard() {
+// Let go of the card that was just read. Do not touch the antenna while idle —
+// cycling it with no card present leaves the RC522 unable to read anything.
+static void releaseCard(bool refreshAntenna) {
   mfrc522.PICC_HaltA();
   mfrc522.PCD_StopCrypto1();
-}
-
-static void wakeReader() {
-  mfrc522.PCD_Init();
+  if (!refreshAntenna) {
+    return;
+  }
+  delay(20);
+  mfrc522.PCD_AntennaOff();
+  delay(20);
   mfrc522.PCD_AntennaOn();
 }
+
+static void reviveRfidReader() {
+  // Do not call SPI.end() here. Ending the bus left both readers unable to
+  // see the next card. A working reader stays up; only re-init if it is dead.
+  if (rfidOk) {
+    return;
+  }
+  Serial.println("RC522 re-init");
+  mfrc522.PCD_Init();
+  delay(50);
+  mfrc522.PCD_AntennaOn();
+  mfrc522.PCD_SetAntennaGain(mfrc522.RxGain_max);
+  byte v = mfrc522.PCD_ReadRegister(mfrc522.VersionReg);
+  rfidOk = !(v == 0x00 || v == 0xFF);
+  Serial.printf("RC522 re-init VersionReg=0x%02X %s\n", v, rfidOk ? "OK" : "NOT DETECTED");
+}
+
+static void serviceRfidRevive() {
+#if ACTUATOR_MODE == ACTUATOR_LINEAR
+  if (actuatorPhase == LINEAR_EXTEND || actuatorPhase == LINEAR_RETRACT) {
+    unsigned long later = millis() + 1200UL;
+    if (rfidReviveA != 0 && (long)(millis() - rfidReviveA) >= 0) rfidReviveA = later;
+    if (rfidReviveB != 0 && (long)(millis() - rfidReviveB) >= 0) rfidReviveB = later;
+    return;
+  }
+#endif
+  unsigned long now = millis();
+  bool due = false;
+  if (rfidReviveA != 0 && (long)(now - rfidReviveA) >= 0) {
+    rfidReviveA = 0;
+    due = true;
+  }
+  if (rfidReviveB != 0 && (long)(now - rfidReviveB) >= 0) {
+    rfidReviveB = 0;
+    due = true;
+  }
+  if (!due) {
+    return;
+  }
+  reviveRfidReader();
+  if (rfidReviveExtra > 0 && rfidReviveA == 0 && rfidReviveB == 0) {
+    rfidReviveExtra = 0;
+    rfidReviveA = millis() + 2000UL;
+  }
+}
+
+#if ACTUATOR_MODE == ACTUATOR_LINEAR
+// Remember a card while the motor is moving. The website post waits until the
+// arm is stopped, so the 3 cm gap is not lost inside a long HTTP call.
+static void capturePendingEntryCard() {
+  if (!rfidOk || pendingEntryUid.length() > 0) {
+    return;
+  }
+  if (!mfrc522.PICC_IsNewCardPresent()) {
+    if (cardAbsentSince == 0) {
+      cardAbsentSince = millis();
+    } else if (!sameUidAllowed && (long)(millis() - sameUidQuietUntil) >= 0
+               && millis() - cardAbsentSince >= 400UL) {
+      sameUidAllowed = true;
+      cardAbsentSince = 0;
+    }
+    return;
+  }
+  if (!mfrc522.PICC_ReadCardSerial()) {
+    return;
+  }
+  cardAbsentSince = 0;
+  String uid = uidToHex(mfrc522.uid);
+  const bool sameCard = lastUidHex.length() > 0 && uid.equalsIgnoreCase(lastUidHex);
+  if (sameCard && ((long)(millis() - sameUidQuietUntil) < 0 || !sameUidAllowed)) {
+    releaseCard(false);
+    return;
+  }
+  sameUidAllowed = false;
+  lastUidHex = uid;
+  sameUidQuietUntil = millis() + 800UL;
+  releaseCard(false);
+  pendingEntryUid = uid;
+  Serial.printf("Entry tag seen during exit boom move: %s\n", uid.c_str());
+}
+#endif
 
 void loopGateClient() {
   pollForceConfigButton();
   updateGateCycle();
+#if ACTUATOR_MODE == ACTUATOR_LINEAR
+  // The motor coasts only when this loop reaches updateGateCycle. A heartbeat
+  // to iscvms.com can block for many seconds, which would run the arm past
+  // the end gap and into the end stop. Service the motor, then return.
+  // An Exit tap still lets Entry remember a new card and send it once the arm stops.
+  if (actuatorPhase == LINEAR_EXTEND || actuatorPhase == LINEAR_RETRACT) {
+    if (entryReadsDuringCycle) {
+      capturePendingEntryCard();
+    }
+    return;
+  }
+#endif
   recoverRfidIfNeeded();
+  serviceRfidRevive();
 
   // Keep heartbeats only when Wi-Fi is up — still poll RFID even if Wi-Fi drops
   // so Serial shows UID for wiring tests.
@@ -1835,60 +2028,79 @@ void loopGateClient() {
     return;
   }
 
-  // MFRC522 often needs two presence checks before a stable serial read.
+#if ACTUATOR_MODE == ACTUATOR_LINEAR
+  // A local Entry tap waits until its own cycle finishes. An Exit tap does not
+  // lock this reader: a new Entry tag is accepted while that boom is open.
+  if (actuatorPhase != LINEAR_STOP && !entryReadsDuringCycle) {
+    return;
+  }
+  if (pendingEntryUid.length() > 0) {
+    String uid = pendingEntryUid;
+    pendingEntryUid = "";
+    Serial.print("UID: ");
+    Serial.println(uid);
+    if (wifiOk) {
+      ScanResult result = postScan(uid);
+      lastScanMs = millis();
+      Serial.printf("Decision: granted=%d shared_boom=%d status=%s code=%s\n",
+                    result.granted, result.openSharedBoom, result.status.c_str(), result.code.c_str());
+      handleResult(result);
+    } else {
+      Serial.println("WiFi down — UID seen but not sent. Check WIFI_SSID in rfid_gate_config.h.");
+    }
+  }
+#endif
+
   if (!mfrc522.PICC_IsNewCardPresent()) {
+    if (cardAbsentSince == 0) {
+      cardAbsentSince = millis();
+    } else if (!sameUidAllowed && (long)(millis() - sameUidQuietUntil) >= 0
+               && millis() - cardAbsentSince >= 400UL) {
+      // Quiet window is over and the card has left. The same UID can be tapped again.
+      sameUidAllowed = true;
+      cardAbsentSince = 0;
+    }
     return;
   }
   if (!mfrc522.PICC_ReadCardSerial()) {
-    // Second presence + read attempt (common RC522 quirk).
-    if (!mfrc522.PICC_IsNewCardPresent() || !mfrc522.PICC_ReadCardSerial()) {
-      releaseCard();
-      wakeReader();
-      return;
-    }
-  }
-
-  String uid = uidToHex(mfrc522.uid);
-
-  // Same card held on reader → short ignore. Different card → ready almost immediately.
-  const unsigned long gap = millis() - lastScanMs;
-  const bool sameCard = (lastUidHex.length() > 0 && uid.equalsIgnoreCase(lastUidHex));
-  const unsigned long needMs = sameCard ? SAME_UID_COOLDOWN_MS : GATE_COOLDOWN_MS;
-  if (gap < needMs) {
-    releaseCard();
-    wakeReader();
     return;
   }
+
+  cardAbsentSince = 0;
+  String uid = uidToHex(mfrc522.uid);
+  const bool sameCard = lastUidHex.length() > 0 && uid.equalsIgnoreCase(lastUidHex);
+  if (sameCard && (long)(millis() - sameUidQuietUntil) < 0) {
+    releaseCard(false);
+    return;
+  }
+  if (sameCard && !sameUidAllowed) {
+    releaseCard(false);
+    return;
+  }
+
+  sameUidAllowed = false;
   lastScanMs = millis();
   lastUidHex = uid;
+  sameUidQuietUntil = millis() + 2500UL;
+  releaseCard(false);
 
   Serial.print("UID: ");
   Serial.println(uid);
 
-  // Brief green blink = card was read locally (even before Laravel reply).
   digitalWrite(PIN_GREEN, HIGH);
   delay(20);
   digitalWrite(PIN_GREEN, LOW);
 
   if (!wifiOk) {
     Serial.println("WiFi down — UID seen but not sent. Check WIFI_SSID in rfid_gate_config.h.");
-    releaseCard();
-    wakeReader();
     return;
   }
 
   ScanResult result = postScan(uid);
-  // Cooldown must start AFTER the HTTP round-trip. If we only stamped lastScanMs
-  // before POST, a 1–2s Laravel reply already exhausts SAME_UID_COOLDOWN_MS and
-  // the still-held card immediately fires a second scan (double profile on the
-  // live gate monitor: Access Granted, then Already Inside).
   lastScanMs = millis();
   Serial.printf("Decision: granted=%d shared_boom=%d status=%s code=%s\n",
                 result.granted, result.openSharedBoom, result.status.c_str(), result.code.c_str());
   handleResult(result);
-
-  releaseCard();
-  wakeReader();
 }
 
 // Belongs to the firmware file hardware/esp32_rfid_gate/rfid_gate_common.h, not to a PHP class.
@@ -2077,11 +2289,12 @@ bool pollHeartbeat() {
   if (actuatorPhase == LINEAR_EXTEND || actuatorPhase == LINEAR_HOLD) {
     // Exit grant arrived while the shared boom is already moving. Keep this
     // stroke, but start the hold again so the arm does not close on that car.
+    entryReadsDuringCycle = true;
     linearHoldMs = hold;
     if (actuatorPhase == LINEAR_HOLD) {
       gateCloseAtMs = millis() + hold;
     }
-    Serial.printf("Actuator already moving — hold refreshed to %lu ms\n", hold);
+    Serial.printf("Actuator already moving — hold refreshed to %lu ms. Entry reader stays on.\n", hold);
 #else
   if (gateIsOpen && gateCloseAtMs > millis()) {
     gateCloseAtMs = millis() + hold;
@@ -2099,6 +2312,7 @@ bool pollHeartbeat() {
   digitalWrite(PIN_GREEN, HIGH);
 #if ACTUATOR_MODE == ACTUATOR_LINEAR
   linearHoldMs = hold;
+  entryReadsDuringCycle = true;
 #endif
   openGateActuator();
   gateIsOpen = true;
@@ -2142,7 +2356,11 @@ void handleResult(const ScanResult &result, bool forceOpen) {
   if (result.granted) {
     // RFID debounce only — emergency/shared-boom heartbeat must always move the servo.
     bool emergency = result.code == "emergency_open";
+#if ACTUATOR_MODE == ACTUATOR_LINEAR
+    if (!forceOpen && !emergency && !entryReadsDuringCycle && (gateIsOpen || millis() < gateCycleEndsMs)) {
+#else
     if (!forceOpen && !emergency && (gateIsOpen || millis() < gateCycleEndsMs)) {
+#endif
       Serial.println("Gate cycle active — ignoring duplicate RFID open");
       digitalWrite(PIN_GREEN, HIGH);
       delay(80);
@@ -2189,9 +2407,28 @@ void grantAccess(unsigned long holdOverride) {
   }
 #if ACTUATOR_MODE == ACTUATOR_LINEAR
   linearHoldMs = hold;
+  if (entryReadsDuringCycle && actuatorPhase != LINEAR_STOP) {
+    if (actuatorPhase == LINEAR_RETRACT) {
+      Serial.println("Entry tag while the exit boom is closing — opening again.");
+      openGateActuator();
+      gateIsOpen = true;
+      gateCloseAtMs = 0;
+      return;
+    }
+    if (actuatorPhase == LINEAR_HOLD) {
+      gateCloseAtMs = millis() + hold;
+    }
+    gateIsOpen = true;
+    Serial.printf("Entry tag accepted during exit open — hold %lu ms\n", hold);
+    return;
+  }
+  entryReadsDuringCycle = false;
 #endif
   openGateActuator();
   gateIsOpen = true;
+  // Short debounce only. Entry accepts the next card when the arm has
+  // finished retracting. Exit accepts the next card once this one is lifted.
+  sameUidQuietUntil = millis() + 800UL;
 #if ACTUATOR_MODE == ACTUATOR_LINEAR
   gateCloseAtMs = 0;
 #else
@@ -2199,7 +2436,7 @@ void grantAccess(unsigned long holdOverride) {
 #endif
   gateCycleEndsMs = millis() + SCAN_BLOCK_MS;
 #if ACTUATOR_MODE == ACTUATOR_NONE
-  Serial.printf("Access Granted (Exit) — Entry boom opens via Laravel for %lu ms\n",
+  Serial.printf("Access Granted (Exit) — Entry boom opens via Laravel for %lu ms. Reader stays ready for the next card.\n",
                 (unsigned long) GATE_EXIT_OPEN_MS);
 #else
 #if ACTUATOR_MODE == ACTUATOR_LINEAR
@@ -2234,8 +2471,15 @@ void grantAccess(unsigned long holdOverride) {
 
 void denyAccess(const ScanResult &result) {
   digitalWrite(PIN_GREEN, LOW);
+#if ACTUATOR_MODE == ACTUATOR_LINEAR
+  if (!(entryReadsDuringCycle && actuatorPhase != LINEAR_STOP)) {
+    closeGateActuator();
+    gateCloseAtMs = 0;
+  }
+#else
   closeGateActuator();
   gateCloseAtMs = 0;
+#endif
 
   digitalWrite(PIN_RED, HIGH);
 
@@ -2299,17 +2543,28 @@ void openGateActuator() {
 #elif ACTUATOR_MODE == ACTUATOR_RELAY
   digitalWrite(PIN_GATE, HIGH);
 #elif ACTUATOR_MODE == ACTUATOR_LINEAR
-  actuatorPhase = LINEAR_EXTEND;
-  actuatorPhaseUntil = millis() + ACTUATOR_TRAVEL_MS;
-  estopRemainMs = ACTUATOR_TRAVEL_MS;
-  if (estopActive()) {
-    estopWasActive = true;
-    linearCoast();
-    Serial.println("STOP held — open continues when the button is released.");
-    return;
+  noteLinearProgress();
+  {
+    unsigned long target = actuatorOpenTargetMs();
+    unsigned long travel = (target > actuatorPosMs) ? (target - actuatorPosMs) : 0;
+    actuatorMoveMs = travel;
+    actuatorPhase = LINEAR_EXTEND;
+    actuatorPhaseUntil = millis() + travel;
+    estopRemainMs = travel;
+    if (travel == 0) {
+      linearCoast();
+      Serial.println("Actuator already at 150 mm showing.");
+      return;
+    }
+    if (estopActive()) {
+      estopWasActive = true;
+      linearCoast();
+      Serial.println("STOP held — open continues when the button is released.");
+      return;
+    }
+    linearDrive(true);
+    Serial.printf("Actuator EXTEND — RPWM GPIO %d for %lu ms, stops at 150 mm showing\n", PIN_RPWM, travel);
   }
-  linearDrive(true);
-  Serial.printf("Actuator EXTEND full stroke — RPWM GPIO %d for %lu ms\n", PIN_RPWM, (unsigned long) ACTUATOR_TRAVEL_MS);
 #else
   Serial.println("No local servo (Exit board). Laravel will open the Entry ESP32 servo.");
 #endif
@@ -2346,21 +2601,34 @@ void closeGateActuator() {
 #elif ACTUATOR_MODE == ACTUATOR_RELAY
   digitalWrite(PIN_GATE, LOW);
 #elif ACTUATOR_MODE == ACTUATOR_LINEAR
-  if (estopActive()) {
-    actuatorPhase = LINEAR_RETRACT;
-    actuatorPhaseUntil = millis() + ACTUATOR_TRAVEL_MS;
-    estopRemainMs = ACTUATOR_TRAVEL_MS;
-    estopWasActive = true;
-    linearCoast();
-    Serial.println("STOP held — close continues when the button is released.");
-  } else if (actuatorPhase == LINEAR_EXTEND || actuatorPhase == LINEAR_HOLD) {
-    linearDrive(false);
-    actuatorPhase = LINEAR_RETRACT;
-    actuatorPhaseUntil = millis() + ACTUATOR_TRAVEL_MS;
-    Serial.printf("Actuator RETRACT full stroke — LPWM GPIO %d for %lu ms\n", PIN_LPWM, (unsigned long) ACTUATOR_TRAVEL_MS);
-  } else if (actuatorPhase != LINEAR_RETRACT) {
-    linearCoast();
-    actuatorPhase = LINEAR_STOP;
+  noteLinearProgress();
+  {
+    unsigned long target = actuatorEndGapMs();
+    unsigned long travel = (actuatorPosMs > target) ? (actuatorPosMs - target) : 0;
+    if (travel == 0) {
+      linearCoast();
+      actuatorPhase = LINEAR_STOP;
+      entryReadsDuringCycle = false;
+      sameUidQuietUntil = millis();
+      sameUidAllowed = false;
+      cardAbsentSince = 0;
+      Serial.println("Actuator already at 30 mm showing. Lift the card, then tap again.");
+    } else if (estopActive()) {
+      actuatorMoveMs = travel;
+      actuatorPhase = LINEAR_RETRACT;
+      actuatorPhaseUntil = millis() + travel;
+      estopRemainMs = travel;
+      estopWasActive = true;
+      linearCoast();
+      Serial.println("STOP held — close continues when the button is released.");
+    } else {
+      actuatorMoveMs = travel;
+      linearDrive(false);
+      actuatorPhase = LINEAR_RETRACT;
+      actuatorPhaseUntil = millis() + travel;
+      estopRemainMs = travel;
+      Serial.printf("Actuator RETRACT — LPWM GPIO %d for %lu ms, stops at 30 mm showing\n", PIN_LPWM, travel);
+    }
   }
 #endif
   gateIsOpen = false;

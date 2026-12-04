@@ -462,6 +462,14 @@ if ($startAi) {
         "-ExecutionPolicy", "Bypass",
         "-File", $uplinkScript
     )
+    $tunnelScript = Join-Path $PSScriptRoot "start-camera-tunnel.ps1"
+    if (Test-Path -LiteralPath $tunnelScript) {
+        Start-ProjectWindow "Camera tunnel" @(
+            $psExe,
+            "-ExecutionPolicy", "Bypass",
+            "-File", $tunnelScript
+        )
+    }
 }
 
 if ($WithGitSync) {
@@ -525,7 +533,10 @@ if (Test-Path $esp32Script) {
     & powershell -NoProfile -ExecutionPolicy Bypass -File $esp32Script 2>$null
 }
 Write-Host "  Database: MongoDB (capstone)" -ForegroundColor Yellow
-if ($startAi) { Write-Host "  AI feed:  http://127.0.0.1:8090/stream.mjpg" -ForegroundColor Yellow }
+if ($startAi) {
+    $aiPort = Get-IscvmsAiStreamPort
+    Write-Host "  AI feed:  http://127.0.0.1:${aiPort}/health  (CAM-1, CAM-2, CAM-3)" -ForegroundColor Yellow
+}
 Write-Host ""
 Write-Host "  Login: use seeded Admin/Guard accounts from db:seed - change those passwords after first login." -ForegroundColor Cyan
 Write-Host "  Status: .\scripts\status-system.ps1   Stop: .\scripts\stop-system.ps1" -ForegroundColor DarkGray
